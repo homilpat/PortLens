@@ -208,9 +208,15 @@ def promote(db, actor, incident_id, *, same_as_cause=None, same_as_procedure=Non
         if same:
             x = same["x"]
             repo.update(conn, "Experience", x["id"], support_count=x["support_count"] + 1)
-            if after_effect and "K6" not in (x.get("flags") or []):
-                # K6 on a repeat: knowledge already in use goes back to review until a person looks at it
-                repo.update(conn, "Experience", x["id"], status="PENDING_REVIEW", flags=(x.get("flags") or []) + ["K6"])
+            # K6 on a repeat: an after-repair symptom this record has not shown before sends knowledge already in
+            # use back to review. One the manager has already seen and approved does not.
+            ids = lambda q, p: {r["id"] for r in conn.execute(q, p).fetchall()}  # noqa: E731
+            new = ids("MATCH (:Incident {id: $i})-[r:SHOWED]->(s:Symptom) WHERE r.phase = 'after' RETURN s.id AS id",
+                      {"i": incident_id}) -                 ids("MATCH (:Experience {id: $x})-[:DERIVED_FROM]->(:Incident)-[r:SHOWED]->(s:Symptom) "
+                    "WHERE r.phase = 'after' RETURN s.id AS id", {"x": x["id"]})
+            if new:
+                repo.update(conn, "Experience", x["id"], status="PENDING_REVIEW",
+                            flags=sorted(set(x.get("flags") or []) | {"K6"}))
             repo.link(conn, "Experience", x["id"], "DERIVED_FROM", "Incident", incident_id)
             repo.link(conn, "Experience", x["id"], "VERIFIED_BY", "Outcome", out["id"])
             repo.update(conn, "Incident", incident_id, status="CLOSED", closed_at=ts)

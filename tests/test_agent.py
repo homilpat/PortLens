@@ -6,6 +6,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
 from core.agent import triage_agent as agent
+from core.graph import repository as repo
 from test_api import FORBIDDEN, clients  # noqa: F401  (fixture)
 
 
@@ -419,4 +420,20 @@ def test_knowledge_already_in_use_goes_back_to_review_when_a_repeat_shows_an_aft
     assert exp.promote(db, REV, iid, now=clock())["created"] is False   # counted on the existing record...
     x = db.query("MATCH (x:Experience) RETURN x.status AS s, x.support_count AS n, x.flags AS f")
     assert len(x) == 1 and x[0]["n"] == 2 and x[0]["s"] == "PENDING_REVIEW" and "K6" in x[0]["f"]  # ...and held
-    assert exp.review(db, REV, db.query("MATCH (x:Experience) RETURN x.id AS id")[0]["id"], "activate") == "VERIFIED_ACTIVE"
+    xid = db.query("MATCH (x:Experience) RETURN x.id AS id")[0]["id"]
+    assert exp.review(db, REV, xid, "activate") == "VERIFIED_ACTIVE"
+
+    def repeat(asset, note, refined):
+        clock(minutes=60 * 24 * 40)  # later than the 30-day repeat window, so this is not a comeback of the fault
+        i = fan_incident(db, clock, asset=asset, verify=False)
+        svc.add_note(db, TECH, i, note, now=clock())
+        svc.record_outcome(db, TECH, i, "success", root_cause_confirmed=True, confirmed_cause_id=FAN,
+                           after=[{"key": "cooling_fan_status", "value": "running"},
+                                  {"key": "heatsink_temp_c", "value": 60}], now=clock())
+        svc.record_symptoms(db, i, ask=lambda p: refined, now=clock())
+        exp.promote(db, REV, i, now=clock())
+        return repo.get(db, "Experience", xid)["status"]
+    # the same after-effect the manager already approved: stays in use
+    assert repeat("CR-02", "rattles at low speed again", '{"same": [1], "new": []}') == "VERIFIED_ACTIVE"
+    # a different after-effect: back to review
+    assert repeat("CR-01", "cabinet door now vibrates", '{"same": [], "new": ["Cabinet door vibrates"]}') == "PENDING_REVIEW"
