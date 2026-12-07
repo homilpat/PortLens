@@ -402,3 +402,21 @@ def test_a_symptom_noticed_after_the_repair_holds_the_knowledge_for_review_and_w
     assert "After the repair they noticed: Fan rattles at low speed" in seen[1]
     view = presenter.triage(t, obs(cooling_fan_status="stopped"), presenter.labels(db))
     assert "After this repair, technicians have noticed: fan rattles at low speed." in view["guidance"]
+
+
+def test_knowledge_already_in_use_goes_back_to_review_when_a_repeat_shows_an_after_repair_symptom(db):
+    from core.experience import service as exp
+    from core.incident import service as svc
+    from test_experience_loop import FAN, REV, TECH, Clock, fan_incident
+    clock = Clock()
+    assert exp.promote(db, REV, fan_incident(db, clock), now=clock())["status"] == "VERIFIED_ACTIVE"
+    iid = fan_incident(db, clock, asset="CR-02", verify=False)          # same repair again, on another crane
+    svc.add_note(db, TECH, iid, "new fan rattles a bit at low speed", now=clock())
+    svc.record_outcome(db, TECH, iid, "success", root_cause_confirmed=True, confirmed_cause_id=FAN,
+                       after=[{"key": "cooling_fan_status", "value": "running"},
+                              {"key": "heatsink_temp_c", "value": 60}], now=clock())
+    svc.record_symptoms(db, iid, ask=lambda p: '{"same": [], "new": ["Fan rattles at low speed"]}', now=clock())
+    assert exp.promote(db, REV, iid, now=clock())["created"] is False   # counted on the existing record...
+    x = db.query("MATCH (x:Experience) RETURN x.status AS s, x.support_count AS n, x.flags AS f")
+    assert len(x) == 1 and x[0]["n"] == 2 and x[0]["s"] == "PENDING_REVIEW" and "K6" in x[0]["f"]  # ...and held
+    assert exp.review(db, REV, db.query("MATCH (x:Experience) RETURN x.id AS id")[0]["id"], "activate") == "VERIFIED_ACTIVE"

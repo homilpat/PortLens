@@ -203,9 +203,14 @@ def promote(db, actor, incident_id, *, same_as_cause=None, same_as_procedure=Non
                     "AND coalesce(x.cause_id, '') = $c RETURN properties(x) AS x",
                     {"fk": inc["fault_key"], "ak": action_key, "ot": outcome_type, "ap": applicability,
                      "c": cause_id or ""})
+        after_effect = conn.execute("MATCH (:Incident {id: $i})-[r:SHOWED]->(:Symptom) WHERE r.phase = 'after' "
+                                    "RETURN count(r) AS n", {"i": incident_id}).fetchall()[0]["n"]
         if same:
             x = same["x"]
             repo.update(conn, "Experience", x["id"], support_count=x["support_count"] + 1)
+            if after_effect and "K6" not in (x.get("flags") or []):
+                # K6 on a repeat: knowledge already in use goes back to review until a person looks at it
+                repo.update(conn, "Experience", x["id"], status="PENDING_REVIEW", flags=(x.get("flags") or []) + ["K6"])
             repo.link(conn, "Experience", x["id"], "DERIVED_FROM", "Incident", incident_id)
             repo.link(conn, "Experience", x["id"], "VERIFIED_BY", "Outcome", out["id"])
             repo.update(conn, "Incident", incident_id, status="CLOSED", closed_at=ts)
@@ -231,8 +236,7 @@ def promote(db, actor, incident_id, *, same_as_cause=None, same_as_procedure=Non
             flags.append("K5")
 
         # K6: something new was noticed after the repair, so "it worked" needs a person's eye before reuse
-        if conn.execute("MATCH (:Incident {id: $i})-[r:SHOWED]->(:Symptom) WHERE r.phase = 'after' "
-                        "RETURN count(r) AS n", {"i": incident_id}).fetchall()[0]["n"]:
+        if after_effect:
             flags.append("K6")
 
         status = "QUARANTINED" if "K3" in flags else "PENDING_REVIEW" if {"K1", "K5", "K6"} & set(flags) else ACTIVE
