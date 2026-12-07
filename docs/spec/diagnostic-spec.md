@@ -222,6 +222,7 @@ Only deterministically checkable cases.
 | K2 | Executed action is free text, not linked to an approved `Procedure` | Promotable; the action is never recommended, only shown as history |
 | K3 | An `exclusive` condition of the confirmed cause is contradicted by a confirmed observation in the same incident | **QUARANTINED**; record or document is wrong, review required |
 | K4 | Basis document superseded | Existing experience drops to `REFERENCE_ONLY` and enters the review queue |
+| K6 | A symptom was noticed after the repair (§17.10) | New experience stays `PENDING_REVIEW` until a records manager approves it; the after-repair symptoms are shown with the manual guidance for that cause and to the agent with past repairs |
 | K5 | Same applicability and action as a `VERIFIED_ACTIVE` experience but opposite outcome | Both flagged as conflicting, prior contribution 0; new one `PENDING_REVIEW` |
 
 ### 6.5 Recurrence

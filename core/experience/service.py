@@ -230,7 +230,12 @@ def promote(db, actor, incident_id, *, same_as_cause=None, same_as_procedure=Non
         if opposite:
             flags.append("K5")
 
-        status = "QUARANTINED" if "K3" in flags else "PENDING_REVIEW" if {"K1", "K5"} & set(flags) else ACTIVE
+        # K6: something new was noticed after the repair, so "it worked" needs a person's eye before reuse
+        if conn.execute("MATCH (:Incident {id: $i})-[r:SHOWED]->(:Symptom) WHERE r.phase = 'after' "
+                        "RETURN count(r) AS n", {"i": incident_id}).fetchall()[0]["n"]:
+            flags.append("K6")
+
+        status = "QUARANTINED" if "K3" in flags else "PENDING_REVIEW" if {"K1", "K5", "K6"} & set(flags) else ACTIVE
         xid = repo.create(conn, "Experience", new_id(), status=status, fault_key=inc["fault_key"],
                           fault_code=fault["code"], model_id=inc["model_id"], cause_id=cause_id, action_key=action_key,
                           action_label=action_label, outcome_type=outcome_type,

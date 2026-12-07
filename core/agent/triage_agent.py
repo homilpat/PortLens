@@ -102,6 +102,16 @@ def build_tools(s):
     def done():
         return "This turn is already finished." if s.outcome else None
 
+    def after_effects(incident_id=None, cause_id=None):
+        """Symptoms noticed after a repair: of one incident, or of every verified repair for one cause."""
+        if incident_id:
+            rows = s.db.query("MATCH (:Incident {id: $i})-[r:SHOWED]->(y:Symptom) WHERE r.phase = 'after' "
+                              "RETURN DISTINCT y.text AS t ORDER BY t", {"i": incident_id})
+        else:
+            rows = s.db.query("MATCH (:Experience {cause_id: $c})-[:DERIVED_FROM]->(:Incident)-[r:SHOWED]->(y:Symptom) "
+                              "WHERE r.phase = 'after' RETURN DISTINCT y.text AS t ORDER BY t", {"c": cause_id})
+        return [r["t"] for r in rows]
+
     @tool
     def list_manual_causes() -> str:
         """List every cause the equipment manual documents for this equipment: number, part, cause, typical signs."""
@@ -156,7 +166,9 @@ def build_tools(s):
                                  for b in before if b["k"] in s.registry)
                 out.append(f"  verified on crane {i['crane']}" + (f", report {rep[0]['n']}" if rep else "")
                            + (f". Readings before the repair: {vals}" if vals else "")
-                           + (f". The technician then described it as: {i['said']}" if i.get("said") else ""))
+                           + (f". The technician then described it as: {i['said']}" if i.get("said") else "")
+                           + (f". After the repair they noticed: {'; '.join(after_effects(i['id']))}"
+                              if after_effects(i["id"]) else ""))
         return "\n".join(out) or "No verified repairs for this cause yet."
 
     @tool
@@ -267,7 +279,8 @@ def build_tools(s):
         stage = "ready" if s.confirmed(cid) else "likely"
         s.trace.append(f"Proposed {title.lower()}; accepted" +
                        (" (confirmed by a checked reading)." if stage == "ready" else " (from the description only)."))
-        return s.finish(stage, cause=s.item(cid, "readings" if stage == "ready" else "description", why), guidance=said)
+        return s.finish(stage, cause=s.item(cid, "readings" if stage == "ready" else "description", why),
+                        guidance=said, after_effects=after_effects(cause_id=cid))
 
     @tool
     def not_in_manual(reason: str) -> str:

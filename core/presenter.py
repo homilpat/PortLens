@@ -218,6 +218,9 @@ def triage(t, observations, lab, read_note=None):
         guidance = ("Keep the crane stopped and safe, and call a senior technician. Open an incident with the fault code "
                     "\"Other\", record what you find and what you did. Once a records manager checks the result, it is "
                     "saved as new knowledge, so the next person gets help with it.")
+    if t.get("after_effects") and t["stage"] in ("ready", "likely"):
+        guidance += (" After this repair, technicians have noticed: " + "; ".join(x.lower() for x in t["after_effects"])
+                     + ". Check for it when you are done and note what you see.")
     notes = [read_note] if read_note else []
     if t["model"] == "unavailable":
         notes.append("Automatic reading of your words is not available right now; the questions still work.")

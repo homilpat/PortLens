@@ -372,3 +372,33 @@ def test_notes_during_the_incident_feed_the_report_and_after_repair_symptoms_sta
     assert len(prompts) == 2 and "humming" not in prompts[0] and "strongest at the connector" in prompts[0] and "scorch" not in prompts[1].split("Technician's words:")[1]
     leaks = [(p.pattern, x) for x in test_api.shown for p in FORBIDDEN if p.search(x)]
     assert not leaks, leaks
+
+
+def test_a_symptom_noticed_after_the_repair_holds_the_knowledge_for_review_and_warns_the_next_technician(db):
+    from core import presenter
+    from core.experience import service as exp
+    from core.incident import service as svc
+    from test_experience_loop import FAN, REV, TECH, Clock, fan_incident
+    clock = Clock()
+    iid = fan_incident(db, clock, verify=False)
+    assert svc.add_note(db, TECH, iid, "new fan rattles a bit at low speed", now=clock()) is True
+    svc.record_outcome(db, TECH, iid, "success", root_cause_confirmed=True, confirmed_cause_id=FAN,
+                       after=[{"key": "cooling_fan_status", "value": "running"},
+                              {"key": "heatsink_temp_c", "value": 60}], now=clock())
+    svc.record_symptoms(db, iid, ask=lambda p: '{"same": [], "new": ["Fan rattles at low speed"]}', now=clock())
+    p = exp.promote(db, REV, iid, now=clock())
+    assert p["status"] == "PENDING_REVIEW"            # "it worked" is not reused until a person looks at it
+    assert "K6" in db.query("MATCH (x:Experience) RETURN x.flags AS f")[0]["f"]
+
+    seen = []
+    def policy(messages):
+        seen[:] = results(messages)
+        if not seen:
+            return [("list_manual_causes", {})]
+        if len(seen) == 1:
+            return [("past_verified_repairs", {"cause_number": number(messages, "Cooling fan failure")})]
+        return [("propose_cause", {"cause_number": number(messages, "Cooling fan failure"), "reason": "fan stopped"})]
+    t = agent.run(db, "PL-CR01", obs(cooling_fan_status="stopped"), "tripped again", llm=Scripted(policy=policy))
+    assert "After the repair they noticed: Fan rattles at low speed" in seen[1]
+    view = presenter.triage(t, obs(cooling_fan_status="stopped"), presenter.labels(db))
+    assert "After this repair, technicians have noticed: fan rattles at low speed." in view["guidance"]
