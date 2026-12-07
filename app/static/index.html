@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PortLens</title>
+<style>
+  :root { --ink:#1d2329; --muted:#5b6670; --line:#d5dbe0; --bg:#f6f7f8; --accent:#0b5cad; --warn:#9a5b00; --bad:#a3271f; --ok:#1d6b3a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; justify-content:space-between; align-items:center; padding:12px 20px; background:#fff; border-bottom:1px solid var(--line); }
+  header h1 { font-size:18px; margin:0; letter-spacing:.02em; }
+  main { max-width:860px; margin:0 auto; padding:20px; display:grid; gap:16px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px 18px; }
+  h2 { font-size:15px; margin:0 0 10px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .headline { font-size:20px; font-weight:600; margin:0 0 4px; }
+  .muted { color:var(--muted); }
+  label { display:block; font-size:14px; color:var(--muted); margin:8px 0 4px; }
+  input, select, textarea { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; width:100%; background:#fff; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; align-items:end; }
+  button { font:inherit; padding:9px 16px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid #8bb8e8; outline-offset:1px; }
+  ul { margin:6px 0; padding-left:20px; }
+  .cand { padding:8px 0; border-top:1px solid var(--line); }
+  .cand:first-child { border-top:0; }
+  .tag { display:inline-block; font-size:13px; padding:1px 8px; border-radius:10px; border:1px solid var(--line); margin-left:6px; }
+  .tag.most { border-color:var(--ok); color:var(--ok); }
+  .tag.out { border-color:var(--bad); color:var(--bad); }
+  .note { padding:10px 12px; border-left:4px solid var(--accent); background:#eef4fb; border-radius:4px; }
+  .error { border-left-color:var(--bad); background:#fbeeee; }
+  .check { display:flex; gap:8px; align-items:center; margin:4px 0; }
+  .check input { width:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PortLens</h1>
+  <div id="who" class="muted"></div>
+</header>
+<main>
+  <div id="msg" class="note" role="status" aria-live="polite" hidden></div>
+
+  <section id="welcome">
+    <h2>Before you start</h2>
+    <p>PortLens suggests likely causes and approved repair steps from your readings. It does not replace
+       your judgement or your site's safety rules. Only repairs whose result was checked, and then accepted by a
+       records manager who did not do the repair, are kept for reuse.</p>
+    <p class="muted">All equipment and fault data in this demo are made up.</p>
+  </section>
+
+  <section id="login">
+    <h2>Sign in</h2>
+    <div class="row">
+      <div><label for="user">Username</label><input id="user" autocomplete="username"></div>
+      <div><label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password"></div>
+      <div><button id="loginBtn">Sign in</button></div>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <section>
+      <h2>New incident</h2>
+      <div class="row">
+        <div><label for="asset">Equipment</label><select id="asset"></select></div>
+        <div><label for="code">Fault code shown</label><select id="code"></select></div>
+        <div><button id="openBtn">Open incident</button></div>
+      </div>
+      <details id="triageBox">
+        <summary>No fault code? Describe what you see or add a photo</summary>
+        <label for="symText">What do you see, hear or smell?</label>
+        <textarea id="symText" rows="2" placeholder="For example: the fan on the drive cabinet is not turning and the cabinet is hot"></textarea>
+        <div class="row">
+          <div><label for="triKey">Or pick a reading</label><select id="triKey"></select></div>
+          <div><label for="triVal">Value</label><input id="triVal" list="triOpts"><datalist id="triOpts"></datalist></div>
+          <div><label for="triPhoto">Or add a photo</label><input id="triPhoto" type="file" accept="image/jpeg,image/png"></div>
+        </div>
+        <button id="triBtn">Find the likely fault</button>
+        <div id="triOut" hidden>
+          <p id="triHead"></p>
+          <p id="triGuide"></p>
+          <div id="triAsk"><p id="triQ"></p><div id="triChoices"></div>
+            <div id="triNum" hidden><input id="triNumVal"><button id="triNumBtn">Answer</button></div></div>
+          <p class="note" id="triPossibleHead">Still possible:</p><ul id="triList"></ul>
+          <button id="triOpen" hidden>Open an incident and record the repair</button>
+          <p class="note">What I know so far:</p><ul id="triReadings"></ul>
+        </div>
+      </details>
+    </section>
+
+    <section id="incident" hidden>
+      <h2>Incident</h2>
+      <p id="incTitle" class="headline"></p>
+      <p id="incStage" class="muted"></p>
+      <p id="reportLine" hidden><a id="reportLink" target="_blank" rel="noopener"></a> <span id="reportCheck" class="muted"></span></p>
+      <ul id="readings"></ul>
+      <div id="confirmBox" hidden>
+        <p><strong>Please check these readings:</strong></p>
+        <div id="confirmList"></div>
+      </div>
+      <div class="row">
+        <div><label for="key">Reading</label><select id="key"></select></div>
+        <div><label for="val">Value</label><input id="val" list="valOpts"><datalist id="valOpts"></datalist></div>
+        <div><button id="addBtn" class="secondary">Add reading</button></div>
+      </div>
+      <div class="row">
+        <div><label for="photo">Or add a photo of the screen</label><input id="photo" type="file" accept="image/png,image/jpeg"></div>
+        <div><button id="diagBtn">Run diagnosis</button></div>
+      </div>
+    </section>
+
+    <section id="result" hidden>
+      <h2>Diagnosis</h2>
+      <p id="headline" class="headline"></p>
+      <p id="detail" class="muted"></p>
+      <div id="cands"></div>
+      <div id="pastBox" hidden><p><strong>Past repairs</strong></p><ul id="past"></ul></div>
+      <div id="procBox" hidden>
+        <p><strong>Approved procedure: <span id="procTitle"></span></strong></p>
+        <ol id="procSteps"></ol>
+      </div>
+    </section>
+
+    <section id="actionBox" hidden>
+      <h2>Record the repair</h2>
+      <p class="muted">Already fixed it? Record what you did — running the diagnosis first is optional.</p>
+      <div id="safetyBox" hidden><p><strong>Safety checks you did</strong></p><div id="safety"></div></div>
+      <label for="repairSel">What was done</label><select id="repairSel"></select>
+      <div id="newRepair" hidden><label for="actText">Describe the repair</label><input id="actText"></div>
+      <p><button id="actBtn">Save repair</button></p>
+    </section>
+
+    <section id="outcomeBox" hidden>
+      <h2>Check the result</h2>
+      <div class="row">
+        <div><label for="result">Did it work?</label>
+          <select id="resultSel"><option value="success">Yes, the fault is gone</option>
+            <option value="failure">No, it did not help</option><option value="inconclusive">Not clear yet</option></select></div>
+        <div><label for="causeSel">Confirmed cause</label><select id="causeSel"></select></div>
+      </div>
+      <div id="newCause" hidden><label for="causeText">Describe the cause you found</label><input id="causeText"></div>
+      <div class="row">
+        <div><label for="afterKey">Reading after the repair</label><select id="afterKey"></select></div>
+        <div><label for="afterVal">Value</label><input id="afterVal"></div>
+      </div>
+      <p><button id="outBtn">Save result</button></p>
+    </section>
+
+    <section id="promoteBox" hidden>
+      <h2>Save as knowledge</h2>
+      <p class="muted">Records managers only, and not the person who did the repair.</p>
+      <div id="novelty"></div>
+      <button id="promoteBtn">Save for reuse</button>
+    </section>
+
+    <section>
+      <h2>Knowledge</h2>
+      <table><thead><tr><th>Fault</th><th>Repair</th><th>Result</th><th>Cases</th><th>Reports</th><th>Done by</th><th>Last done</th><th>State</th><th></th></tr></thead>
+        <tbody id="knowledge"></tbody></table>
+    </section>
+
+    <section id="historyBox" hidden>
+      <h2>History</h2>
+      <p id="integrity" class="muted"></p>
+      <table><tbody id="history"></tbody></table>
+    </section>
+
+    <p><button id="logoutBtn" class="secondary">Sign out</button></p>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const S = { triAnswers: [], triHistory: [], incident: null, status: null, procedures: [], causes: [], toConfirm: [], evidenceType: null, readings: [] };
+
+function show(el, on = true) { $(el).hidden = !on; }
+function text(el, t) { $(el).textContent = t; }
+function say(t, bad = false) { const m = $("msg"); m.textContent = t; m.className = "note" + (bad ? " error" : ""); m.hidden = !t; }
+function li(t) { const e = document.createElement("li"); e.textContent = t; return e; }
+function fill(listId, items) { const l = $(listId); l.replaceChildren(...items.map(li)); }
+function options(sel, items) {
+  $(sel).replaceChildren(...items.map(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; return o; }));
+}
+
+async function api(method, url, body, isForm = false) {
+  const opt = { method, headers: {}, credentials: "same-origin" };
+  if (body !== undefined) {
+    if (isForm) opt.body = body; else { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
+  }
+  let r;
+  try { r = await fetch(url, opt); } catch { say("The server cannot be reached. Check the connection.", true); throw 0; }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { say(data.message || "Something went wrong.", true); throw 0; }
+  say("");
+  return data;
+}
+
+let opts;
+async function start() {
+  try { const me = await api("GET", "/api/me"); text("who", `${me.view.name} · ${me.view.role}`); }
+  catch { say(""); show("login"); show("app", false); return; }
+  show("login", false); show("app");
+  opts = (await api("GET", "/api/options")).view;
+  options("asset", opts.assets.map(a => [a.asset, `${a.asset} (${a.model})`]));
+  syncCodes();
+  options("key", opts.readings.map(k => [k.key, k.label + (k.unit ? ` (${k.unit})` : "")]));
+  options("triKey", opts.readings.map(k => [k.key, k.label + (k.unit ? ` (${k.unit})` : "")])); $("triKey").onchange();
+  options("afterKey", opts.readings.map(k => [k.key, k.label]));
+  syncValues();
+  await refreshKnowledge();
+  if (S.incident) await refreshIncident();
+}
+function syncCodes() { const a = opts.assets.find(x => x.asset === $("asset").value); options("code", a.codes.map(c => [c, c])); }
+function syncValues() {
+  const k = opts.readings.find(x => x.key === $("key").value);
+  $("valOpts").replaceChildren(...(k.values || []).map(v => { const o = document.createElement("option"); o.value = v.replaceAll("_", " "); return o; }));
+}
+
+function choose(sel, labels, ids, other) {
+  options(sel, [...labels.map((l, i) => [ids[i], l]), ...other]);
+}
+
+function renderIncident(d) {
+  S.status = d.refs.status; S.toConfirm = d.refs.to_confirm;
+  if (S.status !== S.renderedFor) {  // rebuild choice lists only when the stage changes, so selections survive
+    S.renderedFor = S.status;
+    choose("repairSel", d.view.repair_choices, d.refs.repair_ids, [["", "Something else (describe)"]]);
+    const rec = S.procedures[0]?.id; if (rec) $("repairSel").value = rec;
+    syncRepair();
+    choose("causeSel", d.view.cause_choices, d.refs.cause_ids, [["", "Something else (describe)"], ["-", "Not confirmed"]]);
+    show("newCause", false);
+  }
+  text("incTitle", `${d.view.equipment} · fault ${d.view.fault_code}`);
+  text("incStage", d.view.stage);
+  fill("readings", d.view.readings.map(r => `${r.label}: ${r.value}${r.after_repair ? " (after repair)" : ""}${r.needs_check ? " — needs checking" : ""}`));
+  const box = $("confirmList"); box.replaceChildren();
+  d.view.to_confirm.forEach((c, i) => {
+    const row = document.createElement("div"); row.className = "check";
+    const t = document.createElement("span"); t.textContent = `${c.label}: ${c.value}`;
+    const b = document.createElement("button"); b.className = "secondary"; b.textContent = "This one is correct";
+    b.onclick = async () => renderIncident(await api("POST", `/api/incidents/${S.incident}/observations/${S.toConfirm[i]}/confirm`, {}));
+    row.append(t, b); box.append(row);
+  });
+  show("confirmBox", d.view.to_confirm.length > 0);
+  show("incident");
+  stageButtons();
+}
+
+function stageButtons() {
+  const st = S.status;
+  show("actionBox", ["OPEN", "AWAITING_EVIDENCE", "RECOMMENDED", "ESCALATED"].includes(st)); show("outcomeBox", st === "ACTION_RECORDED"); show("promoteBox", st === "OUTCOME_VERIFIED");
+  if (st === "OUTCOME_VERIFIED") loadNovelty();
+}
+
+function syncRepair() {
+  const id = $("repairSel").value;
+  show("newRepair", id === "");
+  show("safetyBox", !!id && S.procedures[0]?.id === id);
+}
+
+async function loadNovelty() {
+  // records managers confirm whether free text means something the graph already knows (spec §6.6)
+  const n = await api("GET", `/api/incidents/${S.incident}/novelty`);
+  S.novelty = n.refs;
+  $("novelty").replaceChildren(...Object.entries(n.view).map(([kind, v]) => {
+    const div = document.createElement("div");
+    const p = document.createElement("p"); p.textContent = `Written: "${v.written}". ${v.hint}`;
+    const sel = document.createElement("select"); sel.id = "same_" + kind;
+    const opts = [...v.choices.map((c, i) => [String(i), `Same as: ${c}`]), ["", "New — not in the list"]];
+    opts.forEach(([val, t]) => { const o = document.createElement("option"); o.value = val; o.textContent = t; sel.append(o); });
+    const sug = n.refs[kind].suggested; sel.value = sug === null ? "" : String(sug);
+    div.append(p, sel); return div;
+  }));
+}
+
+async function refreshIncident() {
+  renderIncident(await api("GET", `/api/incidents/${S.incident}`));
+  if (S.status === "OUTCOME_VERIFIED" || S.status === "CLOSED") {
+    const r = await api("GET", `/api/incidents/${S.incident}/report`);
+    $("reportLink").href = r.refs.url; text("reportLink", `Open report ${r.view.number}`);
+    text("reportCheck", r.view.integrity); show("reportLine");
+  } else show("reportLine", false);
+  const h = await api("GET", `/api/incidents/${S.incident}/audit`);
+  text("integrity", h.view.records);
+  $("history").replaceChildren(...h.view.timeline.map(e => {
+    const tr = document.createElement("tr");
+    [e.when, e.what, e.who].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.append(td); });
+    return tr;
+  }));
+  show("historyBox");
+}
+
+async function refreshKnowledge() {
+  const k = await api("GET", "/api/experiences");
+  $("knowledge").replaceChildren(...k.view.items.map((x, i) => {
+    const tr = document.createElement("tr");
+    [`${x.model} ${x.fault_code}`, x.repair, x.result, String(x.confirmed_cases), x.reports, x.done_by, x.last_done, x.state + (x.came_back ? ` · came back ${x.came_back}×` : "")]
+      .forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.append(td); });
+    const td = document.createElement("td");
+    if (x.state !== "Withdrawn" && x.state !== "Rejected") {
+      const b = document.createElement("button"); b.className = "secondary"; b.textContent = "Withdraw";
+      b.onclick = async () => {
+        const reason = prompt("Why should this no longer be used?"); if (!reason) return;
+        say((await api("POST", `/api/experiences/${k.refs.ids[i]}/revoke`, { reason })).view.message); refreshKnowledge();
+      };
+      td.append(b);
+      if (x.state === "Waiting for review" || x.state === "On hold") {
+        const a = document.createElement("button"); a.textContent = "Approve";
+        a.onclick = async () => { say((await api("POST", `/api/experiences/${k.refs.ids[i]}/review`, { decision: "activate" })).view.message); refreshKnowledge(); };
+        td.append(" ", a);
+      }
+    }
+    tr.append(td); return tr;
+  }));
+}
+
+function renderDiagnosis(d) {
+  S.status = d.refs.status; S.procedures = d.refs.procedures; S.causes = d.refs.causes; S.evidenceType = d.refs.evidence_type;
+  text("headline", d.view.headline); text("detail", d.view.detail);
+  $("cands").replaceChildren(...d.view.candidates.map(c => {
+    const div = document.createElement("div"); div.className = "cand";
+    const t = document.createElement("strong"); t.textContent = c.label;
+    const tag = document.createElement("span"); tag.textContent = c.likelihood;
+    tag.className = "tag" + (c.likelihood === "most likely" ? " most" : c.likelihood === "ruled out" ? " out" : "");
+    const ul = document.createElement("ul"); c.reasons.forEach(r => ul.append(li(r)));
+    div.append(t, tag, ul); return div;
+  }));
+  fill("past", d.view.past_cases); show("pastBox", d.view.past_cases.length > 0);
+  if (d.view.procedure) {
+    text("procTitle", d.view.procedure.title); fill("procSteps", d.view.procedure.steps);
+  }
+  show("procBox", !!d.view.procedure);
+  $("safety").replaceChildren(...(S.procedures[0]?.safety_checks || []).map((s, i) => {
+    const l = document.createElement("label"); l.className = "check";
+    const c = document.createElement("input"); c.type = "checkbox"; c.dataset.check = s; c.id = "sc" + i;
+    const sp = document.createElement("span"); sp.textContent = s; l.append(c, sp); return l;
+  }));
+  const rec = S.procedures[0]?.id;
+  if (rec && [...$("repairSel").options].some(o => o.value === rec)) $("repairSel").value = rec;
+  syncRepair();
+  show("result"); stageButtons();
+}
+
+$("asset").onchange = syncCodes;
+$("triKey").onchange = () => {
+  const k = opts.readings.find(x => x.key === $("triKey").value);
+  $("triOpts").replaceChildren(...(k.values || []).map(v => { const o = document.createElement("option"); o.value = v.replaceAll("_", " "); return o; }));
+};
+function showTriage(r) {
+  S.triage = r.refs; const v = r.view;
+  text("triHead", v.headline + (v.note ? " " + v.note : ""));
+  text("triGuide", v.guidance + (v.because.length ? ` (Based on: ${v.because.join(", ")}.)` : ""));
+  show("triAsk", !!v.question); show("triOpen", r.refs.stage === "ready" || r.refs.stage === "likely");
+  if (v.question) {
+    text("triQ", v.question.text);
+    $("triChoices").replaceChildren(...v.question.choices.map((c, i) => {
+      const b = document.createElement("button"); b.textContent = c;
+      b.onclick = () => answerTriage(r.refs.question.values[i]); return b;
+    }));
+    if (r.refs.question.follow_up) $("triChoices").replaceChildren(...v.question.choices.map(c => {
+      const b = document.createElement("button"); b.textContent = c; b.onclick = () => answerFollowUp(c); return b;
+    }));
+    $("triNumVal").placeholder = v.question.free_answer ? "Or say it in your own words" : "";
+    show("triNum", !v.question.choices.length || !!v.question.free_answer);
+  }
+  show("triPossibleHead", v.possible.length > 0);
+  fill("triList", v.possible.map(x => `${x.component}: ${x.cause}` + (x.reason ? ` (${x.reason})` : "")));
+  fill("triReadings", v.readings); show("triOut");
+}
+async function runTriage() {
+  if ($("symText").value !== S.triText) { S.triHistory = []; S.triText = $("symText").value; }  // new description, new conversation
+  showTriage(await api("POST", "/api/triage", { asset_id: $("asset").value, text: $("symText").value, readings: S.triAnswers, answers: S.triHistory }));
+}
+function answerFollowUp(answer) { S.triHistory.push({ q: S.triage.question.follow_up, a: answer }); runTriage(); }
+function answerTriage(value) {
+  S.triAnswers = S.triAnswers.filter(x => x.key !== S.triage.question.key).concat([{ key: S.triage.question.key, value }]);
+  runTriage();
+}
+$("triNumBtn").onclick = () => {
+  const v = $("triNumVal").value.trim(); if (!v) return; $("triNumVal").value = "";
+  if (S.triage.question.follow_up) answerFollowUp(v); else answerTriage(v);
+};
+$("triOpen").onclick = () => openFromTriage(S.triage.fault_code);
+$("asset").addEventListener("change", () => { S.triAnswers = []; S.triHistory = []; show("triOut", false); });
+$("triBtn").onclick = () => {
+  if ($("triVal").value.trim()) { S.triAnswers = S.triAnswers.filter(x => x.key !== $("triKey").value).concat([{ key: $("triKey").value, value: $("triVal").value }]); $("triVal").value = ""; }
+  runTriage();
+};
+$("triPhoto").onchange = async () => {
+  const f = $("triPhoto").files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("file", f);
+  showTriage(await api("POST", `/api/triage/photo?asset_id=${encodeURIComponent($("asset").value)}`, fd, true));
+  $("triPhoto").value = "";
+};
+async function openFromTriage(code) {
+  const r = await api("POST", "/api/incidents", { asset_id: $("asset").value, fault_code: code, idempotency_key: crypto.randomUUID() });
+  S.incident = r.refs.incident_id; S.evidenceType = null; S.procedures = []; S.renderedFor = null; show("result", false);
+  for (const o of S.triage.readings)
+    await api("POST", `/api/incidents/${S.incident}/observations`, { key: o.key, value: o.value, needs_check: o.status === "EXTRACTED" });
+  $("triageBox").open = false; refreshIncident();
+}
+$("key").onchange = syncValues;
+$("causeSel").onchange = () => show("newCause", $("causeSel").value === "");
+$("repairSel").onchange = syncRepair;
+$("loginBtn").onclick = async () => { await api("POST", "/api/login", { username: $("user").value, password: $("pass").value }); $("pass").value = ""; start(); };
+$("logoutBtn").onclick = async () => { await api("POST", "/api/logout"); text("who", ""); start(); };
+$("openBtn").onclick = async () => {
+  const r = await api("POST", "/api/incidents", { asset_id: $("asset").value, fault_code: $("code").value, idempotency_key: crypto.randomUUID() });
+  S.incident = r.refs.incident_id; S.evidenceType = null; S.procedures = []; S.renderedFor = null; show("result", false); refreshIncident();
+};
+$("addBtn").onclick = async () => {
+  if (!$("val").value.trim()) return say("Enter a value first.", true);
+  renderIncident(await api("POST", `/api/incidents/${S.incident}/observations`, { key: $("key").value, value: $("val").value, evidence_type: S.evidenceType }));
+  $("val").value = "";
+};
+$("photo").onchange = async () => {
+  const f = $("photo").files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("file", f);
+  const r = await api("POST", `/api/incidents/${S.incident}/photo`, fd, true);
+  renderIncident(r); say(r.notes.join(" ")); $("photo").value = "";
+};
+$("diagBtn").onclick = async () => { renderDiagnosis(await api("POST", `/api/incidents/${S.incident}/diagnose`)); refreshIncident(); };
+$("actBtn").onclick = async () => {
+  const checked = [...document.querySelectorAll("[data-check]")].filter(c => c.checked).map(c => c.dataset.check);
+  const sel = $("repairSel");
+  const procedure_id = sel.value || null;
+  const action_text = procedure_id ? sel.options[sel.selectedIndex].textContent : $("actText").value;
+  if (!action_text.trim()) return say("Describe what was done.", true);
+  say((await api("POST", `/api/incidents/${S.incident}/actions`, { action_text, procedure_id, checked: procedure_id ? checked : [] })).view.message);
+  await refreshIncident();
+};
+$("outBtn").onclick = async () => {
+  const c = $("causeSel").value;
+  const after = $("afterVal").value.trim() ? [{ key: $("afterKey").value, value: $("afterVal").value }] : [];
+  const r = await api("POST", `/api/incidents/${S.incident}/outcome`, {
+    result: $("resultSel").value, root_cause_confirmed: c !== "-",
+    confirmed_cause_id: c && c !== "-" ? c : null, reported_cause_text: c === "" ? $("causeText").value : null, after });
+  say(r.view.message); refreshIncident();
+};
+$("promoteBtn").onclick = async () => {
+  const pick = kind => {
+    const el = $("same_" + kind); if (!el || el.value === "") return null;
+    return S.novelty[kind].ids[Number(el.value)];
+  };
+  say((await api("POST", `/api/incidents/${S.incident}/promote`, { same_as_cause: pick("cause"), same_as_procedure: pick("action") })).view.message);
+  refreshIncident(); refreshKnowledge();
+};
+start();
+</script>
+</body>
+</html>
