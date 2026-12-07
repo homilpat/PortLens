@@ -1,0 +1,17 @@
+# private runtime data and unlicensed reference documents (never commit)
+storage/
+*.rl
+
+# extracted copies of archived datasets (the archive itself is tracked)
+data/raw/pmsm_inverter_fault/PMSM-inverter-fault-diagnosis-3.0/
+
+# models and local env
+*.gguf
+.venv/
+__pycache__/
+.env
+
+# private working notes (never commit)
+/state.md
+/docs/development/
+ip/

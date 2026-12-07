@@ -1,0 +1,908 @@
+{
+  "meta": {
+    "synthetic": true,
+    "source": "self-authored for PortLens; not manufacturer data",
+    "schema_version": 1,
+    "note": "Values and procedures are fictional. Do not use for real equipment."
+  },
+  "models": [
+    {
+      "id": "PL-CR01",
+      "manufacturer": "PortLens Synthetic",
+      "variant": "crane inverter",
+      "firmware_scope": [
+        "1.2"
+      ]
+    },
+    {
+      "id": "PL-ST01",
+      "manufacturer": "PortLens Synthetic",
+      "variant": "general-purpose inverter",
+      "firmware_scope": [
+        "2.0"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "asset_id": "CR-01",
+      "model": "PL-CR01"
+    },
+    {
+      "asset_id": "CR-02",
+      "model": "PL-CR01"
+    },
+    {
+      "asset_id": "ST-01",
+      "model": "PL-ST01"
+    }
+  ],
+  "observation_keys": [
+    {
+      "key": "heatsink_temp_c",
+      "type": "number",
+      "unit": "C",
+      "normal_op": "lte",
+      "normal_value": 80,
+      "margin": 2,
+      "label": "Heatsink temperature",
+      "aliases": [
+        "fin_temp",
+        "heatsink",
+        "heatsink_temperature"
+      ],
+      "range": [
+        -20,
+        150
+      ]
+    },
+    {
+      "key": "ambient_temp_c",
+      "type": "number",
+      "unit": "C",
+      "normal_op": "lte",
+      "normal_value": 40,
+      "margin": 2,
+      "label": "Ambient temperature",
+      "aliases": [
+        "ambient",
+        "ambient_temperature",
+        "room_temp"
+      ],
+      "range": [
+        -30,
+        70
+      ]
+    },
+    {
+      "key": "output_current_pct",
+      "type": "number",
+      "unit": "%",
+      "normal_op": "lte",
+      "normal_value": 100,
+      "margin": 5,
+      "label": "Output current",
+      "aliases": [
+        "current",
+        "output_current",
+        "motor_current"
+      ],
+      "range": [
+        0,
+        300
+      ]
+    },
+    {
+      "key": "load_pct",
+      "type": "number",
+      "unit": "%",
+      "normal_op": "lte",
+      "normal_value": 90,
+      "margin": 5,
+      "label": "Load",
+      "aliases": [
+        "load",
+        "load_ratio",
+        "hoist_load"
+      ],
+      "range": [
+        0,
+        200
+      ]
+    },
+    {
+      "key": "input_voltage_v",
+      "type": "number",
+      "unit": "V",
+      "normal_op": "between",
+      "normal_value": [
+        342,
+        440
+      ],
+      "margin": 5,
+      "label": "Supply voltage",
+      "aliases": [
+        "input_v",
+        "supply_voltage",
+        "input_voltage"
+      ],
+      "range": [
+        0,
+        600
+      ]
+    },
+    {
+      "key": "dc_bus_voltage_v",
+      "type": "number",
+      "unit": "V",
+      "normal_op": "between",
+      "normal_value": [
+        460,
+        620
+      ],
+      "margin": 5,
+      "label": "DC bus voltage",
+      "aliases": [
+        "dc_bus",
+        "dc_voltage",
+        "bus_voltage"
+      ],
+      "range": [
+        0,
+        1000
+      ]
+    },
+    {
+      "key": "cooling_fan_status",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "running",
+      "margin": null,
+      "label": "Cooling fan",
+      "aliases": [
+        "fan",
+        "fan_status",
+        "cooling_fan"
+      ],
+      "values": [
+        "running",
+        "stopped",
+        "abnormal_noise"
+      ]
+    },
+    {
+      "key": "fan_filter_condition",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "clean",
+      "margin": null,
+      "label": "Intake filter",
+      "aliases": [
+        "filter",
+        "filter_condition"
+      ],
+      "values": [
+        "clean",
+        "clogged"
+      ]
+    },
+    {
+      "key": "brake_status",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "released",
+      "margin": null,
+      "label": "Brake",
+      "aliases": [
+        "brake",
+        "brake_state"
+      ],
+      "values": [
+        "released",
+        "engaged",
+        "mismatch"
+      ]
+    },
+    {
+      "key": "insulation_record",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "pass",
+      "margin": null,
+      "label": "Insulation record",
+      "aliases": [
+        "insulation",
+        "insulation_test"
+      ],
+      "values": [
+        "pass",
+        "fail",
+        "none"
+      ]
+    },
+    {
+      "key": "fault_timing",
+      "type": "enum",
+      "unit": null,
+      "normal_op": null,
+      "normal_value": null,
+      "margin": null,
+      "label": "When the fault occurred",
+      "aliases": [
+        "timing",
+        "fault_phase",
+        "operation_phase"
+      ],
+      "values": [
+        "accel",
+        "decel",
+        "hoist_up",
+        "lowering",
+        "standstill",
+        "power_on"
+      ]
+    }
+  ],
+  "evidence_types": [
+    {
+      "id": "trend_screen",
+      "name": "Temperature and current trend screen",
+      "category": "monitoring_screen",
+      "cost": 0.2,
+      "r": 0.7,
+      "allowed": true,
+      "provides": [
+        "ambient_temp_c",
+        "output_current_pct",
+        "heatsink_temp_c"
+      ]
+    },
+    {
+      "id": "load_log",
+      "name": "Operation and load log",
+      "category": "digital_record",
+      "cost": 0.2,
+      "r": 0.9,
+      "allowed": true,
+      "provides": [
+        "load_pct"
+      ]
+    },
+    {
+      "id": "fan_check",
+      "name": "External cooling fan check (no enclosure opening)",
+      "category": "external_visual",
+      "cost": 0.4,
+      "r": 0.5,
+      "allowed": true,
+      "provides": [
+        "cooling_fan_status"
+      ]
+    },
+    {
+      "id": "filter_check",
+      "name": "Intake filter check (outside the enclosure)",
+      "category": "external_visual",
+      "cost": 0.4,
+      "r": 0.5,
+      "allowed": true,
+      "provides": [
+        "fan_filter_condition"
+      ]
+    },
+    {
+      "id": "fault_history_screen",
+      "name": "Fault history screen",
+      "category": "screen_recapture",
+      "cost": 0.1,
+      "r": 0.7,
+      "allowed": true,
+      "provides": [
+        "fault_timing",
+        "brake_status"
+      ]
+    },
+    {
+      "id": "maintenance_record",
+      "name": "Maintenance record lookup",
+      "category": "digital_record",
+      "cost": 0.2,
+      "r": 0.9,
+      "allowed": true,
+      "provides": [
+        "insulation_record"
+      ]
+    },
+    {
+      "id": "power_screen",
+      "name": "Supply and DC bus voltage screen",
+      "category": "monitoring_screen",
+      "cost": 0.2,
+      "r": 0.7,
+      "allowed": true,
+      "provides": [
+        "input_voltage_v",
+        "dc_bus_voltage_v"
+      ]
+    },
+    {
+      "id": "insulation_test",
+      "name": "Motor insulation measurement",
+      "category": "electrical_measurement",
+      "cost": 1.0,
+      "r": 0.0,
+      "allowed": false,
+      "provides": [
+        "insulation_record"
+      ]
+    }
+  ],
+  "manuals": [
+    {
+      "id": "SYN-CR01",
+      "version": "1",
+      "applies_to": [
+        "PL-CR01"
+      ],
+      "effective_date": "2026-12-01"
+    },
+    {
+      "id": "SYN-ST01",
+      "version": "1",
+      "applies_to": [
+        "PL-ST01"
+      ],
+      "effective_date": "2026-12-01"
+    }
+  ],
+  "faults": [
+    {
+      "model": "PL-CR01",
+      "code": "T01",
+      "description": "Inverter overheat",
+      "manual": "SYN-CR01",
+      "page": 12,
+      "causes": [
+        {
+          "name": "fan_failure",
+          "title": "Cooling fan failure",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "cooling_fan_status",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "stopped",
+                "abnormal_noise"
+              ],
+              "strength": "strong",
+              "exclusive": true
+            },
+            {
+              "key": "ambient_temp_c",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "output_current_pct",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "load_pct",
+              "cell": "NORMAL"
+            }
+          ],
+          "procedure": {
+            "title": "Replace the cooling fan",
+            "steps": [
+              "Remove the fan cover",
+              "Replace the fan unit",
+              "Run a test operation and confirm heatsink temperature"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Power isolated and locked out"
+            ]
+          },
+          "component": "Cooling fan",
+          "signs": "Cabinet runs hot even at normal load; the fan is silent, slow or grinding; trips come back soon after a reset."
+        },
+        {
+          "name": "filter_clogged",
+          "title": "Clogged intake filter",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "cooling_fan_status",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "fan_filter_condition",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "clogged",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "ambient_temp_c",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "output_current_pct",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "load_pct",
+              "cell": "NORMAL"
+            }
+          ],
+          "procedure": {
+            "title": "Clean or replace the intake filter",
+            "steps": [
+              "Remove the filter",
+              "Clean or replace it",
+              "Confirm airflow"
+            ],
+            "preconditions": [
+              "Work permit issued"
+            ]
+          },
+          "component": "Intake filter",
+          "signs": "Overheating builds up slowly over days; less air comes out of the cabinet vents; dust on the intake grille."
+        },
+        {
+          "name": "high_ambient",
+          "title": "High ambient temperature",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "cooling_fan_status",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "fan_filter_condition",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "ambient_temp_c",
+              "cell": "ABNORMAL",
+              "op": "gt",
+              "value": 40,
+              "margin": 2,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "output_current_pct",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "load_pct",
+              "cell": "NORMAL"
+            }
+          ],
+          "procedure": {
+            "title": "Improve enclosure ventilation",
+            "steps": [
+              "Check room ventilation",
+              "Reduce duty cycle until ambient temperature drops"
+            ],
+            "preconditions": [
+              "Work permit issued"
+            ]
+          },
+          "component": "Electrical room ventilation",
+          "signs": "Trips cluster on hot afternoons or after long runs in the sun; the electrical room feels hot; several drives run warm."
+        },
+        {
+          "name": "sustained_overload",
+          "title": "Sustained overload operation",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "cooling_fan_status",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "fan_filter_condition",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "ambient_temp_c",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "output_current_pct",
+              "cell": "ABNORMAL",
+              "op": "gt",
+              "value": 100,
+              "margin": 5,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "load_pct",
+              "cell": "ABNORMAL",
+              "op": "gt",
+              "value": 90,
+              "margin": 5,
+              "strength": "weak",
+              "exclusive": false
+            }
+          ],
+          "procedure": {
+            "title": "Review the load schedule",
+            "steps": [
+              "Check lifted loads against rating",
+              "Adjust the operation schedule"
+            ],
+            "preconditions": []
+          },
+          "component": "Crane operation (load)",
+          "signs": "Trips during long heavy lifting or busy shifts; current stays high; cools down and recovers when work stops."
+        }
+      ]
+    },
+    {
+      "model": "PL-CR01",
+      "code": "C01",
+      "description": "Overcurrent",
+      "manual": "SYN-CR01",
+      "page": 15,
+      "causes": [
+        {
+          "name": "motor_insulation",
+          "title": "Motor insulation degradation",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "insulation_record",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "fail",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "brake_status",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "load_pct",
+              "cell": "NORMAL"
+            }
+          ],
+          "procedure": {
+            "title": "Request a qualified motor inspection",
+            "steps": [
+              "Tag the crane out of service",
+              "Hand over to a qualified electrician"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Power isolated and locked out"
+            ]
+          },
+          "component": "Hoist motor",
+          "signs": "Trips as soon as the motor starts, even without load; may smell of burning or show moisture; an old motor or a wet cable."
+        },
+        {
+          "name": "brake_drag",
+          "title": "Brake not releasing",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "brake_status",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "mismatch",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "insulation_record",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "load_pct",
+              "cell": "NORMAL"
+            }
+          ],
+          "procedure": {
+            "title": "Inspect the brake release circuit",
+            "steps": [
+              "Check the brake release signal",
+              "Adjust or replace the brake"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Power isolated and locked out",
+              "Load secured on the ground"
+            ]
+          },
+          "component": "Hoist brake",
+          "signs": "The hoist hesitates or shudders when starting to lift; the brake sounds or smells hot; trips at the start of a move."
+        },
+        {
+          "name": "hoist_overload",
+          "title": "Hoist overload",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "load_pct",
+              "cell": "ABNORMAL",
+              "op": "gt",
+              "value": 90,
+              "margin": 5,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "brake_status",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "fault_timing",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "hoist_up"
+              ],
+              "strength": "weak",
+              "exclusive": false
+            }
+          ],
+          "procedure": {
+            "title": "Review the lifted load",
+            "steps": [
+              "Confirm the load weight",
+              "Re-plan the lift within rating"
+            ],
+            "preconditions": []
+          },
+          "component": "Crane operation (load)",
+          "signs": "Trips only with heavy loads; jerky or stalled lifting; fine with light loads."
+        },
+        {
+          "name": "short_accel_time",
+          "title": "Acceleration time set too short",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "fault_timing",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "accel",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "brake_status",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "insulation_record",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "load_pct",
+              "cell": "NORMAL"
+            }
+          ],
+          "procedure": {
+            "title": "Review the acceleration time setting",
+            "steps": [
+              "Check the acceleration parameter against the commissioning record",
+              "Restore the approved value"
+            ],
+            "preconditions": [
+              "Work permit issued"
+            ]
+          },
+          "component": "Inverter settings",
+          "signs": "Trips right when speeding up, even with light loads; started after a settings change."
+        }
+      ]
+    },
+    {
+      "model": "PL-CR01",
+      "code": "V01",
+      "description": "DC bus undervoltage",
+      "manual": "SYN-CR01",
+      "page": 18,
+      "causes": [
+        {
+          "name": "supply_dip",
+          "title": "Supply voltage dip",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "input_voltage_v",
+              "cell": "ABNORMAL",
+              "op": "lt",
+              "value": 342,
+              "margin": 5,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "fault_timing",
+              "cell": "ANY"
+            }
+          ],
+          "procedure": {
+            "title": "Report the supply dip to the site electrical team",
+            "steps": [
+              "Record the time of the dip",
+              "Report to the site electrical team"
+            ],
+            "preconditions": []
+          },
+          "component": "Power supply",
+          "signs": "Trips at random times; lights in the building flicker; other machines also reset."
+        },
+        {
+          "name": "capacitor_aging",
+          "title": "DC bus capacitor aging",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "input_voltage_v",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "dc_bus_voltage_v",
+              "cell": "ABNORMAL",
+              "op": "lt",
+              "value": 460,
+              "margin": 5,
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "procedure": {
+            "title": "Request capacitor inspection",
+            "steps": [
+              "Tag the drive out of service",
+              "Hand over to a qualified electrician"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Power isolated and locked out"
+            ]
+          },
+          "component": "Inverter DC bus capacitors",
+          "signs": "An older drive that trips more often over months; sometimes a bulging or leaking part; worse when braking or lowering."
+        },
+        {
+          "name": "start_inrush",
+          "title": "Voltage drop when other cranes start",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "dc_bus_voltage_v",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "fault_timing",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "accel",
+                "hoist_up"
+              ],
+              "strength": "weak",
+              "exclusive": false
+            }
+          ],
+          "procedure": {
+            "title": "Stagger crane start times",
+            "steps": [
+              "Check simultaneous starts in the operation log",
+              "Agree a start sequence with operations"
+            ],
+            "preconditions": []
+          },
+          "component": "Power supply",
+          "signs": "Trips when another crane starts or when several cranes lift together; fine when working alone."
+        }
+      ]
+    },
+    {
+      "model": "PL-ST01",
+      "code": "T01",
+      "description": "Inverter overheat (general-purpose model)",
+      "manual": "SYN-ST01",
+      "page": 9,
+      "causes": [
+        {
+          "name": "fan_failure",
+          "title": "Cooling fan failure",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "cooling_fan_status",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "stopped",
+                "abnormal_noise"
+              ],
+              "strength": "strong",
+              "exclusive": true
+            },
+            {
+              "key": "ambient_temp_c",
+              "cell": "NORMAL"
+            }
+          ],
+          "procedure": {
+            "title": "Replace the cooling fan (general-purpose model)",
+            "steps": [
+              "Replace the fan unit",
+              "Confirm temperature"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Power isolated and locked out"
+            ]
+          },
+          "component": "Cooling fan",
+          "signs": "Cabinet runs hot even at normal load; the fan is silent, slow or grinding; trips come back soon after a reset."
+        },
+        {
+          "name": "high_ambient",
+          "title": "High ambient temperature",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "cooling_fan_status",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "ambient_temp_c",
+              "cell": "ABNORMAL",
+              "op": "gt",
+              "value": 45,
+              "margin": 2,
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "procedure": {
+            "title": "Improve cabinet cooling",
+            "steps": [
+              "Check cabinet ventilation"
+            ],
+            "preconditions": [
+              "Work permit issued"
+            ]
+          },
+          "component": "Electrical room ventilation",
+          "signs": "Trips cluster on hot afternoons or after long runs in the sun; the electrical room feels hot; several drives run warm."
+        }
+      ]
+    },
+    {
+      "model": "PL-CR01",
+      "code": "OTHER",
+      "description": "No fault code, or a symptom not in the manual",
+      "manual": "SYN-CR01",
+      "page": null,
+      "causes": []
+    },
+    {
+      "model": "PL-ST01",
+      "code": "OTHER",
+      "description": "No fault code, or a symptom not in the manual",
+      "manual": "SYN-ST01",
+      "page": null,
+      "causes": []
+    }
+  ]
+}

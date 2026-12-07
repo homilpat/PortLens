@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-12-07",
+  "sources": [
+    {
+      "id": "SRC-EUROGATE-STRADDLE",
+      "title": "Straddle Carrier Telemetry data for predictive maintenance from Eurogate Limassol",
+      "url": "https://zenodo.org/records/17491864",
+      "doi": "10.5281/zenodo.17491864",
+      "authors": "Cassera, Orphanides, Herodotou, Michaelides, Garro, Martinez Romero",
+      "version": "v1 (2025-10-31)",
+      "license": "CC-BY-4.0",
+      "local_path": "data/raw/eurogate_straddle/inverter_overtemperature_dataset.csv",
+      "sha256": "a4308fa4b10718218524e84b1037206f38fe89d8862fbdc90be6d4d86dbf764e",
+      "rights": {"read": true, "extract": true, "store": true, "redistribute": "attribution required"},
+      "public_allowed": true,
+      "equipment_note": "Port straddle carrier, not YASKAWA A1000 and not a crane. Do not link to YASKAWA fault cases.",
+      "acquired_by": "project owner",
+      "acquired_at": "2026-12-07"
+    },
+    {
+      "id": "SRC-PMSM-INVERTER-FAULT",
+      "title": "Comprehensive Dataset for Fault Detection and Diagnosis in Inverter-Driven PMSM Systems",
+      "url": "https://zenodo.org/records/14482932",
+      "doi": "10.5281/zenodo.14482932",
+      "authors": "BACHA, Abdelkabir",
+      "version": "3.0 (2024-10-22)",
+      "license": "CC-BY-4.0",
+      "local_path": "data/raw/pmsm_inverter_fault/PMSM-inverter-fault-diagnosis-3.0.zip",
+      "sha256": "88d8940ef9606fbb2aaec888e5b08596fe618600e83879fbaf7dfe8763cd6e83",
+      "rights": {"read": true, "extract": true, "store": true, "redistribute": "attribution required"},
+      "public_allowed": true,
+      "equipment_note": "Lab-scale PMSM inverter test bench. Not port equipment.",
+      "acquired_by": "project owner",
+      "acquired_at": "2026-12-07"
+    },
+    {
+      "id": "SRC-YASKAWA-A1000-CRANE-QSG",
+      "title": "A1000 Crane Quick Start Guide",
+      "url": "https://www.yaskawa.eu.com/Global%20Assets/Downloads/Technical_Documentation/Inverter_Drives/A1000/A1000_Crane/A1000_Crane_QSG_EN_TOEPC71061649A_0_0.pdf",
+      "license": "unverified (manufacturer copyright)",
+      "local_path": "storage/reference/yaskawa/A1000_Crane_QSG.pdf",
+      "sha256": "09ab955bdf64a94d9b20ae29c82d80f490caf9234618a3e7ee32ac6ea18591bc",
+      "rights": {"read": true, "extract": false, "store": "private reference only", "redistribute": false},
+      "public_allowed": false,
+      "acquired_by": "project owner",
+      "acquired_at": "2026-12-07"
+    },
+    {
+      "id": "SRC-YASKAWA-A1000-CRANE-APP",
+      "title": "A1000 Crane Application Manual",
+      "url": "https://www.yaskawa.it/Global%20Assets/Downloads/Technical_Documentation/Inverter_Drives/A1000/A1000_Crane/YEG-EZZ021069.1_A1000_Crane.pdf",
+      "license": "unverified (manufacturer copyright)",
+      "local_path": "storage/reference/yaskawa/A1000_Crane_Application_Manual.pdf",
+      "sha256": "b6af9b2bfcab8d1113e5cac628a2a801b1454295e35ed093a4c3ec175851b43b",
+      "rights": {"read": true, "extract": false, "store": "private reference only", "redistribute": false},
+      "public_allowed": false,
+      "acquired_by": "project owner",
+      "acquired_at": "2026-12-07"
+    },
+    {
+      "id": "SRC-YASKAWA-A1000-STD-QSG",
+      "title": "A1000 Standard Quick Start Guide",
+      "url": "https://www.yaskawa.co.uk/Global%20Assets/Downloads/Technical_Documentation/Inverter_Drives/A1000/A1000_Standard/A1000_QSG_EN_TOEP_C710616_27I.pdf",
+      "license": "unverified (manufacturer copyright)",
+      "local_path": "storage/reference/yaskawa/A1000_Standard_QSG.pdf",
+      "sha256": "af975950c37934a2d07a66f903ba61458c3660ca53fb4f790ddbff3d92604160",
+      "rights": {"read": true, "extract": false, "store": "private reference only", "redistribute": false},
+      "public_allowed": false,
+      "acquired_by": "project owner",
+      "acquired_at": "2026-12-07"
+    }
+  ]
+}
