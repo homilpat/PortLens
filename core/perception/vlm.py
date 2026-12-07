@@ -1,0 +1,121 @@
+"""Perception adapter (spec §1, §7.1). The model only reads; everything it returns is untrusted until validated.
+
+The model runs in a local llama.cpp server (OpenAI-compatible /v1/chat/completions). Set PORTLENS_VLM_URL to enable.
+"""
+import base64
+import itertools
+import json
+import os
+import urllib.request
+
+from core.common import DomainError
+from core.incident import observations as obsmod
+
+PROMPT = (
+    "You read photos of industrial inverter screens and nameplates. Return only one JSON object:\n"
+    '{"model": string|null, "asset_id": string|null, "fault_code": string|null, '
+    '"readings": [{"name": string, "value": string|number, "unit": string|null}], "unreadable": [string]}\n'
+    "Copy text exactly as shown. Use null when unsure. Do not guess causes or repairs.\n"
+    "If the photo shows equipment parts instead of a screen, report only clearly visible conditions as readings, "
+    'for example {"name": "Intake filter", "value": "clogged"} or {"name": "Cooling fan", "value": "stopped"}.'
+)
+CONFUSABLE = {"0": "0O", "O": "O0", "1": "1IL", "I": "I1L", "L": "L1I", "5": "5S", "S": "S5", "8": "8B", "B": "B8"}
+SHAPE = {"model": (str, type(None)), "asset_id": (str, type(None)), "fault_code": (str, type(None)),
+         "readings": list, "unreadable": list}
+
+
+def input_budget():
+    """How many characters one prompt may hold. A deployment setting tied to the model's context size."""
+    return int(os.environ.get("PORTLENS_MODEL_INPUT_CHARS", "12000"))
+
+
+def fit(prompt):
+    """Refuse instead of silently cutting what the technician wrote."""
+    if len(prompt) > input_budget():
+        raise DomainError("invalid", "That is too long to read at once. Please shorten the description.")
+    return prompt
+
+
+def enabled():
+    return bool(os.environ.get("PORTLENS_VLM_URL"))
+
+
+def _call(image_bytes, media_type):
+    url = os.environ["PORTLENS_VLM_URL"].rstrip("/") + "/v1/chat/completions"
+    body = {"temperature": 0, "max_tokens": 512, "messages": [{"role": "user", "content": [
+        {"type": "text", "text": PROMPT},
+        {"type": "image_url", "image_url": {"url": f"data:{media_type};base64,{base64.b64encode(image_bytes).decode()}"}},
+    ]}]}
+    req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=int(os.environ.get("PORTLENS_VLM_TIMEOUT", "120"))) as resp:
+        return json.loads(resp.read())["choices"][0]["message"]["content"]
+
+
+def ask_text(prompt, max_tokens=8):
+    """Short text-only question to the same local model (used for closed-choice suggestions)."""
+    url = os.environ["PORTLENS_VLM_URL"].rstrip("/") + "/v1/chat/completions"
+    body = {"temperature": 0, "max_tokens": max_tokens, "messages": [{"role": "user", "content": prompt}]}
+    req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=int(os.environ.get("PORTLENS_VLM_TIMEOUT", "120"))) as resp:
+        return json.loads(resp.read())["choices"][0]["message"]["content"]
+
+
+def parse(text):
+    """Strict shape check; returns None on any deviation."""
+    text = text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+    try:
+        raw = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(raw, dict) or any(not isinstance(raw.get(k), t) for k, t in SHAPE.items()):
+        return None
+    if any(not isinstance(r, dict) or "name" not in r or "value" not in r for r in raw["readings"]):
+        return None
+    return raw
+
+
+def extract(image_bytes, media_type):
+    """One call plus at most one retry on invalid output (spec §7.1); then give up without guessing."""
+    for _ in range(2):
+        try:
+            raw = parse(_call(image_bytes, media_type))
+        except Exception:  # model down or timed out: same plain message as unreadable output
+            raw = None
+        if raw is not None:
+            return raw
+    raise DomainError("invalid", "The photo could not be read. Please enter the readings by hand.")
+
+
+def code_candidates(code, registered):
+    if not code:
+        return []
+    chars = [CONFUSABLE.get(ch, ch) for ch in code.strip().upper()]
+    expanded = {"".join(p) for p in itertools.product(*chars)} if len(chars) <= 8 else {code.strip().upper()}
+    return sorted(expanded & set(registered))
+
+
+def _to_celsius(meta, value, unit):
+    if meta.get("unit") == "C" and unit and unit.strip().upper() in ("F", "°F"):
+        return (float(value) - 32) * 5 / 9
+    return value
+
+
+def normalize(raw, registry, registered_codes):
+    """Map model output onto canonical keys (alias -> unit -> range). Nothing here is trusted as fact."""
+    alias = {a: k for k, m in registry.items() for a in [k, *(m.get("aliases") or []), m["label"].lower()]}
+    observations, unmapped, unreadable = [], [], list(raw.get("unreadable") or [])
+    for r in raw["readings"]:
+        name = str(r["name"]).strip().lower().replace(" ", "_")
+        key = alias.get(name) or alias.get(name.replace("_", " "))
+        if not key:
+            unmapped.append(str(r["name"]))
+            continue
+        try:
+            value = obsmod.normalize_value(registry[key], _to_celsius(registry[key], r["value"], r.get("unit")))
+        except (DomainError, ValueError):
+            unreadable.append(registry[key]["label"])
+            continue
+        observations.append({"key": key, "value": value})
+    return {"fault_code_candidates": code_candidates(raw.get("fault_code"), registered_codes),
+            "model": raw.get("model"), "asset_id": raw.get("asset_id"),
+            "observations": observations, "unmapped": unmapped, "unreadable": unreadable}
