@@ -230,4 +230,4 @@ def triage(t, observations, lab, read_note=None):
     return {"headline": headline, "possible": possible if t["stage"] not in ("ready", "likely") else [],
             "question": question,
             "guidance": guidance, "because": because(t["cause"]) if t["stage"] in ("ready", "likely") else [],
-            "readings": readings, "note": " ".join(notes)}
+            "readings": readings, "note": " ".join(notes), "steps": t.get("trace") or []}

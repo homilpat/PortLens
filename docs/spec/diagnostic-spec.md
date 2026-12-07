@@ -593,3 +593,42 @@ one retry; any exception (model down, timeout, HTTP error) degrades to "unavaila
 hand; technician text is marked as data; model-written reasons are cut to 200 characters and stripped of brackets.
 Input is never cut silently: one site setting (`PORTLENS_MODEL_INPUT_CHARS`) reflects the deployed model's context
 size, and input beyond it is refused with a plain message.
+
+## 16. Fault-Finding Agent
+
+The model drives the conversation; the knowledge graph is the gate (`core/agent/triage_agent.py`).
+
+**Stack.** LangGraph state graph (agent node ↔ tool node), tool calling through any OpenAI-compatible server
+(vLLM), optional Langfuse tracing (self-hosted; off unless configured, so nothing leaves the machine by default).
+
+**The model decides every step** by calling one of these tools:
+
+| Tool | What it does | Ends the turn |
+|---|---|---|
+| `list_manual_causes` | Numbered causes of the equipment model with part and typical signs (from the graph) | no |
+| `cause_details` | Which readings indicate a cause, and which can still be requested | no |
+| `past_verified_repairs` | Verified field repairs for a cause, with counts, comebacks and trust state | no |
+| `check_readings` | What the readings so far support and rule out; readings that can be requested | no |
+| `ask_technician` | One short question (look, listen, smell, ask the operator) | yes |
+| `request_reading` | Ask for one checkable reading | yes |
+| `propose_cause` | Propose a manual cause with a reason; the gate accepts or refuses | if accepted |
+| `not_in_manual` | Declare the manual does not cover this (§15.8) | yes |
+
+**The gate decides only this:** a proposed cause must be a manual cause; it is refused when a checked reading
+rules it out; it is refused "for now" while a reading can still confirm it (the refusal names that reading);
+with no reading left it is accepted as "from the description only". `not_in_manual` is refused while a checked
+reading supports a cause. Repeated or malformed questions are refused. Every refusal returns to the model as a
+tool result and the model chooses its next step.
+
+**The model never writes repair steps.** An accepted cause gets the manual's procedure, spoken in plain words (§15.7).
+
+**Fallback.** No model, no tool call, an error or the step limit (`PORTLENS_AGENT_STEPS`, default 12 tool calls
+per turn) → the fixed steps of §15 answer instead, and the screen says so.
+
+**Transparency.** Each turn returns "what the assistant did" in plain sentences, including refused proposals.
+
+**State.** One turn per request; the client keeps the description, the questions and answers, and the readings.
+
+**Settings.** `PORTLENS_VLM_URL`, `PORTLENS_VLM_KEY` (bearer key for a rented or shared server),
+`PORTLENS_VLM_MODEL`, `PORTLENS_VLM_TIMEOUT` (default 30 s), `PORTLENS_MODEL_INPUT_CHARS`, `PORTLENS_AGENT_STEPS`,
+`LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_HOST`.

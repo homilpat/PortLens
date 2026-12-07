@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from core import auth, presenter
 from core.audit import chain
 from core.common import DomainError
-from core.diagnosis import triage as triage_mod
+from core.agent import triage_agent
 from core.experience import novelty
 from core.experience import service as exp
 from core.graph import repository as repo
@@ -262,7 +262,8 @@ def create_app(store_path=None, seed_path=None):
                 raise DomainError("invalid", "This reading is not known for this equipment.")
             obs[r.key] = {"value": obsmod.normalize_value(registry[r.key], r.value), "status": "CONFIRMED"}
         history = [{"q": x.q, "a": x.a} for x in answers]
-        t = triage_mod.triage(db, model[0]["m"], obs, text, history=history)
+        # the agent chooses its own steps; without a model the fixed steps answer
+        t = triage_agent.run(db, model[0]["m"], obs, text, history, callbacks=vlm.tracing())
         return {"view": presenter.triage(t, obs, presenter.labels(db), note),
                 "refs": {"stage": t["stage"],
                          "fault_code": t["cause"]["fault_code"] if t["stage"] in ("ready", "likely") else None,

@@ -87,6 +87,7 @@
           <p class="note" id="triPossibleHead">Still possible:</p><ul id="triList"></ul>
           <button id="triOpen" hidden>Open an incident and record the repair</button>
           <p class="note">What I know so far:</p><ul id="triReadings"></ul>
+          <details><summary>What the assistant did</summary><ol id="triSteps"></ol></details>
         </div>
       </details>
     </section>
@@ -367,7 +368,7 @@ function showTriage(r) {
   }
   show("triPossibleHead", v.possible.length > 0);
   fill("triList", v.possible.map(x => `${x.component}: ${x.cause}` + (x.reason ? ` (${x.reason})` : "")));
-  fill("triReadings", v.readings); show("triOut");
+  fill("triReadings", v.readings); fill("triSteps", v.steps); show("triOut");
 }
 async function runTriage() {
   if ($("symText").value !== S.triText) { S.triHistory = []; S.triText = $("symText").value; }  // new description, new conversation

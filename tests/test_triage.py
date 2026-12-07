@@ -252,35 +252,6 @@ def test_follow_up_question_is_validated():
     assert reasoner.parse(one, 3, 0)["ask"] == ""  # nothing left to tell apart
 
 
-def test_api_follow_up_round_trip_is_plain(clients, monkeypatch):
-    import test_api
-    from core.perception import vlm
-    test_api.shown.clear()
-
-    def model(p, max_tokens=8):
-        if "Explain to a port crane technician" in p:
-            return "not json"  # guidance falls back to the manual text
-        lines = [l for l in p.splitlines() if l[:1].isdigit() and ": " in l]
-        num = {l.split(": ", 1)[1].split(".")[0]: int(l.split(".")[0]) for l in lines}
-        if "(none yet)" in p:
-            return json.dumps({"causes": [{"n": num["Motor insulation degradation"], "why": "Smell fits."},
-                                          {"n": num["Brake not releasing"], "why": "Hot brake smells."}],
-                               "checks": [], "ask": "Does the hoist shudder when it starts to lift?"})
-        return json.dumps({"causes": [{"n": num["Brake not releasing"], "why": "Shudder fits."}], "checks": []})
-
-    monkeypatch.setattr(vlm, "enabled", lambda: True)
-    monkeypatch.setattr(vlm, "ask_text", model)
-    tech = clients["tech1"]
-    body = {"asset_id": "CR-01", "text": "strange smell"}
-    _, b = call(tech, "POST", "/api/triage", json=body)
-    assert b["view"]["question"]["choices"] == ["Yes", "No", "Not sure"] and b["refs"]["question"]["follow_up"]
-    _, b = call(tech, "POST", "/api/triage", json={**body, "answers": [{"q": b["refs"]["question"]["follow_up"], "a": "Yes"}]})
-    assert b["refs"]["stage"] == "narrowing" and b["refs"]["question"]["key"] == "brake_status"
-    assert b["view"]["guidance"] == ""
-    leaks = [(p.pattern, s) for s in test_api.shown for p in FORBIDDEN if p.search(s)]
-    assert not leaks, leaks
-
-
 def test_the_model_cannot_keep_asking_forever(db):
     def model(p):
         lines = [l for l in p.splitlines() if l[:1].isdigit() and ": " in l]

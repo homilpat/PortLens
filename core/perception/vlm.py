@@ -24,6 +24,33 @@ SHAPE = {"model": (str, type(None)), "asset_id": (str, type(None)), "fault_code"
          "readings": list, "unreadable": list}
 
 
+def _headers():
+    key = os.environ.get("PORTLENS_VLM_KEY")  # a rented or shared model server must not be open to everyone
+    return {"Content-Type": "application/json", **({"Authorization": f"Bearer {key}"} if key else {})}
+
+
+def _timeout():
+    return int(os.environ.get("PORTLENS_VLM_TIMEOUT", "30"))
+
+
+def chat_model():
+    """Tool-calling chat client for the agent (any OpenAI-compatible server, e.g. vLLM). None when not configured."""
+    if not enabled():
+        return None
+    from langchain_openai import ChatOpenAI
+    return ChatOpenAI(base_url=os.environ["PORTLENS_VLM_URL"].rstrip("/") + "/v1",
+                      api_key=os.environ.get("PORTLENS_VLM_KEY") or "not-needed",
+                      model=os.environ.get("PORTLENS_VLM_MODEL", "local"), temperature=0, timeout=_timeout())
+
+
+def tracing():
+    """Langfuse callbacks when a (self-hosted) Langfuse is configured; otherwise no tracing leaves the machine."""
+    if not os.environ.get("LANGFUSE_PUBLIC_KEY"):
+        return []
+    from langfuse.langchain import CallbackHandler
+    return [CallbackHandler()]
+
+
 def input_budget():
     """How many characters one prompt may hold. A deployment setting tied to the model's context size."""
     return int(os.environ.get("PORTLENS_MODEL_INPUT_CHARS", "12000"))
@@ -42,21 +69,21 @@ def enabled():
 
 def _call(image_bytes, media_type):
     url = os.environ["PORTLENS_VLM_URL"].rstrip("/") + "/v1/chat/completions"
-    body = {"temperature": 0, "max_tokens": 512, "messages": [{"role": "user", "content": [
+    body = {"model": os.environ.get("PORTLENS_VLM_MODEL", "local"), "temperature": 0, "max_tokens": 512, "messages": [{"role": "user", "content": [
         {"type": "text", "text": PROMPT},
         {"type": "image_url", "image_url": {"url": f"data:{media_type};base64,{base64.b64encode(image_bytes).decode()}"}},
     ]}]}
-    req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=int(os.environ.get("PORTLENS_VLM_TIMEOUT", "120"))) as resp:
+    req = urllib.request.Request(url, json.dumps(body).encode(), _headers())
+    with urllib.request.urlopen(req, timeout=_timeout()) as resp:
         return json.loads(resp.read())["choices"][0]["message"]["content"]
 
 
 def ask_text(prompt, max_tokens=8):
     """Short text-only question to the same local model (used for closed-choice suggestions)."""
     url = os.environ["PORTLENS_VLM_URL"].rstrip("/") + "/v1/chat/completions"
-    body = {"temperature": 0, "max_tokens": max_tokens, "messages": [{"role": "user", "content": prompt}]}
-    req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=int(os.environ.get("PORTLENS_VLM_TIMEOUT", "120"))) as resp:
+    body = {"model": os.environ.get("PORTLENS_VLM_MODEL", "local"), "temperature": 0, "max_tokens": max_tokens, "messages": [{"role": "user", "content": prompt}]}
+    req = urllib.request.Request(url, json.dumps(body).encode(), _headers())
+    with urllib.request.urlopen(req, timeout=_timeout()) as resp:
         return json.loads(resp.read())["choices"][0]["message"]["content"]
 
 
