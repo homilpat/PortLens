@@ -109,6 +109,7 @@
       </div>
       <div class="row">
         <div><label for="noteText">Noticed something? Write it down in your own words</label><input id="noteText"></div>
+        <div id="noteWhenBox" hidden><label for="noteWhen">When did you notice it?</label><select id="noteWhen"><option value="after">After the repair</option><option value="before">Before the repair</option></select></div>
         <div><button id="noteBtn" class="secondary">Add note</button></div>
       </div>
       <div class="row">
@@ -228,7 +229,7 @@ function choose(sel, labels, ids, other) {
 }
 
 function renderIncident(d) {
-  S.status = d.refs.status; S.toConfirm = d.refs.to_confirm;
+  S.status = d.refs.status; S.toConfirm = d.refs.to_confirm; show("noteWhenBox", S.status === "ACTION_RECORDED");
   if (S.status !== S.renderedFor) {  // rebuild choice lists only when the stage changes, so selections survive
     S.renderedFor = S.status;
     choose("repairSel", d.view.repair_choices, d.refs.repair_ids, [["", "Something else (describe)"]]);
@@ -417,7 +418,7 @@ $("openBtn").onclick = async () => {
 };
 $("noteBtn").onclick = async () => {
   if (!$("noteText").value.trim()) return say("Write what you noticed first.", true);
-  say((await api("POST", `/api/incidents/${S.incident}/notes`, { text: $("noteText").value })).view.message);
+  say((await api("POST", `/api/incidents/${S.incident}/notes`, { text: $("noteText").value, seen_after_repair: $("noteWhen").value === "after" })).view.message);
   $("noteText").value = "";
 };
 $("addBtn").onclick = async () => {

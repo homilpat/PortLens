@@ -326,7 +326,7 @@ def add_evidence(db, actor, incident_id, data, media_type, store_dir, now=None):
     return eid
 
 
-def add_note(db, actor, incident_id, text, now=None):
+def add_note(db, actor, incident_id, text, seen_after_repair=None, now=None):
     """Something the technician noticed while working on the incident, in their words (spec §17.10).
     What is noticed after the repair is kept apart from what was noticed before it."""
     require_role(actor, *ACTOR_ROLES)
@@ -341,6 +341,8 @@ def add_note(db, actor, incident_id, text, now=None):
     def tx(conn):
         after = conn.execute("MATCH (:Incident {id: $i})-[:HAS_ACTION]->(a:ExecutedAction) RETURN a.id AS id LIMIT 1",
                              {"i": incident_id}).fetchall()
+        # the technician says when they saw it; a late note about something seen earlier stays "before"
+        after = bool(after) and seen_after_repair is not False
         field = "notes_after" if after else "notes_before"
         repo.update(conn, "Incident", incident_id,
                     **{field: (repo.get(conn, "Incident", incident_id).get(field) or []) + [text]})

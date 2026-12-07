@@ -355,6 +355,10 @@ def test_notes_during_the_incident_feed_the_report_and_after_repair_symptoms_sta
     assert call(tech, "POST", f"/api/incidents/{iid}/actions", json={"action_text": "Replaced the fan connector"})[0] == 200
     _, b = call(tech, "POST", f"/api/incidents/{iid}/notes", json={"text": "now a faint humming after restart"})
     assert "after the repair" in b["view"]["message"]
+    # written late, but seen before the repair: the technician says so and it stays with the fault's symptoms
+    _, b = call(tech, "POST", f"/api/incidents/{iid}/notes", json={
+        "text": "forgot to say: the scorch smelled strongest at the connector", "seen_after_repair": False})
+    assert b["view"]["message"] == "Noted. It will be in the report."
     assert call(tech, "POST", f"/api/incidents/{iid}/outcome", json={
         "result": "success", "root_cause_confirmed": True, "reported_cause_text": "Burnt fan connector",
         "after": [{"key": "load_pct", "value": 50}]})[0] == 200
@@ -365,6 +369,6 @@ def test_notes_during_the_incident_feed_the_report_and_after_repair_symptoms_sta
     assert "Noticed after the repair: Faint humming from the cabinet after restart" in report
     assert "opened it, scorch mark on the fan connector" in report and "now a faint humming after restart" in report
     # before and after were refined apart: the humming was never mixed into the fault's own symptoms
-    assert len(prompts) == 2 and "humming" not in prompts[0] and "scorch" in prompts[0] and "scorch" not in prompts[1].split("Technician's words:")[1]
+    assert len(prompts) == 2 and "humming" not in prompts[0] and "strongest at the connector" in prompts[0] and "scorch" not in prompts[1].split("Technician's words:")[1]
     leaks = [(p.pattern, x) for x in test_api.shown for p in FORBIDDEN if p.search(x)]
     assert not leaks, leaks

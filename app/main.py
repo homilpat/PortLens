@@ -115,6 +115,7 @@ class ReviewIn(BaseModel):
 
 class NoteIn(BaseModel):
     text: str
+    seen_after_repair: bool | None = None
 
 
 class ManualIn(BaseModel):
@@ -308,7 +309,7 @@ def create_app(store_path=None, seed_path=None):
 
     @app.post("/api/incidents/{iid}/notes")
     def note(iid: str, body: NoteIn, a=Depends(actor)):
-        after = svc.add_note(db, a, iid, body.text)
+        after = svc.add_note(db, a, iid, body.text, body.seen_after_repair)
         return {"view": {"message": "Noted. It will be in the report as something seen after the repair." if after
                          else "Noted. It will be in the report."}}
 
