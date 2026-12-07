@@ -113,6 +113,10 @@ class ReviewIn(BaseModel):
     decision: str
 
 
+class NoteIn(BaseModel):
+    text: str
+
+
 class ManualIn(BaseModel):
     decision: str
     part: str = ""
@@ -301,6 +305,12 @@ def create_app(store_path=None, seed_path=None):
         read = vlm.normalize(vlm.extract(data, file.content_type), obsmod.key_registry(db), codes)
         note = f"Fault code on the screen: {read['fault_code_candidates'][0]}." if read["fault_code_candidates"] else None
         return triage_view(asset_id, [], read["observations"], note)
+
+    @app.post("/api/incidents/{iid}/notes")
+    def note(iid: str, body: NoteIn, a=Depends(actor)):
+        after = svc.add_note(db, a, iid, body.text)
+        return {"view": {"message": "Noted. It will be in the report as something seen after the repair." if after
+                         else "Noted. It will be in the report."}}
 
     @app.post("/api/incidents/{iid}/diagnose")
     def run(iid: str, a=Depends(actor)):

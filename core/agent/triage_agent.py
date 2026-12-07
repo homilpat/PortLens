@@ -165,8 +165,8 @@ def build_tools(s):
         that was verified afterwards and how many times. Use it when the description sounds like something that
         happened before."""
         s.trace.append("Looked at symptoms reported in past incidents.")
-        rows = s.db.query("MATCH (y:Symptom {model_id: $m})<-[:SHOWED]-(i:Incident)<-[:DERIVED_FROM]-(x:Experience) "
-                          "RETURN y.text AS t, x.cause_id AS c, count(i) AS n ORDER BY t", {"m": s.model_id})
+        rows = s.db.query("MATCH (y:Symptom {model_id: $m})<-[r:SHOWED]-(i:Incident)<-[:DERIVED_FROM]-(x:Experience) "
+                          "WHERE r.phase = 'before' RETURN y.text AS t, x.cause_id AS c, count(i) AS n ORDER BY t", {"m": s.model_id})
         out = []
         for r in rows:
             if r["c"] in s.order:

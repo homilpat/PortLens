@@ -108,6 +108,10 @@
         <div><button id="addBtn" class="secondary">Add reading</button></div>
       </div>
       <div class="row">
+        <div><label for="noteText">Noticed something? Write it down in your own words</label><input id="noteText"></div>
+        <div><button id="noteBtn" class="secondary">Add note</button></div>
+      </div>
+      <div class="row">
         <div><label for="photo">Or add a photo of the screen</label><input id="photo" type="file" accept="image/png,image/jpeg"></div>
         <div><button id="diagBtn">Run diagnosis</button></div>
       </div>
@@ -410,6 +414,11 @@ $("logoutBtn").onclick = async () => { await api("POST", "/api/logout"); text("w
 $("openBtn").onclick = async () => {
   const r = await api("POST", "/api/incidents", { asset_id: $("asset").value, fault_code: $("code").value, idempotency_key: crypto.randomUUID() });
   S.incident = r.refs.incident_id; S.evidenceType = null; S.procedures = []; S.renderedFor = null; show("result", false); refreshIncident();
+};
+$("noteBtn").onclick = async () => {
+  if (!$("noteText").value.trim()) return say("Write what you noticed first.", true);
+  say((await api("POST", `/api/incidents/${S.incident}/notes`, { text: $("noteText").value })).view.message);
+  $("noteText").value = "";
 };
 $("addBtn").onclick = async () => {
   if (!$("val").value.trim()) return say("Enter a value first.", true);

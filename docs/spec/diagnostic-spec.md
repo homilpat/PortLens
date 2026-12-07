@@ -662,3 +662,9 @@ per turn) → the fixed steps of §15 answer instead, and the screen says so.
 9. **Split causes are merged by the manager.** For each pending cause the model may point at one existing cause
    of the same equipment model that looks the same (§6.6 rules: closed choice, the manager decides). "Same"
    moves the verified cases to the chosen cause, marks the reported cause as merged and keeps a `SAME_AS` link.
+10. **Notes during the incident.** Until the result is recorded, the technician can add what they notice, one
+    line at a time, in their own words. A note written after a repair was recorded is kept apart. When the
+    result is recorded, the words from before the repair and the notes from after it are refined separately:
+    `Incident -SHOWED {phase: before | after}-> Symptom`. The report lists "Symptoms" and "Noticed after the
+    repair" separately. Only "before" symptoms are returned by `symptoms_seen_before`, because a symptom that
+    appears after a repair describes the repair's result, not the fault.

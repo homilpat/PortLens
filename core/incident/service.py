@@ -326,25 +326,55 @@ def add_evidence(db, actor, incident_id, data, media_type, store_dir, now=None):
     return eid
 
 
-def record_symptoms(db, incident_id, ask=None, now=None):
-    """Once per incident, when the result is recorded: the technician's words become symptom nodes linked to the
-    incident (spec §17.7). A symptom already seen on this equipment model is reused, so incidents connect."""
-    from core.perception import refine
-    inc = repo.get(db, "Incident", incident_id)
-    said = " ".join([inc.get("symptom") or ""] + (inc.get("symptom_talk") or [])).strip()
-    if not said or db.query("MATCH (:Incident {id: $i})-[:SHOWED]->(s:Symptom) RETURN s.id AS id LIMIT 1",
-                            {"i": incident_id}):
-        return
-    known = db.query("MATCH (s:Symptom {model_id: $m}) RETURN s.id AS id, s.text AS t ORDER BY s.created_at, id",
-                     {"m": inc["model_id"]})
-    out = refine.refine(said, [k["t"] for k in known], ask)
+def add_note(db, actor, incident_id, text, now=None):
+    """Something the technician noticed while working on the incident, in their words (spec §17.10).
+    What is noticed after the repair is kept apart from what was noticed before it."""
+    require_role(actor, *ACTOR_ROLES)
+    inc = _incident(db, incident_id)
+    text = " ".join(str(text).split())
+    if not text:
+        raise DomainError("invalid", "Write what you noticed.")
+    if inc.get("outcome_verified_at"):
+        raise DomainError("conflict", "This incident is already finished. Open a new one for a new problem.")
     ts = now_iso(now)
 
     def tx(conn):
-        for i in out["same"]:
-            repo.link(conn, "Incident", incident_id, "SHOWED", "Symptom", known[i]["id"])
-        for text in out["new"]:
-            sid = repo.create(conn, "Symptom", f"sym:{new_id()}", text=text, model_id=inc["model_id"], created_at=ts)
-            repo.link(conn, "Incident", incident_id, "SHOWED", "Symptom", sid)
-    if out["same"] or out["new"]:
-        db.write(tx)
+        after = conn.execute("MATCH (:Incident {id: $i})-[:HAS_ACTION]->(a:ExecutedAction) RETURN a.id AS id LIMIT 1",
+                             {"i": incident_id}).fetchall()
+        field = "notes_after" if after else "notes_before"
+        repo.update(conn, "Incident", incident_id,
+                    **{field: (repo.get(conn, "Incident", incident_id).get(field) or []) + [text]})
+        chain.append(conn, "note_added", actor["username"], ts, {"after_repair": bool(after)},
+                     [("incident", incident_id)])
+        return bool(after)
+    return db.write(tx)
+
+
+def record_symptoms(db, incident_id, ask=None, now=None):
+    """Once per incident, when the result is recorded: everything the technician said becomes symptom nodes
+    linked to the incident (spec §17.7). A symptom already seen on this equipment model is reused, so incidents
+    connect. What was noticed after the repair is refined separately and linked as such."""
+    from core.perception import refine
+    inc = repo.get(db, "Incident", incident_id)
+    if db.query("MATCH (:Incident {id: $i})-[:SHOWED]->(s:Symptom) RETURN s.id AS id LIMIT 1", {"i": incident_id}):
+        return
+    ts = now_iso(now)
+    words = {"before": [inc.get("symptom") or ""] + (inc.get("symptom_talk") or []) + (inc.get("notes_before") or []),
+             "after": inc.get("notes_after") or []}
+    for phase in ("before", "after"):
+        said = "\n".join(w for w in words[phase] if w).strip()
+        if not said:
+            continue
+        known = db.query("MATCH (s:Symptom {model_id: $m}) RETURN s.id AS id, s.text AS t ORDER BY s.created_at, id",
+                         {"m": inc["model_id"]})
+        out = refine.refine(said, [k["t"] for k in known], ask)
+
+        def tx(conn):
+            for i in out["same"]:
+                repo.link(conn, "Incident", incident_id, "SHOWED", "Symptom", known[i]["id"], phase=phase)
+            for text in out["new"]:
+                sid = repo.create(conn, "Symptom", f"sym:{new_id()}", text=text, model_id=inc["model_id"],
+                                  created_at=ts)
+                repo.link(conn, "Incident", incident_id, "SHOWED", "Symptom", sid, phase=phase)
+        if out["same"] or out["new"]:
+            db.write(tx)

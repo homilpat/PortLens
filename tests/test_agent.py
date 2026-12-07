@@ -323,3 +323,48 @@ def test_words_are_refined_into_symptoms_that_connect_incidents_and_split_causes
     assert "(Loose trolley rail clamp), 2 verified incident(s)" in seen[0] and "sym:" not in seen[0]
     leaks = [(p.pattern, x) for x in test_api.shown for p in FORBIDDEN if p.search(x)]
     assert not leaks, leaks
+
+
+def test_notes_during_the_incident_feed_the_report_and_after_repair_symptoms_stay_apart(clients, monkeypatch):
+    import test_api
+    from core.perception import vlm
+    from test_api import call
+    test_api.shown.clear()
+    tech = clients["tech1"]
+    prompts = []
+
+    def text_model(p, max_tokens=8):
+        if "Known symptoms:" not in p:
+            return "not json"
+        prompts.append(p)
+        said = p.split("Technician's words:")[1]
+        if "humming" in said:                                   # what was noticed after the repair
+            return '{"same": [], "new": ["Faint humming from the cabinet after restart"]}'
+        return '{"same": [], "new": ["Burnt smell near the cabinet", "Scorch mark on the fan connector"]}'
+    monkeypatch.setattr(vlm, "enabled", lambda: True)
+    monkeypatch.setattr(vlm, "ask_text", text_model)
+    monkeypatch.setattr(vlm, "chat_model", lambda: None)
+
+    _, b = call(tech, "POST", "/api/incidents", json={"asset_id": "CR-01", "fault_code": "OTHER",
+                                                      "symptom": "smells burnt near the cabinet"})
+    iid = b["refs"]["incident_id"]
+    assert call(tech, "POST", f"/api/incidents/{iid}/notes", json={"text": "  "})[0] == 422
+    _, b = call(tech, "POST", f"/api/incidents/{iid}/notes", json={"text": "opened it, scorch mark on the fan connector"})
+    assert b["view"]["message"] == "Noted. It will be in the report."
+    assert call(tech, "POST", f"/api/incidents/{iid}/observations", json={"key": "load_pct", "value": 50})[0] == 200
+    assert call(tech, "POST", f"/api/incidents/{iid}/actions", json={"action_text": "Replaced the fan connector"})[0] == 200
+    _, b = call(tech, "POST", f"/api/incidents/{iid}/notes", json={"text": "now a faint humming after restart"})
+    assert "after the repair" in b["view"]["message"]
+    assert call(tech, "POST", f"/api/incidents/{iid}/outcome", json={
+        "result": "success", "root_cause_confirmed": True, "reported_cause_text": "Burnt fan connector",
+        "after": [{"key": "load_pct", "value": 50}]})[0] == 200
+    assert call(tech, "POST", f"/api/incidents/{iid}/notes", json={"text": "one more thing"})[0] == 409  # finished
+
+    report = tech.get(tech.get(f"/api/incidents/{iid}/report").json()["refs"]["url"]).text
+    assert "Symptoms: Burnt smell near the cabinet; Scorch mark on the fan connector" in report
+    assert "Noticed after the repair: Faint humming from the cabinet after restart" in report
+    assert "opened it, scorch mark on the fan connector" in report and "now a faint humming after restart" in report
+    # before and after were refined apart: the humming was never mixed into the fault's own symptoms
+    assert len(prompts) == 2 and "humming" not in prompts[0] and "scorch" in prompts[0] and "scorch" not in prompts[1].split("Technician's words:")[1]
+    leaks = [(p.pattern, x) for x in test_api.shown for p in FORBIDDEN if p.search(x)]
+    assert not leaks, leaks
