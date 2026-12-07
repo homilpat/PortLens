@@ -45,6 +45,7 @@ declare that it is not in the manual."""
 class Session:
     def __init__(self, db, model_id, observations, text, history, guide_ask):
         self.db, self.observations, self.text, self.history, self.guide_ask = db, observations, text, history, guide_ask
+        self.model_id = model_id
         self.matrix = repo.model_matrix(db, model_id)
         self.scored = engine.score_causes(self.matrix, observations, repo.observation_keys(db))
         self.order = sorted(self.matrix)
@@ -159,6 +160,24 @@ def build_tools(s):
         return "\n".join(out) or "No verified repairs for this cause yet."
 
     @tool
+    def symptoms_seen_before() -> str:
+        """List symptoms technicians reported on this kind of equipment in past incidents, each with the cause
+        that was verified afterwards and how many times. Use it when the description sounds like something that
+        happened before."""
+        s.trace.append("Looked at symptoms reported in past incidents.")
+        rows = s.db.query("MATCH (y:Symptom {model_id: $m})<-[:SHOWED]-(i:Incident)<-[:DERIVED_FROM]-(x:Experience) "
+                          "RETURN y.text AS t, x.cause_id AS c, count(i) AS n ORDER BY t", {"m": s.model_id})
+        out = []
+        for r in rows:
+            if r["c"] in s.order:
+                cause = f"cause {s.order.index(r['c']) + 1} ({s.matrix[r['c']]['title']})"
+            else:
+                c = repo.get(s.db, "Cause", r["c"]) if r["c"] else None
+                cause = f"{c['title']} (reported in the field, not in the manual yet)" if c else "no confirmed cause"
+            out.append(f"- {r['t']}: {cause}, {r['n']} verified incident(s)")
+        return "\n".join(out) or "No symptoms have been recorded for this equipment yet."
+
+    @tool
     def same_part_causes(cause_number: int) -> str:
         """Show the other manual causes that affect the same part as this cause, and how often each was the
         verified cause on this site. Use it to widen or cross-check a suspicion."""
@@ -262,7 +281,8 @@ def build_tools(s):
         s.trace.append("Concluded that the manual does not cover this.")
         return s.finish("unknown", question=None)
 
-    return [list_manual_causes, cause_details, past_verified_repairs, same_part_causes, check_readings, ask_technician,
+    return [list_manual_causes, cause_details, past_verified_repairs, symptoms_seen_before,
+            same_part_causes, check_readings, ask_technician,
             request_reading, propose_cause, not_in_manual]
 
 

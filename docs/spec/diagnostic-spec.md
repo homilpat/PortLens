@@ -650,3 +650,15 @@ per turn) → the fixed steps of §15 answer instead, and the screen says so.
    the assistant can propose it from then on. "Reject" keeps the record in the history only. The decision is
    made once and is written to the audit trail. Technicians cannot decide.
 6. Until the manager adds it, the assistant cannot propose a field-reported cause (§16 gate: manual causes only).
+7. **Words are refined when the result is recorded.** Just before the report is issued, the model turns the
+   technician's words into at most five short symptom statements (what was seen, heard, smelled or felt; no
+   causes, no repairs). It may reuse a symptom already recorded for the equipment model, by number, instead of
+   writing it again. Each statement is a `Symptom` node: `Incident -SHOWED-> Symptom`. The report shows the
+   symptoms and, below them, the words as they were said. No model or invalid output: no symptom is linked.
+8. **Symptoms connect incidents to causes through the graph**, with no stored shortcut:
+   `Symptom <-SHOWED- Incident <-DERIVED_FROM- Experience -> cause`. The agent tool `symptoms_seen_before`
+   returns each recorded symptom with the cause verified afterwards and the number of verified incidents.
+   Symptoms are never entered in advance; they exist only because an incident showed them.
+9. **Split causes are merged by the manager.** For each pending cause the model may point at one existing cause
+   of the same equipment model that looks the same (§6.6 rules: closed choice, the manager decides). "Same"
+   moves the verified cases to the chosen cause, marks the reported cause as merged and keeps a `SAME_AS` link.

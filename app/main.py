@@ -119,6 +119,7 @@ class ManualIn(BaseModel):
     signs: str = ""
     steps: list[str] = []
     safety_checks: list[str] = []
+    same_as: str | None = None
 
 
 def create_app(store_path=None, seed_path=None):
@@ -324,6 +325,7 @@ def create_app(store_path=None, seed_path=None):
         svc.record_outcome(db, a, iid, body.result, root_cause_confirmed=body.root_cause_confirmed,
                            confirmed_cause_id=body.confirmed_cause_id, reported_cause_text=body.reported_cause_text,
                            after=[x.model_dump() for x in body.after])
+        svc.record_symptoms(db, iid)  # the technician's words, refined, go into the graph and the report
         number = report.issue(db, a, iid, store.parent)
         return {"view": {"message": f"Result verified. Report {number} was issued and stored. A records manager who "
                                     "did not do the repair can now save it as knowledge."},
@@ -420,15 +422,21 @@ def create_app(store_path=None, seed_path=None):
     def manual_pending(a=Depends(actor)):
         rows = exp.pending_manual(db, a)
         return {"view": {"items": [{"cause": r["title"], "fault": r["fault"], "cases": f"{r['cases']} verified case(s)",
-                                    "reported": r["symptoms"], "repairs": r["repairs"]} for r in rows]},
-                "refs": {"causes": [r["id"] for r in rows]}}
+                                    "reported": r["symptoms"], "repairs": r["repairs"],
+                                    "existing_causes": [o["label"] for o in r["others"]],
+                                    "looks_the_same_as": None if r["similar"] is None else
+                                    r["others"][r["similar"]]["label"]} for r in rows]},
+                "refs": {"causes": [r["id"] for r in rows],
+                         "existing": [[o["id"] for o in r["others"]] for r in rows]}}
 
     @app.post("/api/manual/causes/{cid}")
     def manual_decide(cid: str, body: ManualIn, a=Depends(actor)):
-        added = exp.decide_manual(db, a, cid, body.decision, part=body.part, signs=body.signs, steps=body.steps,
-                                  preconditions=body.safety_checks)
-        return {"view": {"message": "Added to the manual. The assistant will consider it from now on."
-                         if added else "Not added to the manual. The record stays in the history."}}
+        done = exp.decide_manual(db, a, cid, body.decision, part=body.part, signs=body.signs, steps=body.steps,
+                                 preconditions=body.safety_checks, same_as=body.same_as)
+        return {"view": {"message": {
+            "add": "Added to the manual. The assistant will consider it from now on.",
+            "same": "Merged with the existing cause. Its verified cases now count there.",
+            "reject": "Not added to the manual. The record stays in the history."}[done]}}
 
     @app.post("/api/experiences/{xid}/review")
     def review(xid: str, body: ReviewIn, a=Depends(actor)):

@@ -9,7 +9,7 @@ import relate
 LABELS = ["EquipmentModel", "Equipment", "FaultCode", "Cause", "DiagnosticCondition", "ObservationKey",
           "EvidenceType", "ManualVersion", "SourceSection", "Procedure", "Component"]
 RUNTIME_LABELS = ["Incident", "Evidence", "Observation", "Hypothesis", "Recommendation",
-                  "ExecutedAction", "Outcome", "Experience", "AuditEvent", "User", "Report"]
+                  "ExecutedAction", "Outcome", "Experience", "AuditEvent", "User", "Report", "Symptom"]
 FREQUENCY_BASE = {"common": 1.0, "occasional": 0.5, "rare": 0.0}
 
 

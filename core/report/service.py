@@ -83,6 +83,8 @@ def gather(q, incident_id):
         "equipment": inc["asset_id"], "model": inc["model_id"], "fault_code": inc["fault_key"].split(":")[1],
         "opened": _when(inc["opened_at"]), "opened_by": inc.get("opened_by", "-"),
         "symptom": inc.get("symptom") or "", "talk": inc.get("symptom_talk") or [],
+        "symptoms": [r["t"] for r in q.query("MATCH (:Incident {id: $id})-[:SHOWED]->(s:Symptom) RETURN s.text AS t "
+                                             "ORDER BY t", {"id": incident_id})],
         "before": readings("before"), "after": readings("after"), "photos": photos,
         "candidates": candidates, "recommended": rec["t"] if rec else None,
         "action": None if not act else {
@@ -119,7 +121,8 @@ table{{border-collapse:collapse;width:100%}}td{{padding:4px 6px;border-bottom:1p
               ("Reported", data["opened"], f"by {data['opened_by']}"),
               ("Repeat", data["recurrence"] or "No", ""), ("Photos on file", str(data["photos"]), "")])}</table>
 <h2>What the technician reported</h2>
-<p>{e(data["symptom"] or "No description was given.")}</p>
+<p>Symptoms: {e("; ".join(data["symptoms"]) or "not summarised")}</p>
+<p class=m>In their words: {e(data["symptom"] or "No description was given.")}</p>
 <ul>{"".join(f"<li>{e(t)}</li>" for t in data["talk"])}</ul>
 <h2>Readings before the repair</h2><table>{rows(data["before"])}</table>
 <h2>Diagnosis</h2><ul>{cands}</ul>

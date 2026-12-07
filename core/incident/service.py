@@ -324,3 +324,27 @@ def add_evidence(db, actor, incident_id, data, media_type, store_dir, now=None):
         chain.append(conn, "evidence_added", actor["username"], ts, {"sha256": sha}, [("incident", incident_id)])
     db.write(tx)
     return eid
+
+
+def record_symptoms(db, incident_id, ask=None, now=None):
+    """Once per incident, when the result is recorded: the technician's words become symptom nodes linked to the
+    incident (spec §17.7). A symptom already seen on this equipment model is reused, so incidents connect."""
+    from core.perception import refine
+    inc = repo.get(db, "Incident", incident_id)
+    said = " ".join([inc.get("symptom") or ""] + (inc.get("symptom_talk") or [])).strip()
+    if not said or db.query("MATCH (:Incident {id: $i})-[:SHOWED]->(s:Symptom) RETURN s.id AS id LIMIT 1",
+                            {"i": incident_id}):
+        return
+    known = db.query("MATCH (s:Symptom {model_id: $m}) RETURN s.id AS id, s.text AS t ORDER BY s.created_at, id",
+                     {"m": inc["model_id"]})
+    out = refine.refine(said, [k["t"] for k in known], ask)
+    ts = now_iso(now)
+
+    def tx(conn):
+        for i in out["same"]:
+            repo.link(conn, "Incident", incident_id, "SHOWED", "Symptom", known[i]["id"])
+        for text in out["new"]:
+            sid = repo.create(conn, "Symptom", f"sym:{new_id()}", text=text, model_id=inc["model_id"], created_at=ts)
+            repo.link(conn, "Incident", incident_id, "SHOWED", "Symptom", sid)
+    if out["same"] or out["new"]:
+        db.write(tx)

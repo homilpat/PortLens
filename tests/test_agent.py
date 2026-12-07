@@ -255,3 +255,71 @@ def test_unlisted_symptom_is_kept_and_joins_the_manual_only_when_the_manager_say
     assert f"The technician then described it as: {said}" in listed[1]                    # past words reach the agent
     leaks = [(p.pattern, x) for x in test_api.shown for p in FORBIDDEN if p.search(x)]
     assert not leaks, leaks
+
+
+def _unknown_incident(tech, rev, said, cause, repair, call):
+    _, b = call(tech, "POST", "/api/incidents", json={"asset_id": "CR-01", "fault_code": "OTHER", "symptom": said})
+    iid = b["refs"]["incident_id"]
+    assert call(tech, "POST", f"/api/incidents/{iid}/observations", json={"key": "load_pct", "value": 50})[0] == 200
+    assert call(tech, "POST", f"/api/incidents/{iid}/actions", json={"action_text": repair})[0] == 200
+    code, b = call(tech, "POST", f"/api/incidents/{iid}/outcome", json={
+        "result": "success", "root_cause_confirmed": True, "reported_cause_text": cause,
+        "after": [{"key": "load_pct", "value": 50}]})
+    assert code == 200, b
+    assert call(rev, "POST", f"/api/incidents/{iid}/promote", json={})[0] == 200
+    return iid
+
+
+def test_words_are_refined_into_symptoms_that_connect_incidents_and_split_causes_can_be_merged(clients, monkeypatch):
+    import test_api
+    from core.perception import vlm
+    from test_api import call
+    test_api.shown.clear()
+    tech, rev = clients["tech1"], clients["rev1"]
+
+    def text_model(p, max_tokens=8):
+        if "Known symptoms:" in p:                       # refining the technician's words at report time
+            return '{"same": [1], "new": []}' if "1. Loud bang" in p else \
+                '{"same": [], "new": ["loud bang from the trolley rail on direction change"]}'
+        if "means the same cause" in p:                  # is this reported cause the same as an existing one?
+            n = next((l.split(".")[0] for l in p.splitlines() if l.endswith(". Loose trolley rail clamp")), None)
+            return n or "none"
+        return "not json"
+    monkeypatch.setattr(vlm, "enabled", lambda: True)
+    monkeypatch.setattr(vlm, "ask_text", text_model)
+    monkeypatch.setattr(vlm, "chat_model", lambda: None)
+
+    iid = _unknown_incident(tech, rev, "there was this huge BANG at the trolley when it turned back",
+                            "Loose trolley rail clamp", "Re-seated the trolley rail clamp", call)
+    report = tech.get(tech.get(f"/api/incidents/{iid}/report").json()["refs"]["url"]).text
+    assert "Symptoms: Loud bang from the trolley rail on direction change" in report      # refined
+    assert "huge BANG at the trolley" in report                                           # and as said
+    # a second technician words both the symptom and the cause differently
+    _unknown_incident(tech, rev, "trolley rail bangs every time it reverses", "Rail holding clamp came loose",
+                      "Tightened the rail clamp", call)
+
+    _, b = call(rev, "GET", "/api/manual/pending")
+    items = {i["cause"]: n for n, i in enumerate(b["view"]["items"])}
+    n = items["Rail holding clamp came loose"]
+    assert b["view"]["items"][n]["looks_the_same_as"] == "Loose trolley rail clamp"       # model points, manager decides
+    split, keep = b["refs"]["causes"][n], b["refs"]["causes"][items["Loose trolley rail clamp"]]
+    assert call(rev, "POST", f"/api/manual/causes/{split}", json={"decision": "same"})[0] == 422
+    code, b = call(rev, "POST", f"/api/manual/causes/{split}", json={"decision": "same", "same_as": keep})
+    assert code == 200 and "Merged" in b["view"]["message"]
+    _, b = call(rev, "GET", "/api/manual/pending")
+    assert [i["cause"] for i in b["view"]["items"]] == ["Loose trolley rail clamp"]
+    assert b["view"]["items"][0]["cases"] == "2 verified case(s)" and len(b["view"]["items"][0]["repairs"]) == 2
+    assert call(rev, "POST", f"/api/manual/causes/{keep}", json={
+        "decision": "add", "part": "Trolley rail", "signs": "Loud bang from the rail on direction change."})[0] == 200
+
+    # the agent: one symptom node, two incidents, one cause
+    seen = []
+    def policy(messages):
+        seen[:] = results(messages)
+        return [("symptoms_seen_before", {})] if not seen else [("ask_technician", {"question": "Is it at the rail?"})]
+    monkeypatch.setattr(vlm, "chat_model", lambda: Scripted(policy=policy))
+    call(tech, "POST", "/api/triage", json={"asset_id": "CR-01", "text": "bang"})
+    assert seen[0].startswith("- Loud bang from the trolley rail on direction change: cause ")
+    assert "(Loose trolley rail clamp), 2 verified incident(s)" in seen[0] and "sym:" not in seen[0]
+    leaks = [(p.pattern, x) for x in test_api.shown for p in FORBIDDEN if p.search(x)]
+    assert not leaks, leaks

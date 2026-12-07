@@ -307,7 +307,14 @@ class db_proxy:
         return self.conn.execute(q, params)
 
 
-def pending_manual(db, actor):
+def _other_causes(q, cause):
+    """Causes of the same equipment model that a reported cause could be the same as (manual or field, still live)."""
+    return q("MATCH (c:Cause {model_scope: $m}) WHERE c.id <> $id AND "
+             "coalesce(c.approval_status, 'approved') IN ['approved', 'pending'] "
+             "RETURN c.id AS id, c.title AS label ORDER BY id", {"m": cause["model_scope"], "id": cause["id"]})
+
+
+def pending_manual(db, actor, ask=None):
     """Field-reported causes waiting for the records manager, each with what technicians said and did (spec §17)."""
     require_role(actor, "manager")
     out = []
@@ -315,20 +322,27 @@ def pending_manual(db, actor):
                       "RETURN c.id AS id, c.title AS title, f.code AS fault ORDER BY id"):
         seen = db.query("MATCH (x:Experience {cause_id: $c})-[:DERIVED_FROM]->(i:Incident) "
                         "RETURN i.symptom AS said, x.action_label AS repair", {"c": c["id"]})
+        # the model may only point at an existing cause that looks the same; the manager decides (as in §6.6)
+        others = _other_causes(db.query, repo.get(db, "Cause", c["id"]))
+        hint = novelty.suggest(c["title"], others, "cause", ask)
         out.append({**c, "cases": len(seen), "symptoms": sorted({r["said"] for r in seen if r["said"]}),
-                    "repairs": sorted({r["repair"] for r in seen})})
+                    "repairs": sorted({r["repair"] for r in seen}), "others": others, "similar": hint["index"]})
     return out
 
 
-def decide_manual(db, actor, cause_id, decision, part="", signs="", steps=(), preconditions=(), now=None):
+def decide_manual(db, actor, cause_id, decision, part="", signs="", steps=(), preconditions=(), same_as=None,
+                  now=None):
     """The records manager decides whether a field-reported cause joins the manual. Only then can the assistant
-    propose it. 'add' needs the part and the typical signs; steps (optional) become its approved procedure."""
+    propose it. 'add' needs the part and the typical signs; steps (optional) become its approved procedure.
+    'same' merges it into an existing cause (same_as): its verified cases move there and it is kept as a trace."""
     require_role(actor, "manager")
     c = repo.get(db, "Cause", cause_id)
     if not c or c.get("origin") != "field":
         raise DomainError("not_found", "This reported cause does not exist.")
-    if decision not in ("add", "reject"):
+    if decision not in ("add", "reject", "same"):
         raise DomainError("invalid", "Choose whether to add this to the manual or not.")
+    if decision == "same" and same_as not in {o["id"] for o in _other_causes(db.query, c)}:
+        raise DomainError("invalid", "Choose the existing cause this is the same as.")
     part, signs = " ".join(part.split()), " ".join(signs.split())
     steps, preconditions = [x.strip() for x in steps if x.strip()], [x.strip() for x in preconditions if x.strip()]
     if decision == "add" and not (part and signs):
@@ -340,6 +354,14 @@ def decide_manual(db, actor, cause_id, decision, part="", signs="", steps=(), pr
             raise DomainError("conflict", "Someone else already decided on this.")
         if decision == "reject":
             repo.update(conn, "Cause", cause_id, approval_status="rejected")
+        elif decision == "same":
+            moved = conn.execute("MATCH (x:Experience {cause_id: $c}) RETURN x.id AS id", {"c": cause_id}).fetchall()
+            conn.execute("MATCH (:Experience)-[r:CONFIRMED_CAUSE]->(:Cause {id: $c}) DELETE r", {"c": cause_id})
+            for x in moved:
+                repo.update(conn, "Experience", x["id"], cause_id=same_as)
+                repo.link(conn, "Experience", x["id"], "CONFIRMED_CAUSE", "Cause", same_as)
+            repo.update(conn, "Cause", cause_id, approval_status="merged")
+            repo.link(conn, "Cause", cause_id, "SAME_AS", "Cause", same_as)
         else:
             model = c["model_scope"]
             repo.update(conn, "Cause", cause_id, approval_status="approved", signs=signs, approved_by=actor["username"])
@@ -354,7 +376,8 @@ def decide_manual(db, actor, cause_id, decision, part="", signs="", steps=(), pr
                 pid = repo.create(conn, "Procedure", f"proc:field:{new_id()}", title=c["title"], steps=steps,
                                   preconditions=preconditions, approval_status="approved", origin="field")
                 repo.link(conn, "Cause", cause_id, "HAS_PROCEDURE", "Procedure", pid)
-        chain.append(conn, "manual_decision", actor["username"], ts, {"decision": decision, "part": part},
+        chain.append(conn, "manual_decision", actor["username"], ts,
+                     {"decision": decision, "part": part, "same_as": same_as if decision == "same" else None},
                      [("cause", cause_id)])
     db.write(tx)
-    return decision == "add"
+    return decision
