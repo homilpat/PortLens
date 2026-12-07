@@ -123,10 +123,15 @@ def test_agent_can_look_at_past_verified_repairs(db):
             return [("list_manual_causes", {})]
         if len(seen) == 1:
             return [("past_verified_repairs", {"cause_number": number(messages, "Cooling fan failure")})]
+        if len(seen) == 2:
+            return [("same_part_causes", {"cause_number": number(messages, "Cooling fan failure")})]
         return [("ask_technician", {"question": "Is the cabinet fan turning?"})]
 
     agent.run(db, "PL-CR01", {}, "hot cabinet", llm=Scripted(policy=policy))
-    assert "fixed it (1 verified case(s))" in seen_text[1]
+    assert "fixed it (1 verified case(s))" in seen_text[1] and "not trusted" not in seen_text[1]
+    # the graph is followed back to the incident: which crane, and what the readings were before the repair
+    assert "verified on crane CR-01" in seen_text[1] and "Cooling fan stopped" in seen_text[1] and "Ambient temperature 32;" in seen_text[1], seen_text[1]
+    assert "exp:" not in seen_text[1] and "same part" in seen_text[2] or "No other manual cause" in seen_text[2]
 
 
 def test_broken_or_runaway_model_falls_back_to_the_standard_steps(db):

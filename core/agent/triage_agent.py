@@ -29,7 +29,8 @@ SYSTEM = """You are a fault-finding assistant for port crane technicians. A tech
 often vaguely. Find the cause step by step using the tools, like an experienced colleague would.
 
 How to work:
-- Start by looking at the manual's causes. Look at a cause's details or past verified repairs when that helps.
+- Start by looking at the manual's causes. Look at a cause's details, past verified repairs (with the readings
+  seen at the time) or other causes on the same part when that helps.
 - Narrow down before you conclude. Ask the technician one short question at a time about things they can see,
   hear, smell or ask the crane operator. Never ask them to open or touch live equipment.
 - Prefer a reading that can be checked over an opinion. Request a reading when it would settle the matter.
@@ -131,13 +132,49 @@ def build_tools(s):
         if not cid:
             return "There is no cause with that number. Use list_manual_causes."
         s.trace.append(f"Looked at past verified repairs for: {s.matrix[cid]['title'].lower()}.")
-        rows = s.db.query("MATCH (x:Experience {cause_id: $c}) RETURN x.action_label AS a, x.outcome_type AS o, "
-                          "x.support_count AS n, x.status AS st, x.recurrence_count AS back ORDER BY n DESC", {"c": cid})
+        rows = s.db.query("MATCH (x:Experience {cause_id: $c}) RETURN x.id AS id, x.action_label AS a, "
+                          "x.outcome_type AS o, x.support_count AS n, x.status AS st, x.recurrence_count AS back "
+                          "ORDER BY n DESC", {"c": cid})
         words = {"success": "fixed it", "failure": "did not help"}
-        out = [f"- {r['a']}: {words.get(r['o'], 'unclear')} ({r['n']} verified case(s))"
-               + (", the fault came back afterwards" if r["back"] else "")
-               + ("" if r["st"] == "ACTIVE" else ", no longer trusted") for r in rows]
+        out = []
+        for r in rows:
+            out.append(f"- {r['a']}: {words.get(r['o'], 'unclear')} ({r['n']} verified case(s))"
+                       + (", the fault came back afterwards" if r["back"] else "")
+                       + {"verified_active": "", "pending_review": ", waiting for review"}.get(r["st"].lower(), ", not trusted"))
+            # follow the graph back to where this knowledge came from: the incident, its crane, the readings
+            # taken before the repair, and the report
+            for i in s.db.query("MATCH (:Experience {id: $x})-[:DERIVED_FROM]->(i:Incident)-[:OCCURRED_IN]->(e:Equipment) "
+                                "RETURN i.id AS id, e.asset_id AS crane ORDER BY i.created_at", {"x": r["id"]}):
+                before = s.db.query("MATCH (:Experience {id: $x})-[:VERIFIED_BY]->(:Outcome)-[:BEFORE]->(b:Observation)"
+                                    "<-[:HAS_OBSERVATION]-(:Incident {id: $i}) RETURN b.key AS k, b.value AS v "
+                                    "ORDER BY k", {"x": r["id"], "i": i["id"]})
+                rep = s.db.query("MATCH (:Incident {id: $i})-[:HAS_REPORT]->(r:Report) RETURN r.number AS n",
+                                 {"i": i["id"]})
+                vals = "; ".join(f"{s.registry[b['k']]['label']} {b['v']:g}" if isinstance(b["v"], float) else
+                                 f"{s.registry[b['k']]['label']} {str(b['v']).replace('_', ' ')}"
+                                 for b in before if b["k"] in s.registry)
+                out.append(f"  verified on crane {i['crane']}" + (f", report {rep[0]['n']}" if rep else "")
+                           + (f". Readings before the repair: {vals}" if vals else ""))
         return "\n".join(out) or "No verified repairs for this cause yet."
+
+    @tool
+    def same_part_causes(cause_number: int) -> str:
+        """Show the other manual causes that affect the same part as this cause, and how often each was the
+        verified cause on this site. Use it to widen or cross-check a suspicion."""
+        cid = s.cause(cause_number)
+        if not cid:
+            return "There is no cause with that number. Use list_manual_causes."
+        s.trace.append(f"Looked at other causes on the same part as: {s.matrix[cid]['title'].lower()}.")
+        rows = s.db.query("MATCH (:Cause {id: $c})-[:AFFECTS]->(p:Component)<-[:AFFECTS]-(o:Cause) "
+                          "RETURN p.name AS part, o.id AS id", {"c": cid})
+        out = []
+        for r in rows:
+            if r["id"] in s.order and r["id"] != cid:
+                n = s.db.query("MATCH (:Cause {id: $c})<-[:CONFIRMED_CAUSE]-(:Experience)-[:DERIVED_FROM]->(i:Incident) "
+                               "RETURN count(i) AS n", {"c": r["id"]})[0]["n"]
+                out.append(f"{s.order.index(r['id']) + 1}. {s.matrix[r['id']]['title']} (same part: {r['part']}; "
+                           f"verified cause in {n} past incident(s))")
+        return "\n".join(out) or "No other manual cause affects the same part."
 
     @tool
     def check_readings() -> str:
@@ -224,7 +261,7 @@ def build_tools(s):
         s.trace.append("Concluded that the manual does not cover this.")
         return s.finish("unknown", question=None)
 
-    return [list_manual_causes, cause_details, past_verified_repairs, check_readings, ask_technician,
+    return [list_manual_causes, cause_details, past_verified_repairs, same_part_causes, check_readings, ask_technician,
             request_reading, propose_cause, not_in_manual]
 
 
