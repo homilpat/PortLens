@@ -305,3 +305,56 @@ class db_proxy:
 
     def execute(self, q, params=None):
         return self.conn.execute(q, params)
+
+
+def pending_manual(db, actor):
+    """Field-reported causes waiting for the records manager, each with what technicians said and did (spec §17)."""
+    require_role(actor, "manager")
+    out = []
+    for c in db.query("MATCH (c:Cause {approval_status: 'pending'})-[:REPORTED_FOR]->(f:FaultCode) "
+                      "RETURN c.id AS id, c.title AS title, f.code AS fault ORDER BY id"):
+        seen = db.query("MATCH (x:Experience {cause_id: $c})-[:DERIVED_FROM]->(i:Incident) "
+                        "RETURN i.symptom AS said, x.action_label AS repair", {"c": c["id"]})
+        out.append({**c, "cases": len(seen), "symptoms": sorted({r["said"] for r in seen if r["said"]}),
+                    "repairs": sorted({r["repair"] for r in seen})})
+    return out
+
+
+def decide_manual(db, actor, cause_id, decision, part="", signs="", steps=(), preconditions=(), now=None):
+    """The records manager decides whether a field-reported cause joins the manual. Only then can the assistant
+    propose it. 'add' needs the part and the typical signs; steps (optional) become its approved procedure."""
+    require_role(actor, "manager")
+    c = repo.get(db, "Cause", cause_id)
+    if not c or c.get("origin") != "field":
+        raise DomainError("not_found", "This reported cause does not exist.")
+    if decision not in ("add", "reject"):
+        raise DomainError("invalid", "Choose whether to add this to the manual or not.")
+    part, signs = " ".join(part.split()), " ".join(signs.split())
+    steps, preconditions = [x.strip() for x in steps if x.strip()], [x.strip() for x in preconditions if x.strip()]
+    if decision == "add" and not (part and signs):
+        raise DomainError("invalid", "Enter the part and the typical signs before adding this to the manual.")
+    ts = now_iso(now)
+
+    def tx(conn):
+        if repo.get(conn, "Cause", cause_id)["approval_status"] != "pending":
+            raise DomainError("conflict", "Someone else already decided on this.")
+        if decision == "reject":
+            repo.update(conn, "Cause", cause_id, approval_status="rejected")
+        else:
+            model = c["model_scope"]
+            repo.update(conn, "Cause", cause_id, approval_status="approved", signs=signs, approved_by=actor["username"])
+            for f in conn.execute("MATCH (:Cause {id: $c})-[:REPORTED_FOR]->(f:FaultCode) RETURN f.id AS id",
+                                  {"c": cause_id}).fetchall():
+                repo.link(conn, "FaultCode", f["id"], "POSSIBLE_CAUSE", "Cause", cause_id, frequency="rare")
+            comp = f"comp:{model}:{part.lower().replace(' ', '_')}"
+            if not repo.get(conn, "Component", comp):
+                repo.create(conn, "Component", comp, name=part, model_scope=model)
+            repo.link(conn, "Cause", cause_id, "AFFECTS", "Component", comp)
+            if steps:
+                pid = repo.create(conn, "Procedure", f"proc:field:{new_id()}", title=c["title"], steps=steps,
+                                  preconditions=preconditions, approval_status="approved", origin="field")
+                repo.link(conn, "Cause", cause_id, "HAS_PROCEDURE", "Procedure", pid)
+        chain.append(conn, "manual_decision", actor["username"], ts, {"decision": decision, "part": part},
+                     [("cause", cause_id)])
+    db.write(tx)
+    return decision == "add"

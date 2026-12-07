@@ -82,6 +82,7 @@ def gather(q, incident_id):
     return {
         "equipment": inc["asset_id"], "model": inc["model_id"], "fault_code": inc["fault_key"].split(":")[1],
         "opened": _when(inc["opened_at"]), "opened_by": inc.get("opened_by", "-"),
+        "symptom": inc.get("symptom") or "", "talk": inc.get("symptom_talk") or [],
         "before": readings("before"), "after": readings("after"), "photos": photos,
         "candidates": candidates, "recommended": rec["t"] if rec else None,
         "action": None if not act else {
@@ -117,6 +118,9 @@ table{{border-collapse:collapse;width:100%}}td{{padding:4px 6px;border-bottom:1p
 <table>{rows([("Equipment", f"{data['equipment']} ({data['model']})", ""), ("Fault code", data["fault_code"], ""),
               ("Reported", data["opened"], f"by {data['opened_by']}"),
               ("Repeat", data["recurrence"] or "No", ""), ("Photos on file", str(data["photos"]), "")])}</table>
+<h2>What the technician reported</h2>
+<p>{e(data["symptom"] or "No description was given.")}</p>
+<ul>{"".join(f"<li>{e(t)}</li>" for t in data["talk"])}</ul>
 <h2>Readings before the repair</h2><table>{rows(data["before"])}</table>
 <h2>Diagnosis</h2><ul>{cands}</ul>
 <p>Suggested procedure: {e(data["recommended"] or "None")}</p>

@@ -396,7 +396,7 @@ $("triPhoto").onchange = async () => {
   $("triPhoto").value = "";
 };
 async function openFromTriage(code) {
-  const r = await api("POST", "/api/incidents", { asset_id: $("asset").value, fault_code: code, idempotency_key: crypto.randomUUID() });
+  const r = await api("POST", "/api/incidents", { asset_id: $("asset").value, fault_code: code, idempotency_key: crypto.randomUUID(), symptom: $("symText").value, answers: S.triHistory });
   S.incident = r.refs.incident_id; S.evidenceType = null; S.procedures = []; S.renderedFor = null; show("result", false);
   for (const o of S.triage.readings)
     await api("POST", `/api/incidents/${S.incident}/observations`, { key: o.key, value: o.value, needs_check: o.status === "EXTRACTED" });

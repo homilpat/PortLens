@@ -193,3 +193,65 @@ def test_api_round_trip_through_the_agent_is_plain(clients, monkeypatch):
     assert "check the brake release signal" in b["view"]["guidance"]
     leaks = [(p.pattern, x) for x in test_api.shown for p in FORBIDDEN if p.search(x)]
     assert not leaks, leaks
+
+
+def test_unlisted_symptom_is_kept_and_joins_the_manual_only_when_the_manager_says_so(clients, monkeypatch):
+    """Spec §17: words are saved with the incident, shown in the report, and the manager decides on the manual."""
+    import test_api
+    from core.perception import vlm
+    from test_api import call
+    test_api.shown.clear()
+    tech, rev = clients["tech1"], clients["rev1"]
+    said = "a loud bang from the trolley rail when it changes direction"
+    _, b = call(tech, "POST", "/api/incidents", json={
+        "asset_id": "CR-01", "fault_code": "OTHER", "symptom": said,
+        "answers": [{"q": "Does it happen with an empty spreader too?", "a": "yes, every time"}]})
+    iid = b["refs"]["incident_id"]
+    assert call(tech, "POST", f"/api/incidents/{iid}/observations", json={"key": "load_pct", "value": 50})[0] == 200
+    assert call(tech, "POST", f"/api/incidents/{iid}/actions", json={"action_text": "Re-seated the trolley rail clamp"})[0] == 200
+    code, b = call(tech, "POST", f"/api/incidents/{iid}/outcome", json={
+        "result": "success", "root_cause_confirmed": True, "reported_cause_text": "Loose trolley rail clamp",
+        "after": [{"key": "load_pct", "value": 50}]})
+    assert code == 200, b
+    report = tech.get(tech.get(f"/api/incidents/{iid}/report").json()["refs"]["url"]).text
+    assert said in report and "Answered: yes, every time" in report
+    assert call(rev, "POST", f"/api/incidents/{iid}/promote", json={})[0] == 200
+
+    # the manager sees what was reported and decides; the technician cannot
+    assert call(tech, "GET", "/api/manual/pending")[0] == 403
+    _, b = call(rev, "GET", "/api/manual/pending")
+    item, cid = b["view"]["items"][0], b["refs"]["causes"][0]
+    assert item["cause"] == "Loose trolley rail clamp" and item["reported"] == [said]
+    assert item["repairs"] == ["Re-seated the trolley rail clamp"]
+
+    listed = []
+    def policy(messages):
+        seen = results(messages)
+        listed[:] = seen
+        if not seen:
+            return [("list_manual_causes", {})]
+        if "Loose trolley rail clamp" not in seen[0]:
+            return [("not_in_manual", {"reason": "nothing fits"})]
+        if len(seen) == 1:
+            return [("past_verified_repairs", {"cause_number": number(messages, "Loose trolley rail clamp")})]
+        return [("propose_cause", {"cause_number": number(messages, "Loose trolley rail clamp"), "reason": "bang"})]
+    monkeypatch.setattr(vlm, "enabled", lambda: True)
+    monkeypatch.setattr(vlm, "ask_text", lambda p, max_tokens=8: "not json")
+    monkeypatch.setattr(vlm, "chat_model", lambda: Scripted(policy=policy))
+    ask = {"asset_id": "CR-01", "text": "banging noise at the trolley"}
+    assert call(tech, "POST", "/api/triage", json=ask)[1]["refs"]["stage"] == "unknown"   # not in the manual yet
+
+    assert call(rev, "POST", f"/api/manual/causes/{cid}", json={"decision": "add"})[0] == 422  # part and signs needed
+    code, b = call(rev, "POST", f"/api/manual/causes/{cid}", json={
+        "decision": "add", "part": "Trolley rail", "signs": "Loud bang from the trolley rail when changing direction.",
+        "steps": ["Inspect the rail clamps", "Re-seat and torque the loose clamp"],
+        "safety_checks": ["Trolley parked and isolated"]})
+    assert code == 200 and "Added to the manual" in b["view"]["message"]
+    assert call(rev, "POST", f"/api/manual/causes/{cid}", json={"decision": "reject"})[0] == 409  # decided once
+
+    _, b = call(tech, "POST", "/api/triage", json=ask)                                    # now the agent can use it
+    assert b["refs"]["stage"] == "likely" and "loose trolley rail clamp" in b["view"]["headline"].lower()
+    assert "inspect the rail clamps" in b["view"]["guidance"].lower()
+    assert f"The technician then described it as: {said}" in listed[1]                    # past words reach the agent
+    leaks = [(p.pattern, x) for x in test_api.shown for p in FORBIDDEN if p.search(x)]
+    assert not leaks, leaks

@@ -105,7 +105,7 @@ def build_tools(s):
     def list_manual_causes() -> str:
         """List every cause the equipment manual documents for this equipment: number, part, cause, typical signs."""
         s.trace.append("Looked at the causes in the manual.")
-        return "\n".join(f"{i}. {s.matrix[c]['component']}: {s.matrix[c]['title']} (fault {s.matrix[c]['fault_code']}). "
+        return "\n".join(f"{i}. {s.matrix[c]['component'] or 'Part not recorded'}: {s.matrix[c]['title']} (fault {s.matrix[c]['fault_code']}). "
                          f"Typical signs: {s.matrix[c].get('signs') or 'not described'}" for i, c in enumerate(s.order, 1))
 
     @tool
@@ -144,7 +144,7 @@ def build_tools(s):
             # follow the graph back to where this knowledge came from: the incident, its crane, the readings
             # taken before the repair, and the report
             for i in s.db.query("MATCH (:Experience {id: $x})-[:DERIVED_FROM]->(i:Incident)-[:OCCURRED_IN]->(e:Equipment) "
-                                "RETURN i.id AS id, e.asset_id AS crane ORDER BY i.created_at", {"x": r["id"]}):
+                                "RETURN i.id AS id, e.asset_id AS crane, i.symptom AS said ORDER BY i.opened_at", {"x": r["id"]}):
                 before = s.db.query("MATCH (:Experience {id: $x})-[:VERIFIED_BY]->(:Outcome)-[:BEFORE]->(b:Observation)"
                                     "<-[:HAS_OBSERVATION]-(:Incident {id: $i}) RETURN b.key AS k, b.value AS v "
                                     "ORDER BY k", {"x": r["id"], "i": i["id"]})
@@ -154,7 +154,8 @@ def build_tools(s):
                                  f"{s.registry[b['k']]['label']} {str(b['v']).replace('_', ' ')}"
                                  for b in before if b["k"] in s.registry)
                 out.append(f"  verified on crane {i['crane']}" + (f", report {rep[0]['n']}" if rep else "")
-                           + (f". Readings before the repair: {vals}" if vals else ""))
+                           + (f". Readings before the repair: {vals}" if vals else "")
+                           + (f". The technician then described it as: {i['said']}" if i.get("said") else ""))
         return "\n".join(out) or "No verified repairs for this cause yet."
 
     @tool

@@ -46,7 +46,8 @@ def _incident(db, incident_id):
     return inc
 
 
-def create_incident(db, actor, asset_id, fault_code, *, idempotency_key=None, now=None):
+def create_incident(db, actor, asset_id, fault_code, *, idempotency_key=None, now=None, symptom="", talk=()):
+    """symptom: what the technician first said; talk: [{"q", "a"}] the assistant's questions and the answers."""
     require_role(actor, *ACTOR_ROLES)
     if idempotency_key:
         dup = db.query("MATCH (i:Incident {idempotency_key: $k}) RETURN i.id AS id", {"k": idempotency_key})
@@ -70,7 +71,11 @@ def create_incident(db, actor, asset_id, fault_code, *, idempotency_key=None, no
                 return dup[0]["id"]
         props = dict(asset_id=asset_id, model_id=model, fault_key=fault_key, status="OPEN", opened_at=ts,
                      diagnostic_version=0, requests_made=0, acquired=[], last_request="",
-                     reconfirm_requested=False, identity_confirmed=True, opened_by=actor["username"])
+                     reconfirm_requested=False, identity_confirmed=True, opened_by=actor["username"],
+                     # kept in the technician's own words: this is how unlisted symptoms become knowledge
+                     symptom=" ".join(str(symptom).split()),
+                     symptom_talk=[f"Asked: {' '.join(t['q'].split())} Answered: {' '.join(t['a'].split())}"
+                                   for t in talk])
         if idempotency_key:
             props["idempotency_key"] = idempotency_key
         repo.create(conn, "Incident", iid, **props)

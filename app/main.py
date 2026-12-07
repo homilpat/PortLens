@@ -54,6 +54,8 @@ class NewIncident(BaseModel):
     asset_id: str
     fault_code: str
     idempotency_key: str | None = None
+    symptom: str = ""
+    answers: list[dict[str, str]] = []
 
 
 class Reading(BaseModel):
@@ -109,6 +111,14 @@ class RevokeIn(BaseModel):
 
 class ReviewIn(BaseModel):
     decision: str
+
+
+class ManualIn(BaseModel):
+    decision: str
+    part: str = ""
+    signs: str = ""
+    steps: list[str] = []
+    safety_checks: list[str] = []
 
 
 def create_app(store_path=None, seed_path=None):
@@ -183,7 +193,9 @@ def create_app(store_path=None, seed_path=None):
 
     @app.post("/api/incidents")
     def new_incident(body: NewIncident, a=Depends(actor)):
-        iid = svc.create_incident(db, a, body.asset_id, body.fault_code, idempotency_key=body.idempotency_key)
+        iid = svc.create_incident(db, a, body.asset_id, body.fault_code, idempotency_key=body.idempotency_key,
+                                  symptom=body.symptom,
+                                  talk=[x for x in body.answers if x.get("q") and x.get("a")])
         return {"view": {"message": "Incident opened."}, "refs": {"incident_id": iid}}
 
     def incident_view(iid):
@@ -403,6 +415,20 @@ def create_app(store_path=None, seed_path=None):
     def revoke(xid: str, body: RevokeIn, a=Depends(actor)):
         exp.revoke(db, a, xid, body.reason)
         return {"view": {"message": "Withdrawn. It stays in the history but will not be used again."}}
+
+    @app.get("/api/manual/pending")
+    def manual_pending(a=Depends(actor)):
+        rows = exp.pending_manual(db, a)
+        return {"view": {"items": [{"cause": r["title"], "fault": r["fault"], "cases": f"{r['cases']} verified case(s)",
+                                    "reported": r["symptoms"], "repairs": r["repairs"]} for r in rows]},
+                "refs": {"causes": [r["id"] for r in rows]}}
+
+    @app.post("/api/manual/causes/{cid}")
+    def manual_decide(cid: str, body: ManualIn, a=Depends(actor)):
+        added = exp.decide_manual(db, a, cid, body.decision, part=body.part, signs=body.signs, steps=body.steps,
+                                  preconditions=body.safety_checks)
+        return {"view": {"message": "Added to the manual. The assistant will consider it from now on."
+                         if added else "Not added to the manual. The record stays in the history."}}
 
     @app.post("/api/experiences/{xid}/review")
     def review(xid: str, body: ReviewIn, a=Depends(actor)):

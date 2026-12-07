@@ -633,3 +633,20 @@ per turn) → the fixed steps of §15 answer instead, and the screen says so.
 **Settings.** `PORTLENS_VLM_URL`, `PORTLENS_VLM_KEY` (bearer key for a rented or shared server),
 `PORTLENS_VLM_MODEL`, `PORTLENS_VLM_TIMEOUT` (default 30 s), `PORTLENS_MODEL_INPUT_CHARS`, `PORTLENS_AGENT_STEPS`,
 `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_HOST`.
+
+## 17. Symptoms Become Knowledge; the Manager Decides What Joins the Manual
+
+1. **The technician's words are kept.** When an incident is opened from the assistant, the first description and
+   every question and answer are saved on the incident, in the technician's own words. Nothing is classified or
+   mapped to a symptom list.
+2. **The report shows them** under "What the technician reported", next to the readings, repair and result.
+3. **The agent sees them later.** `past_verified_repairs` follows a verified repair back to its incident and
+   returns what the technician said at the time, so a similar description can be recognised next time.
+4. **Field-reported causes wait for the records manager.** A cause written in the field (not in the manual) is
+   stored as pending. The manager sees each pending cause with its verified cases, what technicians reported and
+   what repairs were done.
+5. **The manager decides.** "Add" requires the part and the typical signs, and may include procedure steps and
+   safety checks; the cause is then linked to its fault code, its part and (if given) an approved procedure, and
+   the assistant can propose it from then on. "Reject" keeps the record in the history only. The decision is
+   made once and is written to the audit trail. Technicians cannot decide.
+6. Until the manager adds it, the assistant cannot propose a field-reported cause (§16 gate: manual causes only).
