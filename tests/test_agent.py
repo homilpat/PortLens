@@ -256,6 +256,9 @@ def test_unlisted_symptom_is_kept_and_joins_the_manual_only_when_the_manager_say
     assert b["refs"]["stage"] == "likely" and "loose trolley rail clamp" in b["view"]["headline"].lower()
     assert "inspect the rail clamps" in b["view"]["guidance"].lower()
     assert f"The technician then described it as: {said}" in listed[1]                    # past words reach the agent
+    added = next(l for l in listed[0].splitlines() if "Loose trolley rail clamp" in l)
+    assert added.endswith("Source: added from site experience.")                          # never passed off as manual text
+    assert sum("Source: added" in l for l in listed[0].splitlines()) == 1
     leaks = [(p.pattern, x) for x in test_api.shown for p in FORBIDDEN if p.search(x)]
     assert not leaks, leaks
 

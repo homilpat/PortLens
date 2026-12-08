@@ -75,6 +75,7 @@ class TriageIn(BaseModel):
     text: str = ""
     readings: list[Reading] = []
     answers: list[Answer] = []  # follow-up questions the model asked and what the technician said
+    fault_code: str | None = None  # a starting point for the assistant, never proof
 
 
 class Confirm(BaseModel):
@@ -267,7 +268,7 @@ def create_app(store_path=None, seed_path=None):
                 notes.append("Could not read: " + ", ".join(read["unreadable"]) + ".")
         return {**incident_view(iid), "notes": notes}
 
-    def triage_view(asset_id, typed, read, note=None, text="", answers=()):
+    def triage_view(asset_id, typed, read, note=None, text="", answers=(), fault_code=None):
         model = db.query("MATCH (e:Equipment {asset_id: $a}) RETURN e.model_id AS m", {"a": asset_id})
         if not model:
             raise DomainError("not_found", "This equipment is not registered.")
@@ -281,7 +282,7 @@ def create_app(store_path=None, seed_path=None):
             obs[r.key] = {"value": obsmod.normalize_value(registry[r.key], r.value), "status": "CONFIRMED"}
         history = [{"q": x.q, "a": x.a} for x in answers]
         # the agent chooses its own steps; without a model the fixed steps answer
-        t = triage_agent.run(db, model[0]["m"], obs, text, history, callbacks=vlm.tracing())
+        t = triage_agent.run(db, model[0]["m"], obs, text, history, callbacks=vlm.tracing(), fault_code=fault_code)
         return {"view": presenter.triage(t, obs, presenter.labels(db), note),
                 "refs": {"stage": t["stage"],
                          "fault_code": t["cause"]["fault_code"] if t["stage"] in ("ready", "likely") else None,
@@ -293,7 +294,8 @@ def create_app(store_path=None, seed_path=None):
     @app.post("/api/triage")
     def triage(body: TriageIn, a=Depends(actor)):
         read = symptoms.extract(body.text, obsmod.key_registry(db)) if body.text.strip() else {"observations": []}
-        return triage_view(body.asset_id, body.readings, read["observations"], text=body.text, answers=body.answers)
+        return triage_view(body.asset_id, body.readings, read["observations"], text=body.text, answers=body.answers,
+                           fault_code=body.fault_code)
 
     @app.post("/api/triage/photo")
     async def triage_photo(asset_id: str, file: UploadFile = File(...), a=Depends(actor)):
@@ -305,7 +307,9 @@ def create_app(store_path=None, seed_path=None):
         codes = [r["c"] for r in db.query("MATCH (f:FaultCode) RETURN f.code AS c")]
         read = vlm.normalize(vlm.extract(data, file.content_type), obsmod.key_registry(db), codes)
         note = f"Fault code on the screen: {read['fault_code_candidates'][0]}." if read["fault_code_candidates"] else None
-        return triage_view(asset_id, [], read["observations"], note)
+        # one clear code on the screen becomes the assistant's starting point; an ambiguous read does not
+        code = read["fault_code_candidates"][0] if len(read["fault_code_candidates"]) == 1 else None
+        return triage_view(asset_id, [], read["observations"], note, fault_code=code)
 
     @app.post("/api/incidents/{iid}/notes")
     def note(iid: str, body: NoteIn, a=Depends(actor)):

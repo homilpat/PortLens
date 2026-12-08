@@ -606,7 +606,9 @@ The model drives the conversation; the knowledge graph is the gate (`core/agent/
 
 | Tool | What it does | Ends the turn |
 |---|---|---|
-| `list_manual_causes` | Numbered causes of the equipment model with part and typical signs (from the graph) | no |
+| `related_causes` | Starting set: causes connected to the given fault code and to the readings so far, not the whole manual | no |
+| `list_parts`, `causes_for_part` | Widen by part: the parts with documented causes, then the causes of one part | no |
+| `list_manual_causes` | Widen fully: every cause of the equipment model with part and typical signs | no |
 | `cause_details` | Which readings indicate a cause, and which can still be requested | no |
 | `past_verified_repairs` | Verified field repairs for a cause, followed through the graph to the incident, crane, readings before the repair and report | no |
 | `same_part_causes` | Other manual causes on the same part, with how often each was the verified cause | no |
@@ -615,6 +617,13 @@ The model drives the conversation; the knowledge graph is the gate (`core/agent/
 | `request_reading` | Ask for one checkable reading | yes |
 | `propose_cause` | Propose a manual cause with a reason; the gate accepts or refuses | if accepted |
 | `not_in_manual` | Declare the manual does not cover this (§15.8) | yes |
+
+**Dynamic context.** The model is not handed the manual or the site's history. It starts from the part of the
+graph connected to the incident and pulls more only when it chooses to. A fault code (typed, or read from a photo
+when exactly one registered code matches) is a starting point, never proof: readings and the description can
+point to causes under another code, and the model may widen at any time. When an accepted cause belongs to a
+different fault code than the one given, the technician is told to read the code again. Causes added from site
+experience are labelled as such in every list, so they are not mistaken for the manual's own.
 
 **The gate decides only this:** a proposed cause must be a manual cause; it is refused when a checked reading
 rules it out; it is refused "for now" while a reading can still confirm it (the refusal names that reading);

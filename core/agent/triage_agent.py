@@ -29,8 +29,13 @@ SYSTEM = """You are a fault-finding assistant for port crane technicians. A tech
 often vaguely. Find the cause step by step using the tools, like an experienced colleague would.
 
 How to work:
-- Start by looking at the manual's causes. Look at a cause's details, past verified repairs (with the readings
-  seen at the time) or other causes on the same part when that helps.
+- Start with related_causes: the causes connected to the fault code and the readings so far. A fault code is a
+  starting point, not proof: it can be misread, and two problems can overlap.
+- Widen whenever the description does not fit what you were given: symptoms_seen_before, list_parts,
+  causes_for_part, or list_manual_causes for everything. Look at a cause's details, past verified repairs (with
+  the readings seen at the time) or other causes on the same part when that helps.
+- If the description points to a different part than the fault code, ask the technician to read the code on
+  the display again before you conclude.
 - Narrow down before you conclude. Ask the technician one short question at a time about things they can see,
   hear, smell or ask the crane operator. Never ask them to open or touch live equipment.
 - Prefer a reading that can be checked over an opinion. Request a reading when it would settle the matter.
@@ -43,7 +48,10 @@ declare that it is not in the manual."""
 
 
 class Session:
-    def __init__(self, db, model_id, observations, text, history, guide_ask):
+    def __init__(self, db, model_id, observations, text, history, guide_ask, fault_code=None):
+        self.fault_code = (fault_code or "").strip().upper() or None
+        # causes the records manager added from site experience; the manual's own causes are never overwritten
+        self.field = {r["id"] for r in db.query("MATCH (c:Cause {origin: 'field'}) RETURN c.id AS id")}
         self.db, self.observations, self.text, self.history, self.guide_ask = db, observations, text, history, guide_ask
         self.model_id = model_id
         self.matrix = repo.model_matrix(db, model_id)
@@ -112,12 +120,56 @@ def build_tools(s):
                               "WHERE r.phase = 'after' RETURN DISTINCT y.text AS t ORDER BY t", {"c": cause_id})
         return [r["t"] for r in rows]
 
+    def line(cid):
+        m = s.matrix[cid]
+        return (f"{s.order.index(cid) + 1}. {m['component'] or 'Part not recorded'}: {m['title']} (fault {m['fault_code']}). "
+                f"Typical signs: {m.get('signs') or 'not described'}"
+                + (" Source: added from site experience." if cid in s.field else ""))
+
+    parts = sorted({m["component"] for m in s.matrix.values() if m["component"]})
+
+    @tool
+    def related_causes() -> str:
+        """Start here. The causes connected in the knowledge graph to what is known now: the fault code that was
+        given (if any) and the readings taken so far. This is a starting point, not the full manual."""
+        s.trace.append("Looked at the causes connected to the fault code and the readings so far.")
+        by_code = [c for c in s.order if s.fault_code and s.matrix[c]["fault_code"] == s.fault_code]
+        by_reading = [c for c in s.order if c not in by_code and
+                      any(x["cond"] in s.scored[c]["support"] for x in s.own_signs(c))]
+        out = []
+        if s.fault_code:
+            out.append(f"Fault code given: {s.fault_code}." + ("" if by_code else " No cause is documented for this code."))
+            out += [line(c) for c in by_code]
+        if by_reading:
+            out.append("Also pointed to by a reading so far (a different fault code):" if by_code else
+                       "Pointed to by a reading so far:")
+            out += [line(c) for c in by_reading]
+        if not by_code and not by_reading:
+            out.append("Nothing is connected yet: no fault code and no reading points to a cause. "
+                       "Use symptoms_seen_before, list_parts or list_manual_causes.")
+        return "\n".join(out)
+
+    @tool
+    def list_parts() -> str:
+        """List the parts of this equipment that have documented causes, with how many causes each has."""
+        s.trace.append("Looked at the parts of the equipment.")
+        return "\n".join(f"{i}. {p} ({sum(m['component'] == p for m in s.matrix.values())} cause(s))"
+                         for i, p in enumerate(parts, 1))
+
+    @tool
+    def causes_for_part(part_number: int) -> str:
+        """List the documented causes for one part from list_parts."""
+        if not isinstance(part_number, int) or not 1 <= part_number <= len(parts):
+            return "There is no part with that number. Use list_parts."
+        s.trace.append(f"Looked at the causes for: {parts[part_number - 1].lower()}.")
+        return "\n".join(line(c) for c in s.order if s.matrix[c]["component"] == parts[part_number - 1])
+
     @tool
     def list_manual_causes() -> str:
-        """List every cause the equipment manual documents for this equipment: number, part, cause, typical signs."""
-        s.trace.append("Looked at the causes in the manual.")
-        return "\n".join(f"{i}. {s.matrix[c]['component'] or 'Part not recorded'}: {s.matrix[c]['title']} (fault {s.matrix[c]['fault_code']}). "
-                         f"Typical signs: {s.matrix[c].get('signs') or 'not described'}" for i, c in enumerate(s.order, 1))
+        """List every cause documented for this equipment (long). Use it to widen when the related causes do
+        not fit: number, part, cause, typical signs."""
+        s.trace.append("Looked at all causes in the manual.")
+        return "\n".join(line(c) for c in s.order)
 
     @tool
     def cause_details(cause_number: int) -> str:
@@ -279,8 +331,10 @@ def build_tools(s):
         stage = "ready" if s.confirmed(cid) else "likely"
         s.trace.append(f"Proposed {title.lower()}; accepted" +
                        (" (confirmed by a checked reading)." if stage == "ready" else " (from the description only)."))
+        # the code the technician gave belongs to another fault: not a refusal, but they are told to check it
+        other = s.fault_code if s.fault_code and s.matrix[cid]["fault_code"] != s.fault_code else None
         return s.finish(stage, cause=s.item(cid, "readings" if stage == "ready" else "description", why),
-                        guidance=said, after_effects=after_effects(cause_id=cid))
+                        guidance=said, after_effects=after_effects(cause_id=cid), code_given=other)
 
     @tool
     def not_in_manual(reason: str) -> str:
@@ -294,19 +348,21 @@ def build_tools(s):
         s.trace.append("Concluded that the manual does not cover this.")
         return s.finish("unknown", question=None)
 
-    return [list_manual_causes, cause_details, past_verified_repairs, symptoms_seen_before,
+    return [related_causes, list_parts, causes_for_part, list_manual_causes, cause_details, past_verified_repairs,
+            symptoms_seen_before,
             same_part_causes, check_readings, ask_technician,
             request_reading, propose_cause, not_in_manual]
 
 
 def _conversation(s):
-    lines = ["Technician's description: " + (s.text.strip() or "(none)")]
+    lines = ["Technician's description: " + (s.text.strip() or "(none)"),
+             "Fault code on the display: " + (s.fault_code or "(none given)")]
     lines += [f"You asked: {h['q']}\nTechnician answered: {h['a']}" for h in s.history]
     lines.append("Readings so far: " + ("; ".join(s.value(k) for k in s.observations) or "none"))
     return "\n".join(lines)
 
 
-def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=None, callbacks=None):
+def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=None, callbacks=None, fault_code=None):
     """One turn. Same result shape as triage.triage(), plus "trace" (what the agent did, in plain words)."""
     def fallback(note):
         t = triage.triage(db, model_id, observations, text, guide_ask=guide_ask, history=history)
@@ -315,7 +371,7 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
     llm = llm or vlm.chat_model()
     if llm is None:
         return fallback("The assistant is not available right now, so the standard steps were used.")
-    s = Session(db, model_id, observations, text, list(history), guide_ask)
+    s = Session(db, model_id, observations, text, list(history), guide_ask, fault_code)
     if not s.matrix:
         return fallback("Nothing is documented for this equipment.")
     tools = build_tools(s)

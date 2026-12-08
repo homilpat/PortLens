@@ -68,3 +68,48 @@ def test_agent_works_on_the_larger_manual_within_the_model_input_size(db):
     assert t["stage"] == "ready" and t["cause"]["fault_code"] == "SP06"
     assert "lock and unlock ten times" in t["guidance"]["text"].lower()
     assert listed[0].count("\n") == 45 and len(listed[0]) < vlm.input_budget()   # the whole manual list fits one call
+
+
+def test_agent_starts_from_the_connected_part_of_the_graph_and_can_widen(db):
+    """The fault code and readings give a small starting set; the agent widens by part when the words do not fit."""
+    seen = []
+
+    def policy(messages):
+        seen[:] = results(messages)
+        steps = [("related_causes", {}), ("list_parts", {})]
+        if len(seen) < 2:
+            return [steps[len(seen)]]
+        if len(seen) == 2:
+            n = next(int(l.split(".")[0]) for l in seen[1].splitlines() if ". Cable reel (" in l)
+            return [("causes_for_part", {"part_number": n})]
+        return [("ask_technician", {"question": "Does the cable lie loose on the quay?"})]
+    agent.run(db, "PL-STS40", obs(twistlock_feedback="one_differs"), "gantry stops when it turns back",
+              fault_code="hb01", llm=Scripted(policy=policy))
+    start = seen[0].splitlines()
+    assert start[0] == "Fault code given: HB01." and sum("(fault HB01)" in l for l in start) == 4
+    assert "Also pointed to by a reading so far" in seen[0] and "Twistlock position sensor out of place (fault SP06)" in seen[0]
+    assert len(start) == 7 and len(seen[0]) < len("\n".join(["x" * 150] * 46)) / 4     # a fraction of the manual
+    assert "Hoist brake (4 cause(s))" in seen[1]
+    assert seen[2].count("\n") == 0 and "Cable reel tension wrong (fault CR10)" in seen[2]   # widened by part
+
+    # nothing known yet: the agent is told so instead of being handed the whole manual
+    agent.run(db, "PL-STS40", {}, "something is off", llm=Scripted(policy=policy))
+    assert seen[0].startswith("Nothing is connected yet")
+
+
+def test_fault_code_that_does_not_fit_the_cause_is_flagged_not_trusted(db):
+    from core import presenter
+
+    def policy(messages):
+        seen = results(messages)
+        if not seen:
+            return [("related_causes", {})]
+        return [("propose_cause", {"cause_number": number(messages, "Twistlock position sensor out of place"),
+                                   "reason": "A checked reading shows one lock light disagrees."})]
+    readings = obs(twistlock_feedback="one_differs")
+    t = agent.run(db, "PL-STS40", readings, "one lock light is wrong", fault_code="HB01", llm=Scripted(policy=policy))
+    assert t["stage"] == "ready" and t["cause"]["fault_code"] == "SP06" and t["code_given"] == "HB01"
+    view = presenter.triage(t, readings, presenter.labels(db))
+    assert "The fault code you gave (HB01) does not usually go with this cause" in view["guidance"]
+    t = agent.run(db, "PL-STS40", readings, "one lock light is wrong", fault_code="SP06", llm=Scripted(policy=policy))
+    assert t["code_given"] is None and "fault code you gave" not in presenter.triage(t, readings, presenter.labels(db))["guidance"]
