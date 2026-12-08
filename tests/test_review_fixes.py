@@ -174,7 +174,7 @@ def test_shared_evidence_does_not_settle_a_cause_until_its_rivals_are_ruled_out_
                   llm=Scripted(policy=policy))
     assert "Refused for now: the readings so far also fit Hoist brake thruster not lifting" in seen[2]
     assert "tells them apart" in seen[2] and t["stage"] == "narrowing"
-    assert "abnormal fits" in seen[1] and "splits them fastest" in seen[1]
+    assert "abnormal fits" in seen[1] and "do not yet tell them apart" in seen[1]
     # its own tell-tale settles it
     lining = next(c for c in a["conditions"] if c["key"] == own)
     t = agent.run(db, "PL-STS40", {key: {"value": value, "status": "CONFIRMED"},

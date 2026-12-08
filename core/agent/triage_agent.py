@@ -43,11 +43,6 @@ How to work:
   connects to the code: its parts, causes and typical signs. If you see no connection, use recheck_fault_code
   and tell the technician why in one sentence ("You describe ..., but this code is about ..."), so they read
   the code on the display again. Do this before you ask for readings under a code that does not fit.
-- Slang, nicknames and very short reports: if you know what the words mean, pass the plain meaning to
-  related_causes (in_other_words). If a word could mean more than one thing, or you do not know it, your next
-  step is ask_technician: "What do you mean by '...'? Is it ...?" Do not look anything else up before that.
-- Play it like twenty questions: prefer the question or reading that splits the causes still possible into
-  groups over one that only tests your favourite. check_readings shows how each reading splits them.
 - Narrow down before you conclude. Ask the technician one short question at a time about things they can see,
   hear, smell or ask the crane operator. Never ask them to open or touch live equipment.
 - Prefer a reading that can be checked over an opinion. Request a reading when it would settle the matter.
@@ -395,8 +390,7 @@ def build_tools(s):
                 lines.append(f"{i}. {s.matrix[cid]['title']}: supported by a checked reading")
         # which reading splits what is still possible: the graph shows the lines, the agent chooses
         live = [c for c in s.order if not s.refuted(c) and (c in s.seen or s.supported(c))]
-        lines.append(f"Causes you have looked at that are not ruled out: {len(live)}. Readings you can request "
-                     "(a reading that fits several of them, or must be normal for several, splits them fastest):")
+        lines.append(f"Causes you have looked at that are not ruled out: {len(live)}. Readings you can request:")
         rows = []
         for i, r in enumerate(s.open_readings, 1):
             fits = [c for c in live if any(x["key"] == r["key"] for x in s.own_signs(c))]
@@ -530,7 +524,7 @@ def _standing(s):
     settled = [c for c in s.order if s.confirmed(c) and not s.refuted(c)]
     shared = [c for c in s.order if s.supported(c) and not s.refuted(c) and c not in settled]
     return ([f"The checked readings settle: {', '.join(s.matrix[c]['title'] for c in settled[:3])}. "
-             "Nothing more needs reading for that; propose_cause."] if settled else []) + \
+             ] if settled else []) + \
            ([f"The checked readings fit several causes and do not yet tell them apart: "
              f"{', '.join(s.matrix[c]['title'] for c in shared[:5])}."] if shared and not settled else [])
 
