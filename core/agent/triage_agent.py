@@ -43,6 +43,9 @@ How to work:
   connects to the code: its parts, causes and typical signs. If you see no connection, use recheck_fault_code
   and tell the technician why in one sentence ("You describe ..., but this code is about ..."), so they read
   the code on the display again. Do this before you ask for readings under a code that does not fit.
+- Slang, nicknames and very short reports: if you know what the words mean, pass the plain meaning to
+  related_causes (in_other_words). If a word could mean more than one thing, or you do not know it, your next
+  step is ask_technician: "What do you mean by '...'? Is it ...?" Do not look anything else up before that.
 - Play it like twenty questions: prefer the question or reading that splits the causes still possible into
   groups over one that only tests your favourite. check_readings shows how each reading splits them.
 - Narrow down before you conclude. Ask the technician one short question at a time about things they can see,
@@ -552,7 +555,7 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
     if not s.matrix:
         return fallback("Nothing is documented for this equipment.")
     tools = build_tools(s)
-    bound = llm.bind_tools(tools, parallel_tool_calls=False)  # one step at a time: two turn-ending calls cannot race
+    bound = llm.bind_tools(tools, parallel_tool_calls=False)
 
     def agent(state):
         return {"messages": [bound.invoke(state["messages"])]}
