@@ -3,6 +3,7 @@ from core.agent import triage_agent as agent
 from core.incident import observations as obsmod
 from core.perception import vlm
 from test_agent import Scripted, number, obs, results
+from test_api import clients  # noqa: F401  (fixture)
 
 
 def test_a_matching_side_sign_does_not_outvote_a_checked_strong_sign_that_is_absent(db):
@@ -62,3 +63,40 @@ def test_agent_doubts_a_fault_code_from_what_the_graph_shows_and_asks_to_read_it
     # the technician reads HB01 again: asked only once, and the mismatch is still pointed out with the guidance
     t = agent.run(db, "PL-STS40", readings, words, [{"q": q["text"], "a": "HB01"}], fault_code="HB01", llm=llm)
     assert t["stage"] == "ready" and t["code_given"] == "HB01"
+
+
+def test_a_conversation_is_kept_can_wait_on_hold_and_resumes_with_what_the_agent_already_looked_up(clients, monkeypatch):
+    from test_api import call
+    lookups = []
+
+    def policy(messages):
+        seen = results(messages)
+        if "The technician replied" not in str(messages[-1].content) and not seen:
+            return [("list_manual_causes", {})]
+        lookups.append(len(seen))
+        if not any("Is the stop button out" in str(m.content) for m in messages[1:] if m.type == "human"):
+            return [("ask_technician", {"question": "Is the stop button out?"})]
+        return [("ask_technician", {"question": "Is the chain intact?"})]
+    monkeypatch.setattr(vlm, "chat_model", lambda: Scripted(policy=policy))
+    tech, other = clients["tech1"], clients["rev1"]
+    ask = {"asset_id": "QC-01", "text": "the controls are dead", "keep": True}
+    _, b = call(tech, "POST", "/api/triage", json=ask)
+    cid = b["refs"]["conversation_id"]
+    assert b["view"]["question"]["text"] == "Is the stop button out?" and "memory" not in b
+    # a second one cannot start while the first is in progress; someone else's conversation cannot be touched
+    assert call(tech, "POST", "/api/triage", json={**ask, "text": "another fault"})[0] == 409
+    assert call(other, "POST", f"/api/conversations/{cid}/hold")[0] == 404
+    # next turn: the agent still has its earlier lookup, so it does not open the manual again
+    _, b = call(tech, "POST", "/api/triage", json={**ask, "conversation_id": cid,
+                                                   "answers": [{"q": "Is the stop button out?", "a": "Yes"}]})
+    assert b["view"]["question"]["text"] == "Is the chain intact?" and "Looked at all causes in the manual." not in b["view"]["steps"]
+    # on hold: another can start; resuming needs the other one out of the way; the saved screen comes back
+    assert call(tech, "POST", f"/api/conversations/{cid}/hold")[0] == 200
+    _, second = call(tech, "POST", "/api/triage", json={**ask, "text": "another fault"})
+    assert call(tech, "POST", f"/api/conversations/{cid}/resume")[0] == 409
+    assert call(tech, "POST", f"/api/conversations/{second['refs']['conversation_id']}/close")[0] == 200
+    assert call(tech, "POST", f"/api/conversations/{cid}/resume")[0] == 200
+    _, mine = call(tech, "GET", "/api/conversations")
+    assert mine["view"] == {"active": "QC-01: the controls are dead", "on_hold": []}
+    assert mine["refs"]["active"]["last"]["view"]["question"]["text"] == "Is the chain intact?"
+    assert mine["refs"]["active"]["request"]["answers"] == [{"q": "Is the stop button out?", "a": "Yes"}]

@@ -90,7 +90,11 @@
           <button id="triOpen" hidden>Open an incident and record the repair</button>
           <p class="note">What I know so far:</p><ul id="triReadings"></ul>
           <details><summary>What the assistant did</summary><ol id="triSteps"></ol></details>
+          <details id="triPathBox" hidden open><summary>The path it followed in the knowledge graph</summary>
+            <div style="overflow:auto"><svg id="triPath" role="img" aria-label="The connections the assistant followed"></svg></div></details>
+          <p><button id="triHold" class="secondary" hidden>Put on hold and come back later</button></p>
         </div>
+        <div id="heldBox" hidden><p class="note">On hold:</p><div id="heldList"></div></div>
       </details>
     </section>
 
@@ -170,6 +174,12 @@
         <tbody id="knowledge"></tbody></table>
     </section>
 
+    <section id="manualBox" hidden>
+      <h2>New causes reported from the site</h2>
+      <p class="muted">Records managers decide whether each one joins the manual. Only then can the assistant propose it.</p>
+      <div id="manualList"></div>
+    </section>
+
     <section id="historyBox" hidden>
       <h2>History</h2>
       <p id="integrity" class="muted"></p>
@@ -181,7 +191,7 @@
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const S = { triAnswers: [], triHistory: [], incident: null, status: null, procedures: [], causes: [], toConfirm: [], evidenceType: null, readings: [] };
+const S = { conv: null, triAnswers: [], triHistory: [], incident: null, status: null, procedures: [], causes: [], toConfirm: [], evidenceType: null, readings: [] };
 
 function show(el, on = true) { $(el).hidden = !on; }
 function text(el, t) { $(el).textContent = t; }
@@ -217,7 +227,7 @@ async function start() {
   options("triKey", opts.readings.map(k => [k.key, k.label + (k.unit ? ` (${k.unit})` : "")])); $("triKey").onchange();
   options("afterKey", opts.readings.map(k => [k.key, k.label]));
   syncValues();
-  await refreshKnowledge();
+  await refreshKnowledge(); await refreshManual(); await loadConvs();
   if (S.incident) await refreshIncident();
 }
 function syncCodes() { const a = opts.assets.find(x => x.asset === $("asset").value); options("code", a.codes.map(c => [c, c])); }
@@ -383,11 +393,80 @@ function showTriage(r) {
   }
   show("triPossibleHead", v.possible.length > 0);
   fill("triList", v.possible.map(x => `${x.component}: ${x.cause}` + (x.reason ? ` (${x.reason})` : "")));
-  fill("triReadings", v.readings); fill("triSteps", v.steps); show("triOut");
+  fill("triReadings", v.readings); fill("triSteps", v.steps); drawPath(v.path); show("triOut");
+}
+// boxes in columns (where it started, causes, checks, result) with an arrow for every connection followed
+function drawPath(p) {
+  show("triPathBox", !!p); if (!p) return;
+  const NS = "http://www.w3.org/2000/svg", svg = $("triPath"), W = 230, H = 44, GX = 90, GY = 14;
+  const col = { start: 0, symptom: 1, cause: 2, reading: 3, end: 3 }, fill = { start: "#e3f3f2", symptom: "#f3ecfb", cause: "#e9ecfb", reading: "#fdf1df", end: "#e8edf1" };
+  const rows = [0, 0, 0, 0], at = p.nodes.map(n => ({ x: col[n.kind] * (W + GX) + 4, y: rows[col[n.kind]]++ * (H + GY) + 4 }));
+  const el = (tag, attrs, txt) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (txt) e.textContent = txt; return e; };
+  const cut = (t, n) => t.length > n ? t.slice(0, n - 1) + "…" : t;
+  svg.replaceChildren(el("defs", {}));
+  svg.firstChild.append(el("marker", { id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" }));
+  svg.firstChild.firstChild.append(el("path", { d: "M0 0L10 5L0 10z", fill: "#5a6875" }));
+  svg.setAttribute("width", 4 * (W + GX)); svg.setAttribute("height", Math.max(...rows) * (H + GY) + 8);
+  for (const l of p.links) {
+    const a = at[l.from], b = at[l.to], back = b.x <= a.x;
+    const x1 = back ? a.x + W / 2 : a.x + W, y1 = back ? a.y + H : a.y + H / 2, x2 = back ? b.x + W / 2 : b.x, y2 = back ? b.y : b.y + H / 2;
+    svg.append(el("line", { x1, y1, x2, y2, stroke: "#5a6875", "stroke-width": 1.3, "marker-end": "url(#arr)" }));
+    svg.append(el("text", { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 3, "text-anchor": "middle", "font-size": 10, fill: "#5a6875" }, l.label));
+  }
+  p.nodes.forEach((n, i) => {
+    const g = el("g", {}); g.append(el("title", {}, n.label));
+    g.append(el("rect", { x: at[i].x, y: at[i].y, width: W, height: H, rx: 6, fill: fill[n.kind], stroke: "#c9d2da" }));
+    g.append(el("text", { x: at[i].x + 8, y: at[i].y + 18, "font-size": 12, fill: "#16202a" }, cut(n.label, 36)));
+    if (n.label.length > 36) g.append(el("text", { x: at[i].x + 8, y: at[i].y + 34, "font-size": 12, fill: "#16202a" }, cut(n.label.slice(35), 36)));
+    svg.append(g);
+  });
 }
 async function runTriage() {
-  if ($("symText").value !== S.triText) { S.triHistory = []; S.triText = $("symText").value; }  // new description, new conversation
-  showTriage(await api("POST", "/api/triage", { asset_id: $("asset").value, text: $("symText").value, readings: S.triAnswers, answers: S.triHistory }));
+  if ($("symText").value !== S.triText) { const said = $("symText").value, typed = S.triAnswers; await leaveConv("close"); S.triText = said; S.triAnswers = typed; }  // new description, new conversation
+  const r = await api("POST", "/api/triage", { asset_id: $("asset").value, text: $("symText").value, readings: S.triAnswers, answers: S.triHistory, keep: true, conversation_id: S.conv });
+  S.conv = r.refs.conversation_id; showTriage(r); show("triHold");
+}
+// one conversation is active; the others wait on hold and come back as they were
+async function leaveConv(to) { if (S.conv) await api("POST", `/api/conversations/${S.conv}/${to}`); S.conv = null; S.triAnswers = []; S.triHistory = []; S.triText = null; show("triOut", false); }
+async function loadConvs() {
+  const c = await api("GET", "/api/conversations"), now = c.refs.active;
+  if (now) {
+    S.conv = now.id; $("asset").value = now.request.asset_id; $("symText").value = S.triText = now.request.text;
+    S.triAnswers = now.request.readings; S.triHistory = now.request.answers;
+    $("triageBox").open = true; showTriage(now.last); show("triHold");
+  }
+  show("heldBox", c.view.on_hold.length > 0);
+  $("heldList").replaceChildren(...c.view.on_hold.map((label, i) => {
+    const b = document.createElement("button"); b.className = "secondary"; b.textContent = "Resume: " + label;
+    b.onclick = async () => { await leaveConv("hold"); await api("POST", `/api/conversations/${c.refs.on_hold[i]}/resume`); loadConvs(); };
+    return b;
+  }));
+}
+$("triHold").onclick = async () => { await leaveConv("hold"); $("symText").value = ""; say("Put on hold. You can pick it up again from the list."); loadConvs(); };
+async function refreshManual() {
+  let m; try { m = await api("GET", "/api/manual/pending"); } catch { say(""); return; }  // not a records manager
+  show("manualBox", m.view.items.length > 0);
+  $("manualList").replaceChildren(...m.view.items.map((x, i) => {
+    const box = document.createElement("div"), line = t => { const p = document.createElement("p"); p.textContent = t; box.append(p); };
+    const field = (label, rows) => { const l = document.createElement("label"); l.textContent = label; const f = document.createElement(rows ? "textarea" : "input"); if (rows) f.rows = rows; l.append(f); box.append(l); return f; };
+    const decide = async body => { say((await api("POST", `/api/manual/causes/${m.refs.causes[i]}`, body)).view.message); refreshManual(); refreshKnowledge(); };
+    line(`${x.cause} (fault ${x.fault}, ${x.cases})`);
+    line("Technicians said: " + (x.reported.join("; ") || "nothing recorded") + ". Repairs done: " + x.repairs.join("; ") + ".");
+    if (x.looks_the_same_as) line("This may be the same as an existing cause: " + x.looks_the_same_as);
+    const part = field("Part"), signs = field("Typical signs", 2), safety = field("Safety checks, one per line", 2), steps = field("Repair steps, one per line", 3);
+    const lines = f => f.value.split(String.fromCharCode(10));
+    const add = document.createElement("button"); add.textContent = "Add to the manual";
+    add.onclick = () => decide({ decision: "add", part: part.value, signs: signs.value, safety_checks: lines(safety), steps: lines(steps) });
+    const pick = document.createElement("select"); pick.setAttribute("aria-label", "Existing cause");
+    x.existing_causes.forEach((c, j) => { const o = document.createElement("option"); o.value = m.refs.existing[i][j]; o.textContent = c; pick.append(o); });
+    const j = x.existing_causes.indexOf(x.looks_the_same_as); if (j >= 0) pick.selectedIndex = j;
+    const same = document.createElement("button"); same.className = "secondary"; same.textContent = "It is the same as this one";
+    same.onclick = () => decide({ decision: "same", same_as: pick.value });
+    const no = document.createElement("button"); no.className = "secondary"; no.textContent = "Do not add";
+    no.onclick = () => decide({ decision: "reject" });
+    const row = document.createElement("p"); row.append(add, " ", pick, " ", same, " ", no); box.append(row, document.createElement("hr"));
+    return box;
+  }));
 }
 function answerFollowUp(answer) { S.triHistory.push({ q: S.triage.question.follow_up, a: answer }); runTriage(); }
 function answerTriage(value) {
@@ -399,7 +478,7 @@ $("triNumBtn").onclick = () => {
   if (S.triage.question.follow_up) answerFollowUp(v); else answerTriage(v);
 };
 $("triOpen").onclick = () => openFromTriage(S.triage.fault_code);
-$("asset").addEventListener("change", () => { S.triAnswers = []; S.triHistory = []; show("triOut", false); });
+$("asset").addEventListener("change", () => leaveConv("close"));
 $("triBtn").onclick = () => {
   if ($("triVal").value.trim()) { S.triAnswers = S.triAnswers.filter(x => x.key !== $("triKey").value).concat([{ key: $("triKey").value, value: $("triVal").value }]); $("triVal").value = ""; }
   runTriage();
@@ -415,7 +494,7 @@ async function openFromTriage(code) {
   S.incident = r.refs.incident_id; S.evidenceType = null; S.procedures = []; S.renderedFor = null; show("result", false);
   for (const o of S.triage.readings)
     await api("POST", `/api/incidents/${S.incident}/observations`, { key: o.key, value: o.value, needs_check: o.status === "EXTRACTED" });
-  $("triageBox").open = false; refreshIncident();
+  await leaveConv("close"); $("triageBox").open = false; refreshIncident();
 }
 $("key").onchange = syncValues;
 $("causeSel").onchange = () => show("newCause", $("causeSel").value === "");

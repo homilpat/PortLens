@@ -173,3 +173,27 @@ def test_meaning_search_runs_inside_the_graph_and_follows_past_symptoms_to_their
               llm=Scripted(policy=policy))
     other = seen[0].split("Causes under other fault codes whose typical signs are closest in meaning to the description:")[1]
     assert "Emergency stop pressed or its chain open (fault CM13)" in other.splitlines()[1]
+
+
+def test_the_path_the_agent_followed_is_drawn_from_plain_words_only(db):
+    """Fault code -> its cause, the technician's words -> a cause under another code, cause -> reading, cause -> result."""
+    import re as _re
+    from core import presenter
+
+    def policy(messages):
+        seen = results(messages)
+        if len(seen) > 1:
+            return [("ask_technician", {"question": "Is the stop button out?"})]
+        return [("related_causes", {})] if not seen else [("propose_cause", {"cause_number": number(
+            messages, "Emergency stop pressed or its chain open"), "reason": "the stop button is out"})]
+    t = agent.run(db, "PL-STS40", {}, "the controls are dead, someone pressed the emergency stop", fault_code="HB01",
+                  llm=Scripted(policy=policy))
+    p = presenter.path(t["path"])
+    labels = [n["label"] for n in p["nodes"]]
+    assert "Fault code HB01" in labels and "What the technician said" in labels
+    drawn = {(labels[x["from"]], x["label"], labels[x["to"]]) for x in p["links"]}
+    assert ("What the technician said", "shared words", "Emergency stop pressed or its chain open") in drawn
+    assert any(a == "Emergency stop pressed or its chain open" and how == "proposed" for a, how, _ in drawn)
+    for text in labels + [x["label"] for x in p["links"]]:  # no ids, codes of ours or brackets on the screen
+        assert not _re.search(r"[{}\[\]_]|\b[a-z]+:[A-Za-z0-9]|\b[A-Z]{2,}_[A-Z]", text), text
+    assert presenter.path([]) is None

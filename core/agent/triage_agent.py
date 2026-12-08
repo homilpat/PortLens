@@ -14,7 +14,7 @@ import logging
 import os
 import re
 
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage, messages_from_dict, messages_to_dict
 from langchain_core.tools import tool
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
@@ -25,6 +25,8 @@ from core.perception import embed, guide, vlm
 
 log = logging.getLogger("portlens")
 MAX_STEPS = int(os.environ.get("PORTLENS_AGENT_STEPS", "12"))  # tool calls per turn; a site setting
+# how much of a conversation's earlier steps the agent keeps between turns, in characters; tied to the model's context
+MAX_MEMORY = int(os.environ.get("PORTLENS_AGENT_MEMORY_CHARS", "60000"))
 
 SYSTEM = """You are a fault-finding assistant for port crane technicians. A technician describes a problem,
 often vaguely. Find the cause step by step using the tools, like an experienced colleague would.
@@ -89,7 +91,7 @@ class Session:
                         and key not in [r["key"] for r in self.open_readings]:
                     self.open_readings.append({"key": key, "label": reg[key]["label"], "unit": reg[key].get("unit"),
                                                "values": reg[key].get("values"), "check": self.evidence[e]["name"]})
-        self.outcome, self.trace, self.refused, self.looked = None, [], [], False
+        self.outcome, self.trace, self.refused, self.looked, self.path = None, [], [], False, []
 
     def checked(self, key):
         return self.observations.get(key, {}).get("status") in engine.CONFIRMED
@@ -142,8 +144,20 @@ def build_tools(s):
                               "WHERE r.phase = 'after' RETURN DISTINCT y.text AS t ORDER BY t", {"c": cause_id})
         return [r["t"] for r in rows]
 
-    def line(cid):
+    def went(a, b, how):
+        """Remember one connection the agent followed, in plain words, so the screen can draw the path."""
+        if [*a, *b, how] not in s.path:
+            s.path.append([*a, *b, how])
+
+    def node(cid):
+        return ("cause", s.matrix[cid]["title"])
+
+    WORDS = ("start", "What the technician said")
+
+    def line(cid, via=None, how=""):
         s.looked = True  # the model has seen at least one cause this turn
+        if via:
+            went(via, node(cid), how)
         m = s.matrix[cid]
         return (f"{s.order.index(cid) + 1}. {m['component'] or 'Part not recorded'}: {m['title']} (fault {m['fault_code']}). "
                 f"Typical signs: {m.get('signs') or 'not described'}"
@@ -168,11 +182,11 @@ def build_tools(s):
         out = []
         if s.fault_code:
             out.append(f"Fault code given: {s.fault_code}." + ("" if by_code else " No cause is documented for this code."))
-            out += [line(c) for c in by_code]
+            out += [line(c, ("start", f"Fault code {s.fault_code}"), "linked in the manual") for c in by_code]
         if by_reading:
             out.append("Also pointed to by a reading so far (a different fault code):" if by_code else
                        "Pointed to by a reading so far:")
-            out += [line(c) for c in by_reading]
+            out += [line(c, ("start", "Readings so far"), "a reading points to it") for c in by_reading]
         # links from the technician's own words: retrieval only, the agent judges what they mean
         told = s.text + " " + " ".join(h["a"] for h in s.history)
         near = embed.search(s.db, told, s.model_id)
@@ -188,11 +202,14 @@ def build_tools(s):
             out.append(("Causes under other fault codes" if s.fault_code else "Causes") +
                        (" whose typical signs are closest in meaning to the description:" if near else
                         " whose typical signs share words with the description:"))
-            out += [line(c) for c in by_words]
+            out += [line(c, WORDS, "close in meaning" if near else "shared words") for c in by_words]
         for r in (near or {}).get("symptoms", [])[:3]:
             cause = (f"cause {s.order.index(r['cause']) + 1} ({s.matrix[r['cause']]['title']})" if r["cause"] in s.order
                      else "a cause reported in the field" if r["cause"] else "no confirmed cause")
             out.append(f"Something similar was said before: \"{r['text']}\" -> {cause}, {r['n']} verified incident(s).")
+            went(WORDS, ("symptom", f"Said before: {r['text']}"), "similar words")
+            if r["cause"] in s.order:
+                went(("symptom", f"Said before: {r['text']}"), node(r["cause"]), f"{r['n']} verified incident(s)")
         if not by_code and not by_reading and not by_words:
             out.append("Nothing is connected yet: no fault code and no reading points to a cause. "
                        "Use symptoms_seen_before, list_parts or list_manual_causes.")
@@ -211,7 +228,8 @@ def build_tools(s):
         if not isinstance(part_number, int) or not 1 <= part_number <= len(parts):
             return "There is no part with that number. Use list_parts."
         s.trace.append(f"Looked at the causes for: {parts[part_number - 1].lower()}.")
-        return "\n".join(line(c) for c in s.order if s.matrix[c]["component"] == parts[part_number - 1])
+        return "\n".join(line(c, ("start", f"Part: {parts[part_number - 1]}"), "documented cause")
+                         for c in s.order if s.matrix[c]["component"] == parts[part_number - 1])
 
     @tool
     def list_manual_causes() -> str:
@@ -309,6 +327,7 @@ def build_tools(s):
             if r["id"] in s.order and r["id"] != cid:
                 n = s.db.query("MATCH (:Cause {id: $c})<-[:CONFIRMED_CAUSE]-(:Experience)-[:DERIVED_FROM]->(i:Incident) "
                                "RETURN count(i) AS n", {"c": r["id"]})[0]["n"]
+                went(node(cid), node(r["id"]), "same part")
                 out.append(f"{s.order.index(r['id']) + 1}. {s.matrix[r['id']]['title']} (same part: {r['part']}; "
                            f"verified cause in {n} past incident(s))")
         return "\n".join(out) or "No other manual cause affects the same part."
@@ -357,6 +376,7 @@ def build_tools(s):
         if not 5 < len(why) <= 200:
             return "Refused: give your reason in one short sentence."
         s.trace.append("Decided to ask the technician to read the fault code again.")
+        went(("start", f"Fault code {s.fault_code}"), ("end", "Asked to read the code again"), "no connection seen")
         return s.finish("narrowing", question={"model": True, "text": f"{why} {RECHECK}",
                                                "choices": sorted({m["fault_code"] for m in s.matrix.values()})})
 
@@ -369,6 +389,9 @@ def build_tools(s):
             return "Refused: there is no open reading with that number. Use check_readings to see the list."
         r = s.open_readings[reading_number - 1]
         s.trace.append(f"Decided to request a reading: {r['label'].lower()}.")
+        for c in s.order:
+            if r["key"] in {x["key"] for x in s.own_signs(c)} and [*node(c)] in [e[2:4] for e in s.path]:
+                went(node(c), ("reading", r["label"]), "can confirm it")
         return s.finish("narrowing", question=r)
 
     @tool
@@ -385,12 +408,14 @@ def build_tools(s):
         if s.refuted(cid):
             s.refused.append(title)
             s.trace.append(f"Proposed {title.lower()}; not accepted because a checked reading rules it out.")
+            went(node(cid), ("end", "Refused: a checked reading rules it out"), "proposed")
             return f"Refused: a checked reading rules out {title}. Choose another step."
         if not s.confirmed(cid):
             n = next((i for i, r in enumerate(s.open_readings, 1)
                       if r["key"] in {c["key"] for c in s.own_signs(cid)}), None)
             if n:
                 s.trace.append(f"Proposed {title.lower()}; not accepted yet because a reading can confirm it first.")
+                went(node(cid), ("end", "Not yet: a reading can confirm it first"), "proposed")
                 return (f"Refused for now: {s.open_readings[n - 1]['label']} can confirm or rule out {title}. "
                         f"Request reading {n} first.")
             if not (s.text.strip() or s.history):
@@ -402,6 +427,8 @@ def build_tools(s):
         stage = "ready" if s.confirmed(cid) else "likely"
         s.trace.append(f"Proposed {title.lower()}; accepted" +
                        (" (confirmed by a checked reading)." if stage == "ready" else " (from the description only)."))
+        went(node(cid), ("end", "Accepted: confirmed by a checked reading" if stage == "ready" else
+                         "Accepted from the description"), "proposed")
         # the code the technician gave belongs to another fault: not a refusal, but they are told to check it
         other = s.fault_code if s.fault_code and s.matrix[cid]["fault_code"] != s.fault_code else None
         return s.finish(stage, cause=s.item(cid, "readings" if stage == "ready" else "description", why),
@@ -438,11 +465,17 @@ def _conversation(s):
     return "\n".join(lines)
 
 
-def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=None, callbacks=None, fault_code=None):
-    """One turn. Same result shape as triage.triage(), plus "trace" (what the agent did, in plain words)."""
+def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=None, callbacks=None, fault_code=None,
+        memory=None):
+    """One turn. Same result shape as triage.triage(), plus "trace" (what the agent did, in plain words) and
+    "memory": the agent's own steps so far, to hand back on the next turn of the same conversation so it does not
+    look everything up again."""
+    if memory and len(str(memory)) > MAX_MEMORY:
+        memory = None  # too long to carry: this turn starts from the conversation alone
+
     def fallback(note):
         t = triage.triage(db, model_id, observations, text, guide_ask=guide_ask, history=history)
-        return {**t, "trace": [note], "agent": False}
+        return {**t, "trace": [note], "agent": False, "memory": memory}
 
     llm = llm or vlm.chat_model()
     if llm is None:
@@ -464,15 +497,24 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
     g.add_conditional_edges("tools", lambda st: END if s.outcome else "agent")
     try:
         prompt = vlm.fit(SYSTEM + "\n" + _conversation(s))  # refuse instead of cutting what the technician wrote
-        g.compile().invoke({"messages": [SystemMessage(SYSTEM), HumanMessage(prompt[len(SYSTEM) + 1:])]},
-                           {"recursion_limit": 2 * MAX_STEPS + 1, "callbacks": callbacks or []})
+        if memory:
+            s.looked, s.path = True, memory["path"]
+            start = messages_from_dict(memory["messages"]) + [HumanMessage(
+                "The technician replied. This is the conversation now:\n" + prompt[len(SYSTEM) + 1:] +
+                "\nYou still have what you looked up above. Look again only at what a new reading may have changed.")]
+        else:
+            start = [SystemMessage(SYSTEM), HumanMessage(prompt[len(SYSTEM) + 1:])]
+        end = g.compile().invoke({"messages": start},
+                                 {"recursion_limit": 2 * MAX_STEPS + 1, "callbacks": callbacks or []})
+        kept = {"messages": messages_to_dict(end["messages"]), "path": s.path}
     except Exception as e:  # model down, timeout, step limit: the technician still gets an answer
         if type(e).__name__ == "DomainError":
             raise
-        log.warning("agent turn failed: %s", type(e).__name__)
+        log.warning("agent turn failed: %s", type(e).__name__, exc_info=log.isEnabledFor(logging.DEBUG))
         s.outcome = None
     if not s.outcome:
         return fallback("The assistant could not finish, so the standard steps were used.")
     backed = [s.item(c, "readings") for c in s.order if s.confirmed(c) and not s.refuted(c)]
-    return {"suggestions": backed[:triage.MAX_SHOWN], "model": "ok", "ruled_out": s.refused, "trace": s.trace,
+    return {"suggestions": backed[:triage.MAX_SHOWN], "model": "ok", "ruled_out": s.refused, "trace": s.trace, "path": s.path,
+            "memory": kept,
             "agent": True, **s.outcome}

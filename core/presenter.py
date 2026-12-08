@@ -175,6 +175,18 @@ def chain_status(first_bad):
     return "All records are intact." if first_bad is None else f"Possible tampering found at record {first_bad}."
 
 
+def path(edges):
+    """The connections the assistant followed, as boxes and arrows for the screen. Labels are plain words."""
+    nodes, links = [], []
+    for a_kind, a, b_kind, b, how in edges or []:
+        for kind, label in ((a_kind, a), (b_kind, b)):
+            if {"label": label, "kind": kind} not in nodes:
+                nodes.append({"label": label, "kind": kind})
+        links.append({"from": nodes.index({"label": a, "kind": a_kind}), "to": nodes.index({"label": b, "kind": b_kind}),
+                      "label": how})
+    return {"nodes": nodes, "links": links} if links else None
+
+
 def triage(t, observations, lab, read_note=None):
     """Plain-language triage: narrow down with one question at a time; guide only when one cause stands out."""
     def because(c):
@@ -236,4 +248,4 @@ def triage(t, observations, lab, read_note=None):
     return {"headline": headline, "possible": possible if t["stage"] not in ("ready", "likely") else [],
             "question": question,
             "guidance": guidance, "because": because(t["cause"]) if t["stage"] in ("ready", "likely") else [],
-            "readings": readings, "note": " ".join(notes), "steps": t.get("trace") or []}
+            "readings": readings, "note": " ".join(notes), "steps": t.get("trace") or [], "path": path(t.get("path"))}

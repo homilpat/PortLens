@@ -13,7 +13,7 @@ from fastapi import Depends, FastAPI, File, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from core import auth, presenter
+from core import auth, conversation, presenter
 from core.audit import chain
 from core.common import DomainError, require_role
 from core.agent import triage_agent
@@ -76,6 +76,8 @@ class TriageIn(BaseModel):
     readings: list[Reading] = []
     answers: list[Answer] = []  # follow-up questions the model asked and what the technician said
     fault_code: str | None = None  # a starting point for the assistant, never proof
+    keep: bool = False  # save this as the technician's conversation, so it can be put on hold and resumed
+    conversation_id: str | None = None
 
 
 class Confirm(BaseModel):
@@ -268,7 +270,7 @@ def create_app(store_path=None, seed_path=None):
                 notes.append("Could not read: " + ", ".join(read["unreadable"]) + ".")
         return {**incident_view(iid), "notes": notes}
 
-    def triage_view(asset_id, typed, read, note=None, text="", answers=(), fault_code=None):
+    def triage_view(asset_id, typed, read, note=None, text="", answers=(), fault_code=None, memory=None):
         model = db.query("MATCH (e:Equipment {asset_id: $a}) RETURN e.model_id AS m", {"a": asset_id})
         if not model:
             raise DomainError("not_found", "This equipment is not registered.")
@@ -282,12 +284,13 @@ def create_app(store_path=None, seed_path=None):
             obs[r.key] = {"value": obsmod.normalize_value(registry[r.key], r.value), "status": "CONFIRMED"}
         history = [{"q": x.q, "a": x.a} for x in answers]
         # the agent chooses its own steps; without a model the fixed steps answer
-        t = triage_agent.run(db, model[0]["m"], obs, text, history, callbacks=vlm.tracing(), fault_code=fault_code)
+        t = triage_agent.run(db, model[0]["m"], obs, text, history, callbacks=vlm.tracing(), fault_code=fault_code,
+                             memory=memory)
         view = presenter.triage(t, obs, presenter.labels(db), note)
         # where the guidance comes from: the technician can open the manual page and read it themselves
         src = manual_source(t["cause"]["cause_id"]) if t["stage"] in ("ready", "likely") else None
         view["source"] = f"Manual page {src['page']}" if src else None
-        return {"view": view,
+        return {"view": view, "memory": t.get("memory"),
                 "refs": {"stage": t["stage"], "source": src and {"asset_id": asset_id, "page": src["page"]},
                          "fault_code": t["cause"]["fault_code"] if t["stage"] in ("ready", "likely") else None,
                          "question": None if not t.get("question") else
@@ -318,8 +321,38 @@ def create_app(store_path=None, seed_path=None):
     @app.post("/api/triage")
     def triage(body: TriageIn, a=Depends(actor)):
         read = symptoms.extract(body.text, obsmod.key_registry(db)) if body.text.strip() else {"observations": []}
-        return triage_view(body.asset_id, body.readings, read["observations"], text=body.text, answers=body.answers,
-                           fault_code=body.fault_code)
+        if not body.keep:
+            out = triage_view(body.asset_id, body.readings, read["observations"], text=body.text, answers=body.answers,
+                              fault_code=body.fault_code)
+            return {"view": out["view"], "refs": out["refs"]}
+        cid = body.conversation_id
+        if not cid and conversation.mine(db, a["username"], "active"):  # refuse before the model is asked anything
+            raise DomainError("conflict", "You already have a conversation in progress. Continue it, or put it on "
+                                          "hold before you start another.")
+        before = next((c for c in conversation.mine(db, a["username"], "active") if c["id"] == cid), None) if cid else None
+        out = triage_view(body.asset_id, body.readings, read["observations"], text=body.text, answers=body.answers,
+                          fault_code=body.fault_code, memory=before and before["memory"])
+        request = body.model_dump(exclude={"keep", "conversation_id"})
+        cid = conversation.keep(db, a["username"], cid, request, {"view": out["view"], "refs": out["refs"]}, out["memory"])
+        return {"view": out["view"], "refs": {**out["refs"], "conversation_id": cid}}
+
+    @app.get("/api/conversations")
+    def conversations(a=Depends(actor)):
+        now = conversation.mine(db, a["username"], "active")
+        held = conversation.mine(db, a["username"], "on_hold")
+        label = lambda c: f"{c['asset_id']}: {c['text'] or 'no description'}"  # noqa: E731
+        return {"view": {"active": label(now[0]) if now else None, "on_hold": [label(c) for c in held]},
+                "refs": {"active": now[0] and {"id": now[0]["id"], "request": now[0]["request"], "last": now[0]["last"]}
+                         if now else None, "on_hold": [c["id"] for c in held]}}
+
+    @app.post("/api/conversations/{cid}/{to}")
+    def conversation_move(cid: str, to: str, a=Depends(actor)):
+        words = {"hold": ("on_hold", "Put on hold. You can pick it up again from the list."),
+                 "resume": ("active", "Resumed."), "close": ("closed", "Closed.")}
+        if to not in words:
+            raise DomainError("not_found", "That is not possible.")
+        conversation.move(db, a["username"], cid, words[to][0])
+        return {"view": {"message": words[to][1]}}
 
     @app.post("/api/triage/photo")
     async def triage_photo(asset_id: str, file: UploadFile = File(...), a=Depends(actor)):
@@ -333,7 +366,8 @@ def create_app(store_path=None, seed_path=None):
         note = f"Fault code on the screen: {read['fault_code_candidates'][0]}." if read["fault_code_candidates"] else None
         # one clear code on the screen becomes the assistant's starting point; an ambiguous read does not
         code = read["fault_code_candidates"][0] if len(read["fault_code_candidates"]) == 1 else None
-        return triage_view(asset_id, [], read["observations"], note, fault_code=code)
+        out = triage_view(asset_id, [], read["observations"], note, fault_code=code)
+        return {"view": out["view"], "refs": out["refs"]}
 
     @app.post("/api/incidents/{iid}/notes")
     def note(iid: str, body: NoteIn, a=Depends(actor)):
