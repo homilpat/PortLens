@@ -216,6 +216,7 @@ def test_unlisted_symptom_is_kept_and_joins_the_manual_only_when_the_manager_say
     assert code == 200, b
     report = tech.get(tech.get(f"/api/incidents/{iid}/report").json()["refs"]["url"]).text
     assert said in report and "Answered: yes, every time" in report
+    assert "Out of service" in report and "min" in report and "Reviewed by (records manager)" in report
     assert call(rev, "POST", f"/api/incidents/{iid}/promote", json={})[0] == 200
 
     # the manager sees what was reported and decides; the technician cannot

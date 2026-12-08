@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 
 from core.audit import chain
-from core.common import DomainError, new_id, now_iso
+from core.common import DomainError, new_id, now_iso, parse_iso
 from core.graph import repository as repo
 from core.incident import observations as obsmod
 
@@ -82,6 +82,9 @@ def gather(q, incident_id):
     return {
         "equipment": inc["asset_id"], "model": inc["model_id"], "fault_code": inc["fault_key"].split(":")[1],
         "opened": _when(inc["opened_at"]), "opened_by": inc.get("opened_by", "-"),
+        # from the report of the fault to the checked result, as on a usual maintenance work order
+        "out_of_service": None if not out else "{}h {:02d}min".format(*divmod(int(
+            (parse_iso(out["timestamp"]) - parse_iso(inc["opened_at"])).total_seconds() // 60), 60)),
         "symptom": inc.get("symptom") or "", "talk": inc.get("symptom_talk") or [],
         "symptoms": [r["t"] for r in q.query("MATCH (:Incident {id: $id})-[r:SHOWED]->(s:Symptom) WHERE r.phase = "
                                              "'before' RETURN s.text AS t ORDER BY t", {"id": incident_id})],
@@ -123,6 +126,7 @@ table{{border-collapse:collapse;width:100%}}td{{padding:4px 6px;border-bottom:1p
 <h2>Equipment and fault</h2>
 <table>{rows([("Equipment", f"{data['equipment']} ({data['model']})", ""), ("Fault code", data["fault_code"], ""),
               ("Reported", data["opened"], f"by {data['opened_by']}"),
+              ("Out of service", data["out_of_service"] or "Not finished", "from report to checked result"),
               ("Repeat", data["recurrence"] or "No", ""), ("Photos on file", str(data["photos"]), "")])}</table>
 <h2>What the technician reported</h2>
 <p>Symptoms: {e("; ".join(data["symptoms"]) or "not summarised")}</p>
@@ -140,6 +144,9 @@ table{{border-collapse:collapse;width:100%}}td{{padding:4px 6px;border-bottom:1p
 <h2>Result</h2>
 <table>{rows([] if not o else [("Result", o["result"], ""), ("Cause", o["cause"], ""),
                                 ("Checked by", o["by"], o["when"])])}</table>
+<h2>Sign-off</h2>
+<table>{rows([("Repaired by", a["by"] if a else "", "signature:"), ("Result checked by", o["by"] if o else "", "signature:"),
+              ("Reviewed by (records manager)", "", "signature:")])}</table>
 <h2>Record integrity</h2><p>{e(integrity)}</p>
 </body></html>
 """
