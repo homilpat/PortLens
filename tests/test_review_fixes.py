@@ -284,3 +284,36 @@ def test_after_the_question_limit_the_answer_comes_from_the_graph_and_is_never_a
     obs = {strong["key"]: {"value": strong["value"][0], "status": "CONFIRMED"}}
     t = agent.run(db, "PL-STS40", obs, "something is wrong", history, llm=Scripted(policy=never))
     assert t["stage"] == "ready" and t["cause"]["title"] == cause["title"]
+
+
+def test_two_problems_at_once_are_both_named_with_the_link_between_them(db):
+    """Readings settle two causes: the result names the second, says how the manual links them, and gives its steps next."""
+    import json
+    import re
+    from pathlib import Path
+    from core import presenter
+    seed = json.loads(Path("data/synthetic/seed.json").read_text(encoding="utf-8"))
+    causes = {c["name"]: c for f in seed["faults"] if f["model"] == "PL-STS40" for c in f["causes"]}
+
+    def strong(c):
+        x = next(x for x in c["conditions"] if x["cell"] == "ABNORMAL" and x.get("strength") == "strong")
+        v = x["value"]
+        return x["key"], (v[0] if x["op"] == "in" else v * 1.15 + 1 if x["op"] == "gt" else v * 0.8 if x["op"] == "lt" else v)
+    a = next(c for c in causes.values() if c.get("leads_to") and strong(c)[0] != strong(causes[c["leads_to"][0]["cause"]])[0])
+    b = causes[a["leads_to"][0]["cause"]]
+    obs = {k: {"value": v, "status": "CONFIRMED"} for k, v in (strong(a), strong(b))}
+    want = [a["title"]]
+
+    def policy(messages):
+        return [("list_manual_causes", {})] if not results(messages) else \
+            [("propose_cause", {"cause_number": number(messages, want[0]), "reason": "its own reading is confirmed"})]
+    t = agent.run(db, "PL-STS40", obs, "two things look wrong", llm=Scripted(policy=policy))
+    assert t["stage"] == "ready" and [x["title"] for x in t["also"]] == [b["title"]] and t["also"][0]["leads"] == "from_this"
+    view = presenter.triage(t, obs, presenter.labels(db))
+    assert "second problem: " + b["title"].lower() in view["guidance"] and a["leads_to"][0]["why"] in view["guidance"]
+    assert view["question"]["choices"] == [f"Show the steps for {b['title']}"]
+    assert not re.search(r"cause:|[{}\[\]]|\b[A-Z]{4,}_|from_this", view["headline"] + view["guidance"] + view["question"]["text"])
+    want[0] = b["title"]
+    t = agent.run(db, "PL-STS40", obs, "two things look wrong",
+                  [{"q": t["question"]["text"], "a": view["question"]["choices"][0]}], llm=Scripted(policy=policy))
+    assert t["stage"] == "ready" and t["cause"]["title"] == b["title"] and t["also"] == [] and not t.get("question")

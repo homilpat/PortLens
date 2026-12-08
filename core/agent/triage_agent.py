@@ -63,6 +63,7 @@ COMMON = {"when", "with", "that", "this", "from", "after", "then", "into", "over
 RECHECK = "Please read the fault code on the display again. Which code does it show?"
 EITHER = "Which one do you want to start with?"   # nothing is left that tells the causes apart: the person chooses
 NOT_THIS = "Tell me if it turns out not to be this."
+NEXT = "Tell me when you want the steps for the next one."  # more than one problem at the same time
 
 
 class Session:
@@ -532,15 +533,35 @@ def build_tools(s):
                          "Accepted from the description"), "proposed")
         # the code the technician gave belongs to another fault: not a refusal, but they are told to check it
         other = s.fault_code if s.fault_code and s.matrix[cid]["fault_code"] != s.fault_code else None
+        # more than one thing can be wrong at once: every other cause the checked readings settle is named, with
+        # the manual's link between the two when there is one; abnormal readings no settled cause explains are named
+        also, mine = [], {c["key"] for c in s.backing(cid)}
+        shown = " ".join(h["q"].split(" Next: ")[0] for h in s.history if h["q"].endswith(NEXT))
+        for o in s.order if stage == "ready" else []:
+            if o != cid and s.confirmed(o) and not s.refuted(o) and s.matrix[o]["title"] not in shown:
+                link = s.db.query("MATCH (a:Cause)-[r:CAN_LEAD_TO]->(b:Cause) WHERE (a.id = $x AND b.id = $y) OR "
+                                  "(a.id = $y AND b.id = $x) RETURN a.id AS a, r.why AS why LIMIT 1", {"x": cid, "y": o})
+                also.append({"title": s.matrix[o]["title"], "fault_code": s.matrix[o]["fault_code"],
+                             "leads": None if not link else "to_this" if link[0]["a"] == o else "from_this",
+                             "why": link[0]["why"] if link else None})
+                went(node(cid), node(o), "also confirmed")
+        settled = mine | {c["key"] for o in s.order if s.confirmed(o) and not s.refuted(o) for c in s.backing(o)}
+        loose = sorted({s.value(c["key"]) for o in s.order if not s.refuted(o) for c in s.backing(o)
+                        if c["key"] not in settled}) if stage == "ready" else []
         tried = " ".join(h["q"] for h in s.history if h["q"].endswith(NOT_THIS))  # started on, then moved on from
         others = [s.matrix[c]["title"] for c in dict.fromkeys(s.offered)
                   if c != cid and not s.refuted(c) and s.matrix[c]["title"] not in tried] \
             if stage == "likely" and cid in s.offered else []
         return s.finish(stage, cause=s.item(cid, "readings" if stage == "ready" else "description", why),
                         guidance=said, after_effects=after_effects(cause_id=cid), code_given=other, one_of=others,
+                        also=also, unexplained=loose,
                         **({"question": {"model": True, "text": f"You are starting with: {title}. {NOT_THIS}",
                                          "choices": ["It is not this one"]}}
-                           if others else {}))
+                           if others else
+                           {"question": {"model": True, "choices": [f"Show the steps for {also[0]['title']}"], "text":
+                                         "Shown so far: " + "; ".join([s.matrix[c]["title"] for c in s.order
+                                                                       if s.matrix[c]["title"] in shown] + [title]) + ". "
+                                         f"Next: {also[0]['title']}. {NEXT}"}} if also else {}))
 
     @tool
     def not_in_manual(reason: str) -> str:

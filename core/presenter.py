@@ -252,6 +252,15 @@ def triage(t, observations, lab, read_note=None):
         guidance = ("Keep the crane stopped and safe, and call a senior technician. Open an incident with the fault code "
                     "\"Other\", record what you find and what you did. Once a records manager checks the result, it is "
                     "saved as new knowledge, so the next person gets help with it.")
+    for x in t.get("also") or []:  # a second problem at the same time, and how the manual links the two
+        guidance += (f" The readings also confirm a second problem: {x['title'].lower()} (fault {x['fault_code']})." +
+                     (f" The manual says it can lead to this one ({x['why']}), so deal with it first."
+                      if x["leads"] == "to_this" else
+                      f" The manual says this one can lead to it ({x['why']})." if x["leads"] == "from_this" else
+                      " The manual does not link the two, so treat them as separate problems."))
+    if t.get("unexplained"):
+        guidance += (" Not explained by this cause: " + "; ".join(t["unexplained"]) +
+                     ". Something else may be wrong as well; keep looking after this repair.")
     if t.get("code_given") and t["stage"] in ("ready", "likely"):
         guidance += (f" The fault code you gave ({t['code_given']}) does not usually go with this cause. Read the code "
                      "on the display again before you start; there may be a second problem.")
