@@ -21,6 +21,14 @@
       "firmware_scope": [
         "2.0"
       ]
+    },
+    {
+      "id": "PL-STS40",
+      "manufacturer": "PortLens Synthetic",
+      "variant": "ship-to-shore container crane",
+      "firmware_scope": [
+        "1.0"
+      ]
     }
   ],
   "assets": [
@@ -35,6 +43,14 @@
     {
       "asset_id": "ST-01",
       "model": "PL-ST01"
+    },
+    {
+      "asset_id": "QC-01",
+      "model": "PL-STS40"
+    },
+    {
+      "asset_id": "QC-02",
+      "model": "PL-STS40"
     }
   ],
   "observation_keys": [
@@ -245,6 +261,611 @@
         "standstill",
         "power_on"
       ]
+    },
+    {
+      "key": "brake_thruster_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "full_stroke",
+      "margin": null,
+      "label": "Hoist brake thruster",
+      "aliases": [],
+      "values": [
+        "full_stroke",
+        "partial_stroke",
+        "no_stroke",
+        "leaking"
+      ]
+    },
+    {
+      "key": "brake_supply",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "present",
+      "margin": null,
+      "label": "Hoist brake supply",
+      "aliases": [],
+      "values": [
+        "present",
+        "absent"
+      ]
+    },
+    {
+      "key": "brake_lining_mm",
+      "type": "number",
+      "unit": "mm",
+      "normal_op": "gte",
+      "normal_value": 5,
+      "margin": 0.5,
+      "label": "Hoist brake lining thickness",
+      "aliases": [
+        "lining"
+      ],
+      "range": [
+        0,
+        20
+      ]
+    },
+    {
+      "key": "hoist_load_t",
+      "type": "number",
+      "unit": "t",
+      "normal_op": "lte",
+      "normal_value": 65,
+      "margin": 2,
+      "label": "Load under the spreader",
+      "aliases": [
+        "load_tonnes"
+      ],
+      "range": [
+        0,
+        120
+      ]
+    },
+    {
+      "key": "load_cell_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "steady",
+      "margin": null,
+      "label": "Load cell signal",
+      "aliases": [],
+      "values": [
+        "steady",
+        "drifting",
+        "no_signal"
+      ]
+    },
+    {
+      "key": "hoist_encoder_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "steady",
+      "margin": null,
+      "label": "Hoist encoder signal",
+      "aliases": [],
+      "values": [
+        "steady",
+        "jumping",
+        "no_signal"
+      ]
+    },
+    {
+      "key": "hoist_motor_temp_c",
+      "type": "number",
+      "unit": "C",
+      "normal_op": "lte",
+      "normal_value": 120,
+      "margin": 3,
+      "label": "Hoist motor winding temperature",
+      "aliases": [],
+      "range": [
+        -20,
+        220
+      ]
+    },
+    {
+      "key": "motor_blower_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "running",
+      "margin": null,
+      "label": "Hoist motor blower",
+      "aliases": [],
+      "values": [
+        "running",
+        "stopped",
+        "weak_airflow"
+      ]
+    },
+    {
+      "key": "thermistor_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "plausible",
+      "margin": null,
+      "label": "Motor thermistor circuit",
+      "aliases": [],
+      "values": [
+        "plausible",
+        "open_circuit",
+        "short_circuit"
+      ]
+    },
+    {
+      "key": "slack_rope_switch",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "normal",
+      "margin": null,
+      "label": "Slack rope switch",
+      "aliases": [],
+      "values": [
+        "normal",
+        "tripped"
+      ]
+    },
+    {
+      "key": "rope_condition",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "good",
+      "margin": null,
+      "label": "Hoist rope condition",
+      "aliases": [],
+      "values": [
+        "good",
+        "broken_wires",
+        "kinked",
+        "corroded"
+      ]
+    },
+    {
+      "key": "rope_seating",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "seated",
+      "margin": null,
+      "label": "Rope seating on sheaves and drum",
+      "aliases": [],
+      "values": [
+        "seated",
+        "off_groove",
+        "crossed_on_drum"
+      ]
+    },
+    {
+      "key": "spreader_level",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "level",
+      "margin": null,
+      "label": "Spreader level when hanging free",
+      "aliases": [],
+      "values": [
+        "level",
+        "tilted"
+      ]
+    },
+    {
+      "key": "landed_signal",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "all_four",
+      "margin": null,
+      "label": "Landed signals on the spreader",
+      "aliases": [],
+      "values": [
+        "all_four",
+        "partial",
+        "none"
+      ]
+    },
+    {
+      "key": "twistlock_feedback",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "all_agree",
+      "margin": null,
+      "label": "Twistlock feedback",
+      "aliases": [],
+      "values": [
+        "all_agree",
+        "one_differs",
+        "none"
+      ]
+    },
+    {
+      "key": "twistlock_movement",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "turns_freely",
+      "margin": null,
+      "label": "Twistlock movement by eye",
+      "aliases": [],
+      "values": [
+        "turns_freely",
+        "stiff",
+        "jammed"
+      ]
+    },
+    {
+      "key": "spreader_hyd_pressure_bar",
+      "type": "number",
+      "unit": "bar",
+      "normal_op": "gte",
+      "normal_value": 110,
+      "margin": 5,
+      "label": "Spreader hydraulic pressure",
+      "aliases": [],
+      "range": [
+        0,
+        250
+      ]
+    },
+    {
+      "key": "spreader_oil_level",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "normal",
+      "margin": null,
+      "label": "Spreader hydraulic oil level",
+      "aliases": [],
+      "values": [
+        "normal",
+        "low"
+      ]
+    },
+    {
+      "key": "spreader_link",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "healthy",
+      "margin": null,
+      "label": "Spreader cable and connector",
+      "aliases": [],
+      "values": [
+        "healthy",
+        "intermittent",
+        "lost"
+      ]
+    },
+    {
+      "key": "telescope_signal",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "at_position",
+      "margin": null,
+      "label": "Telescope position signal",
+      "aliases": [],
+      "values": [
+        "at_position",
+        "between_positions",
+        "missing"
+      ]
+    },
+    {
+      "key": "telescope_motion",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "smooth",
+      "margin": null,
+      "label": "Telescope movement by eye",
+      "aliases": [],
+      "values": [
+        "smooth",
+        "jerky",
+        "stuck"
+      ]
+    },
+    {
+      "key": "valve_coil_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "energises",
+      "margin": null,
+      "label": "Spreader valve coil",
+      "aliases": [],
+      "values": [
+        "energises",
+        "no_response"
+      ]
+    },
+    {
+      "key": "trolley_rope_tension",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "normal",
+      "margin": null,
+      "label": "Trolley rope tension",
+      "aliases": [],
+      "values": [
+        "normal",
+        "slack"
+      ]
+    },
+    {
+      "key": "trolley_encoder_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "steady",
+      "margin": null,
+      "label": "Trolley position signal",
+      "aliases": [],
+      "values": [
+        "steady",
+        "jumping",
+        "no_signal"
+      ]
+    },
+    {
+      "key": "festoon_condition",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "good",
+      "margin": null,
+      "label": "Festoon cable and carriers",
+      "aliases": [],
+      "values": [
+        "good",
+        "snagged",
+        "damaged"
+      ]
+    },
+    {
+      "key": "trolley_wheel_condition",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "good",
+      "margin": null,
+      "label": "Trolley wheels and rail",
+      "aliases": [],
+      "values": [
+        "good",
+        "flange_wear",
+        "rail_joint_step"
+      ]
+    },
+    {
+      "key": "gantry_skew_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "aligned",
+      "margin": null,
+      "label": "Gantry skew",
+      "aliases": [],
+      "values": [
+        "aligned",
+        "skewed"
+      ]
+    },
+    {
+      "key": "rail_clamp_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "released",
+      "margin": null,
+      "label": "Rail clamps",
+      "aliases": [],
+      "values": [
+        "released",
+        "clamped",
+        "mismatch"
+      ]
+    },
+    {
+      "key": "gantry_brake_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "released",
+      "margin": null,
+      "label": "Gantry wheel brakes",
+      "aliases": [],
+      "values": [
+        "released",
+        "dragging"
+      ]
+    },
+    {
+      "key": "anticollision_sensor",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "clear",
+      "margin": null,
+      "label": "Anti-collision sensor",
+      "aliases": [],
+      "values": [
+        "clear",
+        "dirty",
+        "misaligned"
+      ]
+    },
+    {
+      "key": "cable_reel_tension",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "normal",
+      "margin": null,
+      "label": "Cable reel tension",
+      "aliases": [],
+      "values": [
+        "normal",
+        "slack",
+        "over_tension"
+      ]
+    },
+    {
+      "key": "slipring_condition",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "clean",
+      "margin": null,
+      "label": "Cable reel slip rings",
+      "aliases": [],
+      "values": [
+        "clean",
+        "worn",
+        "arcing_marks"
+      ]
+    },
+    {
+      "key": "cable_guide_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "free",
+      "margin": null,
+      "label": "Cable guide",
+      "aliases": [],
+      "values": [
+        "free",
+        "jammed"
+      ]
+    },
+    {
+      "key": "wind_speed_ms",
+      "type": "number",
+      "unit": "m/s",
+      "normal_op": "lte",
+      "normal_value": 20,
+      "margin": 1,
+      "label": "Wind speed",
+      "aliases": [
+        "wind"
+      ],
+      "range": [
+        0,
+        60
+      ]
+    },
+    {
+      "key": "anemometer_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "turning",
+      "margin": null,
+      "label": "Anemometer",
+      "aliases": [],
+      "values": [
+        "turning",
+        "frozen",
+        "no_signal"
+      ]
+    },
+    {
+      "key": "boom_latch_signal",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "latched",
+      "margin": null,
+      "label": "Boom latch signal",
+      "aliases": [],
+      "values": [
+        "latched",
+        "unlatched",
+        "mismatch"
+      ]
+    },
+    {
+      "key": "boom_latch_by_eye",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "engaged",
+      "margin": null,
+      "label": "Boom latch by eye",
+      "aliases": [],
+      "values": [
+        "engaged",
+        "not_engaged"
+      ]
+    },
+    {
+      "key": "boom_rope_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "tight",
+      "margin": null,
+      "label": "Boom hoist rope",
+      "aliases": [],
+      "values": [
+        "tight",
+        "slack"
+      ]
+    },
+    {
+      "key": "network_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "healthy",
+      "margin": null,
+      "label": "Control network",
+      "aliases": [],
+      "values": [
+        "healthy",
+        "intermittent",
+        "lost"
+      ]
+    },
+    {
+      "key": "remote_io_power",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "on",
+      "margin": null,
+      "label": "Remote I/O station power",
+      "aliases": [],
+      "values": [
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "estop_chain",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "closed",
+      "margin": null,
+      "label": "Emergency stop chain",
+      "aliases": [],
+      "values": [
+        "closed",
+        "open"
+      ]
     }
   ],
   "evidence_types": [
@@ -339,6 +960,127 @@
       "provides": [
         "insulation_record"
       ]
+    },
+    {
+      "id": "sts_drive_screen",
+      "name": "Drive status screen in the crane monitoring system",
+      "category": "monitoring_screen",
+      "cost": 0.1,
+      "r": 0.7,
+      "allowed": true,
+      "provides": [
+        "hoist_encoder_state",
+        "trolley_encoder_state",
+        "hoist_motor_temp_c",
+        "thermistor_state",
+        "brake_supply"
+      ]
+    },
+    {
+      "id": "sts_load_screen",
+      "name": "Load and spreader screen in the crane monitoring system",
+      "category": "monitoring_screen",
+      "cost": 0.1,
+      "r": 0.7,
+      "allowed": true,
+      "provides": [
+        "hoist_load_t",
+        "load_cell_state",
+        "landed_signal",
+        "twistlock_feedback",
+        "telescope_signal",
+        "spreader_link",
+        "spreader_hyd_pressure_bar"
+      ]
+    },
+    {
+      "id": "sts_safety_screen",
+      "name": "Safety and interlock screen in the crane monitoring system",
+      "category": "monitoring_screen",
+      "cost": 0.1,
+      "r": 0.7,
+      "allowed": true,
+      "provides": [
+        "slack_rope_switch",
+        "rail_clamp_state",
+        "gantry_skew_state",
+        "boom_latch_signal",
+        "estop_chain",
+        "wind_speed_ms",
+        "network_state",
+        "remote_io_power"
+      ]
+    },
+    {
+      "id": "sts_brake_walkround",
+      "name": "Hoist brake inspection from the machinery house walkway",
+      "category": "external_visual",
+      "cost": 0.4,
+      "r": 0.5,
+      "allowed": true,
+      "provides": [
+        "brake_thruster_state",
+        "brake_lining_mm"
+      ]
+    },
+    {
+      "id": "sts_rope_walkround",
+      "name": "Rope, sheave and drum inspection",
+      "category": "external_visual",
+      "cost": 0.5,
+      "r": 0.5,
+      "allowed": true,
+      "provides": [
+        "rope_condition",
+        "rope_seating",
+        "spreader_level",
+        "boom_rope_state",
+        "trolley_rope_tension"
+      ]
+    },
+    {
+      "id": "sts_spreader_walkround",
+      "name": "Spreader inspection on the ground",
+      "category": "external_visual",
+      "cost": 0.4,
+      "r": 0.5,
+      "allowed": true,
+      "provides": [
+        "twistlock_movement",
+        "spreader_oil_level",
+        "telescope_motion",
+        "valve_coil_state"
+      ]
+    },
+    {
+      "id": "sts_trolley_walkround",
+      "name": "Trolley, festoon and rail inspection",
+      "category": "external_visual",
+      "cost": 0.5,
+      "r": 0.5,
+      "allowed": true,
+      "provides": [
+        "festoon_condition",
+        "trolley_wheel_condition",
+        "motor_blower_state"
+      ]
+    },
+    {
+      "id": "sts_gantry_walkround",
+      "name": "Gantry, cable reel and quay-level inspection",
+      "category": "external_visual",
+      "cost": 0.4,
+      "r": 0.5,
+      "allowed": true,
+      "provides": [
+        "gantry_brake_state",
+        "anticollision_sensor",
+        "cable_reel_tension",
+        "slipring_condition",
+        "cable_guide_state",
+        "anemometer_state",
+        "boom_latch_by_eye"
+      ]
     }
   ],
   "manuals": [
@@ -357,6 +1099,17 @@
         "PL-ST01"
       ],
       "effective_date": "2026-12-01"
+    },
+    {
+      "id": "SYN-STS40",
+      "version": "1",
+      "applies_to": [
+        "PL-STS40"
+      ],
+      "effective_date": "2026-12-08",
+      "source": "data/synthetic/manuals/SYN-STS40-v1.md",
+      "pages": 31,
+      "sha256": "1fd351123fcb44135b90cd74e11c79b8ac1ee6a19ec8f7bec1864ba1bf24d1b1"
     }
   ],
   "faults": [
@@ -901,6 +1654,1774 @@
       "code": "OTHER",
       "description": "No fault code, or a symptom not in the manual",
       "manual": "SYN-ST01",
+      "page": null,
+      "causes": []
+    },
+    {
+      "model": "PL-STS40",
+      "code": "HB01",
+      "description": "Hoist brake fault",
+      "manual": "SYN-STS40",
+      "page": 5,
+      "causes": [
+        {
+          "name": "thruster_failed",
+          "title": "Hoist brake thruster not lifting",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "brake_thruster_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "no_stroke",
+                "leaking",
+                "partial_stroke"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "brake_supply",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "brake_lining_mm",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist brake",
+          "signs": "The hoist will not start or stops straight after starting; one brake stays closed while the other opens; oil under the thruster or a hot smell from the brake disc.",
+          "procedure": {
+            "title": "Replace the hoist brake thruster",
+            "steps": [
+              "Confirm the brake holds the load with the spreader landed",
+              "Disconnect and remove the thruster",
+              "Fit the replacement and set the stroke to the mark on the brake arm",
+              "Test release and closing ten times without load, then with a light container"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "brake_switch_misadjusted",
+          "title": "Hoist brake limit switch out of adjustment",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "brake_status",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "mismatch",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "brake_thruster_state",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "brake_supply",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "brake_lining_mm",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist brake",
+          "signs": "The brake opens and closes normally by eye, but the fault comes and goes, often after a hard stop or after the lining was changed.",
+          "procedure": {
+            "title": "Adjust the hoist brake limit switch",
+            "steps": [
+              "Watch the brake open and confirm full stroke by eye",
+              "Reset the switch cam so it changes state at full stroke",
+              "Tighten and mark the cam",
+              "Cycle the brake ten times and confirm the signal follows every time"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "lining_worn",
+          "title": "Hoist brake lining worn",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "brake_lining_mm",
+              "cell": "ABNORMAL",
+              "op": "lt",
+              "value": 5,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "brake_supply",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist brake",
+          "signs": "Longer stopping distance when lowering; the load creeps after stopping; brake wear warning; scoring or blue marks on the disc.",
+          "procedure": {
+            "title": "Replace the hoist brake linings",
+            "steps": [
+              "Measure both linings and the disc",
+              "Replace the linings as a pair",
+              "Bed in with light stops as the brake maker describes",
+              "Reset the wear switch and record the new thickness"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "brake_supply_lost",
+          "title": "Hoist brake supply missing",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "brake_supply",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "absent",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "brake_lining_mm",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist brake",
+          "signs": "Both hoist brakes stay closed; no click from the brake contactor when a hoist command is given; happens suddenly, not gradually.",
+          "procedure": {
+            "title": "Restore the hoist brake supply",
+            "steps": [
+              "Check the brake supply breaker and fuse",
+              "Check the brake contactor pulls in on command",
+              "Replace the failed part",
+              "Test release without load"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "HL02",
+      "description": "Hoist overload",
+      "manual": "SYN-STS40",
+      "page": 7,
+      "causes": [
+        {
+          "name": "overweight_container",
+          "title": "Container heavier than the rated load",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "hoist_load_t",
+              "cell": "ABNORMAL",
+              "op": "gt",
+              "value": 65,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "load_cell_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist load path",
+          "signs": "Trips as the container leaves the ground or the ship; the same container trips every time; other containers lift normally.",
+          "procedure": {
+            "title": "Set the overweight container aside",
+            "steps": [
+              "Land the container",
+              "Report the measured weight to the control room",
+              "Do not lift it again with this crane mode",
+              "Continue with the next container and confirm normal readings"
+            ],
+            "preconditions": [
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "load_cell_drift",
+          "title": "Load cell reading drifting",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "load_cell_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "drifting",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Load cell",
+          "signs": "The empty spreader does not read close to its own weight; the reading changes with temperature or after rain; overload trips on containers known to be light.",
+          "procedure": {
+            "title": "Recalibrate the load cells",
+            "steps": [
+              "Hang the empty spreader free and note each load cell",
+              "Zero and calibrate with the test weight",
+              "Replace a cell that will not hold calibration",
+              "Lift a container of known weight to confirm"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Wind below the working limit"
+            ]
+          }
+        },
+        {
+          "name": "load_cell_cable",
+          "title": "Load cell cable or connector damaged",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "load_cell_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "no_signal",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Load cell",
+          "signs": "The load reading drops to nothing or jumps to full scale; worse when the trolley moves; one corner reads nothing.",
+          "procedure": {
+            "title": "Repair the load cell cable",
+            "steps": [
+              "Find the corner with no signal",
+              "Inspect the cable and plug for crushing and water",
+              "Replace the cable or plug",
+              "Check zero and lift a container of known weight"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Fall protection worn and anchored"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "HS03",
+      "description": "Hoist speed feedback fault",
+      "manual": "SYN-STS40",
+      "page": 9,
+      "causes": [
+        {
+          "name": "hoist_encoder_coupling",
+          "title": "Hoist encoder coupling loose",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "hoist_encoder_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "jumping",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "hoist_motor_temp_c",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist encoder",
+          "signs": "The hoist jerks or hunts at steady speed; trips more often when lowering fast; a ticking sound from the motor non-drive end.",
+          "procedure": {
+            "title": "Re-fit the hoist encoder coupling",
+            "steps": [
+              "Remove the encoder cover",
+              "Check the coupling and its grub screws",
+              "Replace a worn coupling and tighten to the mark",
+              "Run the hoist slowly up and down and confirm a steady speed reading"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "hoist_encoder_supply",
+          "title": "Hoist encoder cable or supply failed",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "hoist_encoder_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "no_signal",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Hoist encoder",
+          "signs": "The hoist will not move at all and trips at once on a command; started after rain, washing or work in the machinery house.",
+          "procedure": {
+            "title": "Repair the hoist encoder connection",
+            "steps": [
+              "Check the encoder plug for water and bent pins",
+              "Check the supply at the drive terminal",
+              "Replace the cable or the encoder",
+              "Run the hoist slowly and confirm the speed reading"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "HM04",
+      "description": "Hoist motor overtemperature",
+      "manual": "SYN-STS40",
+      "page": 10,
+      "causes": [
+        {
+          "name": "blower_stopped",
+          "title": "Hoist motor blower not running",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "motor_blower_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "stopped",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "thermistor_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist motor",
+          "signs": "The motor is hot to stand near; no air from the blower outlet; trips after a run of heavy lifts and clears after a wait.",
+          "procedure": {
+            "title": "Restore the hoist motor blower",
+            "steps": [
+              "Check the blower breaker and overload",
+              "Check the blower turns freely by hand",
+              "Replace the blower motor if seized",
+              "Run the hoist and confirm the winding temperature falls"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "blower_airflow_weak",
+          "title": "Hoist motor blower filter blocked",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "motor_blower_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "weak_airflow",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "thermistor_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist motor",
+          "signs": "The blower runs but little air comes out; dust or salt crust on the inlet; trips on hot afternoons.",
+          "procedure": {
+            "title": "Clean the hoist motor blower filter",
+            "steps": [
+              "Remove the inlet filter",
+              "Clean or replace it",
+              "Clear the air path of dust",
+              "Run the hoist and confirm the winding temperature falls"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          }
+        },
+        {
+          "name": "thermistor_fault",
+          "title": "Hoist motor thermistor circuit open",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "thermistor_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "open_circuit",
+                "short_circuit"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "motor_blower_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist motor",
+          "signs": "The fault appears with a cold motor, even at the start of a shift; the temperature reading is fixed or impossible.",
+          "procedure": {
+            "title": "Repair the hoist motor thermistor circuit",
+            "steps": [
+              "Measure the thermistor at the motor terminal box",
+              "Check the cable to the drive",
+              "Repair the cable or switch to the spare thermistor",
+              "Confirm a plausible temperature reading"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "hoist_duty_heavy",
+          "title": "Hoist worked beyond its duty cycle",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "hoist_motor_temp_c",
+              "cell": "ABNORMAL",
+              "op": "gt",
+              "value": 120,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "motor_blower_state",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "thermistor_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist motor",
+          "signs": "A long run of heavy containers without pause; the blower is running and clean; temperature falls normally when the crane rests.",
+          "procedure": {
+            "title": "Let the hoist motor cool and review the work plan",
+            "steps": [
+              "Park the spreader and let the blower run",
+              "Wait until the winding temperature is back in the normal range",
+              "Tell the control room about the heavy sequence",
+              "Resume and watch the temperature"
+            ],
+            "preconditions": [
+              "Spreader landed and ropes slack"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "RP05",
+      "description": "Hoist rope fault",
+      "manual": "SYN-STS40",
+      "page": 12,
+      "causes": [
+        {
+          "name": "slack_rope_on_landing",
+          "title": "Rope went slack on landing",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "slack_rope_switch",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "tripped",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rope_condition",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rope_seating",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist rope",
+          "signs": "Happens when landing on a container or the quay; the ropes hang loose for a moment; nothing looks damaged.",
+          "procedure": {
+            "title": "Reset after a slack rope trip",
+            "steps": [
+              "Raise slowly until all four ropes carry load",
+              "Walk the rope path and confirm every rope is in its groove",
+              "Reset the trip",
+              "Make one slow lift and landing to confirm"
+            ],
+            "preconditions": [
+              "Wind below the working limit"
+            ]
+          }
+        },
+        {
+          "name": "rope_off_sheave",
+          "title": "Rope out of its sheave groove or crossed on the drum",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "rope_seating",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "off_groove",
+                "crossed_on_drum"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Hoist rope",
+          "signs": "A scraping or banging sound from the trolley or the drum; the spreader hangs unevenly; often follows a slack rope event.",
+          "procedure": {
+            "title": "Re-seat the hoist rope",
+            "steps": [
+              "Stop all hoist motion",
+              "Take the load off the rope with the spreader landed",
+              "Guide the rope back into the groove with the proper tools",
+              "Inspect the rope where it ran off and discard it if damaged",
+              "Run the full hoist path slowly"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack",
+              "Fall protection worn and anchored"
+            ]
+          }
+        },
+        {
+          "name": "rope_broken_wires",
+          "title": "Hoist rope past its discard limit",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rope_condition",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "broken_wires",
+                "kinked",
+                "corroded"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Hoist rope",
+          "signs": "Broken wires that catch a rag; a kink or flat spot; rust between strands; a rope that has lost diameter near the drum crossover.",
+          "procedure": {
+            "title": "Replace the hoist rope",
+            "steps": [
+              "Take the crane out of service",
+              "Measure and record the damage against the discard criteria in the rope standard",
+              "Replace the rope with the specified construction and length",
+              "Check the rope ends and clamps",
+              "Run in the new rope with light loads"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack",
+              "Fall protection worn and anchored"
+            ]
+          }
+        },
+        {
+          "name": "rope_length_uneven",
+          "title": "Hoist ropes unequal in length",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "spreader_level",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "tilted",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rope_condition",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rope_seating",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist rope",
+          "signs": "The empty spreader hangs tilted; twistlocks reach one end of the container first; worse after a new rope was fitted.",
+          "procedure": {
+            "title": "Level the spreader by rope adjustment",
+            "steps": [
+              "Hang the empty spreader free in calm wind",
+              "Measure the height of each corner",
+              "Adjust the rope anchors or trim cylinders",
+              "Repeat until the corners are level"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Wind below the working limit",
+              "Fall protection worn and anchored"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "SP06",
+      "description": "Twistlock fault",
+      "manual": "SYN-STS40",
+      "page": 14,
+      "causes": [
+        {
+          "name": "landing_pin_stuck",
+          "title": "Landing pin or its sensor stuck",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "landed_signal",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "partial",
+                "none"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "spreader_link",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "spreader_hyd_pressure_bar",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Spreader landing pin",
+          "signs": "The spreader sits flat on the container but the locks will not turn; one landed light stays off; dirt, ice or a bent pin at one corner.",
+          "procedure": {
+            "title": "Free the landing pin and reset its sensor",
+            "steps": [
+              "Find the corner without a landed signal",
+              "Clean the pin and check it moves freely",
+              "Set the sensor gap and tighten it",
+              "Land on a container and confirm all four signals"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "twistlock_sensor_moved",
+          "title": "Twistlock position sensor out of place",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "twistlock_feedback",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "one_differs",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "twistlock_movement",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "spreader_hyd_pressure_bar",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "spreader_link",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Spreader twistlock",
+          "signs": "All four locks turn by eye, but one lock light disagrees; the fault follows knocks on the spreader corner.",
+          "procedure": {
+            "title": "Reset the twistlock position sensor",
+            "steps": [
+              "Find the corner whose signal disagrees",
+              "Check the sensor bracket and target",
+              "Set the gap and lock the bracket",
+              "Lock and unlock ten times on a container and confirm the signals"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "twistlock_jammed",
+          "title": "Twistlock mechanically jammed",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "twistlock_movement",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "stiff",
+                "jammed"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "spreader_hyd_pressure_bar",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Spreader twistlock",
+          "signs": "One lock turns slowly or not at all; grinding at one corner; damage or a bent lock after a hard landing.",
+          "procedure": {
+            "title": "Replace the jammed twistlock",
+            "steps": [
+              "Never force or cut a lock under load",
+              "Land the spreader on stands",
+              "Remove the twistlock and its linkage",
+              "Fit a replacement of the same hand and grease it",
+              "Lock and unlock ten times and confirm the signals"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "spreader_pressure_low",
+          "title": "Spreader hydraulic pressure low",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "spreader_hyd_pressure_bar",
+              "cell": "ABNORMAL",
+              "op": "lt",
+              "value": 110,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "spreader_oil_level",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "spreader_link",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Spreader hydraulic unit",
+          "signs": "All spreader functions are slow, not just the locks; the pump sounds strained or runs all the time; worse when cold.",
+          "procedure": {
+            "title": "Restore spreader hydraulic pressure",
+            "steps": [
+              "Check the pump runs and its coupling is sound",
+              "Check the relief valve setting against the plate",
+              "Replace the pump or reset the relief valve",
+              "Confirm pressure and cycle every spreader function"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "spreader_oil_low",
+          "title": "Spreader hydraulic oil low or leaking",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "spreader_oil_level",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "low",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "spreader_link",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Spreader hydraulic unit",
+          "signs": "Oil on the container roof or the quay; functions fade during the shift; the pump sounds like it is sucking air.",
+          "procedure": {
+            "title": "Find the leak and refill the spreader hydraulic oil",
+            "steps": [
+              "Find the leaking hose, fitting or cylinder",
+              "Replace it and clean up the spilled oil",
+              "Refill with the specified oil to the mark",
+              "Bleed and cycle every spreader function"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "spreader_cable_fault",
+          "title": "Spreader cable or connector fault",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "spreader_link",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "intermittent",
+                "lost"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Spreader cable",
+          "signs": "Several spreader signals drop together; the fault comes and goes with trolley travel or hoisting; the connector is wet or its latch is loose.",
+          "procedure": {
+            "title": "Repair the spreader cable connection",
+            "steps": [
+              "Inspect the spreader plug and socket for water and burnt pins",
+              "Inspect the cable where it enters the basket",
+              "Dry, repair or replace the plug or cable",
+              "Confirm all spreader signals with the spreader hanging and landed"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "ST07",
+      "description": "Spreader telescope fault",
+      "manual": "SYN-STS40",
+      "page": 17,
+      "causes": [
+        {
+          "name": "telescope_sensor",
+          "title": "Telescope position sensor not seen",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "telescope_signal",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "between_positions",
+                "missing"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "telescope_motion",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "spreader_link",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Spreader telescope",
+          "signs": "The beams reach the stop by eye, but the size light does not come on; the crane refuses to lock.",
+          "procedure": {
+            "title": "Reset the telescope position sensor",
+            "steps": [
+              "Extend to the position that is not seen",
+              "Check the sensor and its target plate",
+              "Set the gap and lock the bracket",
+              "Change size three times and confirm each position signal"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "telescope_binding",
+          "title": "Telescope beams binding on worn slide pads",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "telescope_motion",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "jerky",
+                "stuck"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "spreader_hyd_pressure_bar",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Spreader telescope",
+          "signs": "The beams move in jerks or one side lags; squealing while telescoping; shiny wear marks on the beams.",
+          "procedure": {
+            "title": "Replace the telescope slide pads",
+            "steps": [
+              "Support the spreader on stands",
+              "Measure the slide pad clearance",
+              "Replace worn pads and shim to the clearance on the plate",
+              "Grease and change size three times"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "spreader_valve_coil",
+          "title": "Spreader valve coil not responding",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "valve_coil_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "no_response",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "spreader_hyd_pressure_bar",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "spreader_link",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Spreader hydraulic unit",
+          "signs": "One function is dead while the others work; no click at the valve block on command.",
+          "procedure": {
+            "title": "Replace the spreader valve coil",
+            "steps": [
+              "Identify the valve for the dead function",
+              "Check the plug and measure the coil",
+              "Replace the coil or the plug",
+              "Operate the function ten times"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "TR08",
+      "description": "Trolley travel fault",
+      "manual": "SYN-STS40",
+      "page": 19,
+      "causes": [
+        {
+          "name": "trolley_rope_slack",
+          "title": "Trolley rope tension lost",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "trolley_rope_tension",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "slack",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "trolley_encoder_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Trolley rope",
+          "signs": "The trolley starts with a jolt or overshoots; the rope sags on the boom; the tensioner is at the end of its travel.",
+          "procedure": {
+            "title": "Re-tension the trolley rope",
+            "steps": [
+              "Park the trolley at the tensioning position",
+              "Tension to the mark on the tensioner",
+              "Inspect the rope ends and the tensioner cylinder",
+              "Travel the full length slowly both ways"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Boom down and latched, trolley parked",
+              "Fall protection worn and anchored"
+            ]
+          }
+        },
+        {
+          "name": "trolley_encoder",
+          "title": "Trolley position signal unstable",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "trolley_encoder_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "jumping",
+                "no_signal"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "trolley_rope_tension",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Trolley encoder",
+          "signs": "The trolley stops short or over the wrong lane; the position on the screen jumps; slowdown comes too early or too late.",
+          "procedure": {
+            "title": "Repair the trolley position feedback",
+            "steps": [
+              "Check the encoder wheel or coupling for slip",
+              "Check the cable and plug",
+              "Replace the faulty part",
+              "Re-reference the position and travel the full length"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Boom down and latched, trolley parked"
+            ]
+          }
+        },
+        {
+          "name": "festoon_snag",
+          "title": "Festoon cable snagged or damaged",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "festoon_condition",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "snagged",
+                "damaged"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Festoon",
+          "signs": "A carrier is stuck or off its track; loops hang unevenly; trips come at the same trolley position.",
+          "procedure": {
+            "title": "Free and repair the festoon",
+            "steps": [
+              "Stop trolley travel",
+              "Free the stuck carrier and check its wheels",
+              "Replace damaged cable or carriers",
+              "Travel the full length slowly and watch the loops"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Boom down and latched, trolley parked",
+              "Fall protection worn and anchored"
+            ]
+          }
+        },
+        {
+          "name": "trolley_wheel_rail",
+          "title": "Trolley wheel flange wear or rail joint step",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "trolley_wheel_condition",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "flange_wear",
+                "rail_joint_step"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "trolley_rope_tension",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Trolley wheels",
+          "signs": "A bang or a knock at the same place on every pass; metal dust on the rail; the trolley crabs to one side.",
+          "procedure": {
+            "title": "Correct the trolley rail joint or replace the wheel",
+            "steps": [
+              "Mark the place where the knock occurs",
+              "Measure the rail joint step and the wheel flange",
+              "Grind or shim the joint, or replace the wheel",
+              "Travel the full length and listen"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Boom down and latched, trolley parked",
+              "Fall protection worn and anchored"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "GA09",
+      "description": "Gantry travel fault",
+      "manual": "SYN-STS40",
+      "page": 21,
+      "causes": [
+        {
+          "name": "gantry_skew",
+          "title": "Gantry legs out of step",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "gantry_skew_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "skewed",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rail_clamp_state",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "gantry_brake_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Gantry drive",
+          "signs": "One side arrives before the other; wheel flanges squeal on the rail; trips after a long travel.",
+          "procedure": {
+            "title": "Square the gantry and check the drives",
+            "steps": [
+              "Travel slowly to the squaring marks",
+              "Square the crane with the skew correction mode",
+              "Compare motor currents left and right",
+              "Inspect the lagging side's brakes and drives"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Wind below the working limit"
+            ]
+          }
+        },
+        {
+          "name": "rail_clamp_not_released",
+          "title": "Rail clamp not released",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "rail_clamp_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "clamped",
+                "mismatch"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Rail clamp",
+          "signs": "The gantry will not start; one clamp is still on the rail by eye; common after high wind or a power dip.",
+          "procedure": {
+            "title": "Release and check the rail clamp",
+            "steps": [
+              "Check the clamp hydraulic unit and its oil",
+              "Release the clamp and watch the jaws clear the rail",
+              "Reset the clamp limit switch if the jaws are clear",
+              "Travel a short distance each way"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Wind below the working limit"
+            ]
+          }
+        },
+        {
+          "name": "gantry_brake_dragging",
+          "title": "Gantry wheel brake dragging",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "gantry_brake_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "dragging",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rail_clamp_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Gantry brake",
+          "signs": "One bogie is hot or smells; the crane pulls to one side; high current on one gantry drive.",
+          "procedure": {
+            "title": "Free the dragging gantry brake",
+            "steps": [
+              "Find the hot bogie",
+              "Check the brake air gap and release",
+              "Adjust or replace the brake",
+              "Travel and compare temperatures after ten minutes"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          }
+        },
+        {
+          "name": "anticollision_dirty",
+          "title": "Anti-collision sensor dirty or out of line",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "anticollision_sensor",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "dirty",
+                "misaligned"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rail_clamp_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Anti-collision sensor",
+          "signs": "The gantry slows or stops with nothing in the way; worse in rain, fog or low sun; fine after the lens is wiped.",
+          "procedure": {
+            "title": "Clean and align the anti-collision sensor",
+            "steps": [
+              "Clean the lens with a soft cloth",
+              "Check the bracket for knocks",
+              "Align to the target on the neighbouring crane",
+              "Approach the neighbour slowly and confirm the slowdown and stop distances"
+            ],
+            "preconditions": [
+              "Work permit issued"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "CR10",
+      "description": "Cable reel fault",
+      "manual": "SYN-STS40",
+      "page": 23,
+      "causes": [
+        {
+          "name": "reel_tension",
+          "title": "Cable reel tension wrong",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "cable_reel_tension",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "slack",
+                "over_tension"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "cable_guide_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Cable reel",
+          "signs": "Cable lies loose on the quay or is pulled tight at the guide; the reel lags or races when the gantry changes direction.",
+          "procedure": {
+            "title": "Reset the cable reel tension",
+            "steps": [
+              "Check the reel drive and its torque setting",
+              "Check the dancer or tension arm moves freely",
+              "Set the tension to the mark",
+              "Travel both ways past the feed point and watch the cable"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          }
+        },
+        {
+          "name": "slipring_worn",
+          "title": "Cable reel slip rings worn",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "slipring_condition",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "worn",
+                "arcing_marks"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Cable reel slip ring",
+          "signs": "Brief power or signal drops while the gantry travels; a burnt smell or black dust in the slip ring housing.",
+          "procedure": {
+            "title": "Service the cable reel slip rings",
+            "steps": [
+              "Open the housing only after isolation at the quay feed",
+              "Inspect rings and brushes",
+              "Replace brushes and clean or replace rings",
+              "Travel both ways and watch the supply voltage"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Quay feeder isolated, earthed and locked out",
+              "Fall protection worn and anchored"
+            ]
+          }
+        },
+        {
+          "name": "cable_guide_jam",
+          "title": "Cable guide jammed",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "cable_guide_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "jammed",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Cable guide",
+          "signs": "The cable rubs or climbs out of the guide; debris in the cable slot; the guide rollers do not turn.",
+          "procedure": {
+            "title": "Free the cable guide",
+            "steps": [
+              "Stop gantry travel",
+              "Clear the slot and the rollers",
+              "Replace seized rollers",
+              "Travel both ways past the feed point"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "WD11",
+      "description": "Wind alarm",
+      "manual": "SYN-STS40",
+      "page": 25,
+      "causes": [
+        {
+          "name": "high_wind",
+          "title": "Wind above the working limit",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "wind_speed_ms",
+              "cell": "ABNORMAL",
+              "op": "gt",
+              "value": 20,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "anemometer_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Site conditions",
+          "signs": "Gusts can be felt and seen; neighbouring cranes alarm at the same time; the spreader swings without trolley motion.",
+          "procedure": {
+            "title": "Secure the crane for wind",
+            "steps": [
+              "Land the container and raise the spreader",
+              "Park at the tie-down position",
+              "Set rail clamps, storm pins and tie-downs",
+              "Wait for the control room to clear work"
+            ],
+            "preconditions": []
+          }
+        },
+        {
+          "name": "anemometer_frozen",
+          "title": "Anemometer not turning",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "anemometer_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "frozen",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Anemometer",
+          "signs": "The wind reading stays the same for minutes; the cups are still while flags are moving; ice, salt or a worn bearing.",
+          "procedure": {
+            "title": "Replace the anemometer",
+            "steps": [
+              "Compare with the neighbouring crane's reading",
+              "Work under the site rule for a missing wind reading",
+              "Replace the anemometer head",
+              "Confirm the reading follows the neighbour's"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Fall protection worn and anchored",
+              "Wind below the working limit"
+            ]
+          }
+        },
+        {
+          "name": "anemometer_cable",
+          "title": "Anemometer signal lost",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "anemometer_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "no_signal",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Anemometer",
+          "signs": "The reading shows nothing or a fixed alarm value; started after lightning, rain or work on the boom tip.",
+          "procedure": {
+            "title": "Repair the anemometer signal",
+            "steps": [
+              "Check the junction box for water",
+              "Check the cable along the boom",
+              "Repair the cable or replace the transmitter",
+              "Confirm the reading follows the neighbour's"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Fall protection worn and anchored",
+              "Wind below the working limit"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "BM12",
+      "description": "Boom latch fault",
+      "manual": "SYN-STS40",
+      "page": 27,
+      "causes": [
+        {
+          "name": "boom_latch_switch",
+          "title": "Boom latch limit switch not made",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "boom_latch_signal",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "mismatch",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "boom_latch_by_eye",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "boom_rope_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Boom latch",
+          "signs": "The latch is fully in by eye but the crane will not allow trolley travel; the fault follows boom raising and lowering.",
+          "procedure": {
+            "title": "Adjust the boom latch limit switch",
+            "steps": [
+              "Confirm the latch is fully engaged by eye",
+              "Reset the switch so it is made with the latch home",
+              "Lock the adjustment",
+              "Raise and lower the boom once and confirm the signal"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Fall protection worn and anchored"
+            ]
+          }
+        },
+        {
+          "name": "boom_latch_not_home",
+          "title": "Boom latch not fully engaged",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "boom_latch_by_eye",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "not_engaged",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Boom latch",
+          "signs": "The latch hook has not dropped over the pin; the boom moved in wind; dirt or lack of grease on the latch.",
+          "procedure": {
+            "title": "Engage and service the boom latch",
+            "steps": [
+              "Keep the trolley off the boom",
+              "Raise the boom slightly and lower it onto the latch",
+              "Clean and grease the latch",
+              "Confirm full engagement by eye and by signal"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Fall protection worn and anchored",
+              "Wind below the working limit"
+            ]
+          }
+        },
+        {
+          "name": "boom_rope_slack",
+          "title": "Boom hoist rope slack",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "boom_rope_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "slack",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "boom_latch_by_eye",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Boom hoist rope",
+          "signs": "Loose turns on the boom hoist drum; the rope hangs in a belly with the boom down.",
+          "procedure": {
+            "title": "Take up the boom hoist rope",
+            "steps": [
+              "With the boom latched, check the drum for loose turns",
+              "Take up the slack under control",
+              "Inspect the rope where it lay loose",
+              "Raise and lower the boom once"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Fall protection worn and anchored",
+              "Wind below the working limit"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "CM13",
+      "description": "Control and safety chain fault",
+      "manual": "SYN-STS40",
+      "page": 29,
+      "causes": [
+        {
+          "name": "network_connector",
+          "title": "Control network connector loose",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "network_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "intermittent",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "remote_io_power",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Control network",
+          "signs": "Several unrelated faults appear and clear together; worse when the trolley or boom moves; a station blinks on the network screen.",
+          "procedure": {
+            "title": "Re-seat the control network connector",
+            "steps": [
+              "Find the station that drops out",
+              "Check its plug, shield clamp and terminator",
+              "Replace a damaged plug or cable",
+              "Watch the network screen through a full work cycle"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          }
+        },
+        {
+          "name": "remote_io_dead",
+          "title": "Remote I/O station without power",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "remote_io_power",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "off",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Remote I/O station",
+          "signs": "A whole group of signals is missing at once, for example everything on the trolley; no lights on the station.",
+          "procedure": {
+            "title": "Restore the remote I/O station supply",
+            "steps": [
+              "Check the station breaker and supply unit",
+              "Check for water in the cabinet",
+              "Replace the failed supply unit",
+              "Confirm all signals of that station"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          }
+        },
+        {
+          "name": "estop_open",
+          "title": "Emergency stop pressed or its chain open",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "estop_chain",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "open",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "remote_io_power",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Emergency stop chain",
+          "signs": "Nothing moves and control power will not come on; someone pressed a stop button, or a cable was pulled.",
+          "procedure": {
+            "title": "Find and reset the open emergency stop",
+            "steps": [
+              "Ask on the radio who pressed a stop and why",
+              "Find the open point on the safety screen",
+              "Remove the reason for the stop before resetting",
+              "Reset and test the button that was used"
+            ],
+            "preconditions": []
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "OTHER",
+      "description": "No fault code, or a symptom not in the manual",
+      "manual": "SYN-STS40",
       "page": null,
       "causes": []
     }

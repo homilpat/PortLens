@@ -16,3 +16,15 @@ Provenance, license, hash and publication permission for every source are in `da
 ## Synthetic seed
 
 `synthetic/seed.json` holds the self-authored PL-CR01 / PL-ST01 knowledge and scenarios. Every record carries `synthetic=true`.
+
+## Synthetic crane manual (PL-STS40)
+
+`synthetic/manuals/SYN-STS40-v1.md` is a self-authored maintenance and troubleshooting manual for a fictional
+ship-to-shore container crane: 13 fault codes, 46 causes, 31 pages. It was written from general crane engineering
+knowledge. Fault codes, limits and procedures are invented; nothing is copied from a manufacturer's manual, and it
+has not been reviewed by a crane maintenance engineer. Do not use it on real equipment.
+
+The manual text and the graph are kept apart. `scripts/build_sts_manual.py` writes both from one source, so every
+fault code in the graph carries the page of the manual it came from, and the manual version in the graph records
+the file path, page count and SHA-256 of the text it was built from. Edit the script, then run it; do not edit the
+manual or the PL-STS40 part of `seed.json` by hand.

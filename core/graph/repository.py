@@ -85,7 +85,8 @@ def expand_seed(seed):
             rel("EvidenceType", eid, "PROVIDES", "ObservationKey", f"key:{key}")
     for man in seed["manuals"]:
         mid = node("ManualVersion", f"man:{man['id']}@v{man['version']}", version=man["version"],
-                   effective_date=man["effective_date"], access_status="synthetic")
+                   effective_date=man["effective_date"], access_status="synthetic",
+                   source=man.get("source"), pages=man.get("pages"), sha256=man.get("sha256"))
         for model in man["applies_to"]:
             rel("ManualVersion", mid, "APPLIES_TO", "EquipmentModel", f"model:{model}")
 

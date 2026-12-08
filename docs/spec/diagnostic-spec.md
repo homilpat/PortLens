@@ -669,3 +669,15 @@ per turn) → the fixed steps of §15 answer instead, and the screen says so.
     `Incident -SHOWED {phase: before | after}-> Symptom`. The report lists "Symptoms" and "Noticed after the
     repair" separately. Only "before" symptoms are returned by `symptoms_seen_before`, because a symptom that
     appears after a repair describes the repair's result, not the fault.
+
+## 18. Manual Text and Graph Are Kept Apart
+
+1. The manual is a document on disk. The graph holds what was taken from it: causes, conditions, procedures.
+2. `ManualVersion` records the document it was built from: path (`source`), page count and SHA-256. Each fault
+   code's `SourceSection` carries the page. A manual edited without rebuilding the graph no longer matches the hash.
+3. Causes added by the records manager (§17) have origin "field" and no source section, so they are never
+   confused with the manufacturer's text.
+4. A new manual version supersedes the old one (§12: old nodes get `valid_to`, K4 sends knowledge based on the
+   old version to review). Uploading a manual and comparing versions on screen are not built.
+5. The synthetic PL-STS40 manual (13 fault codes, 46 causes) is generated together with its seed by
+   `scripts/build_sts_manual.py`, and a test checks that text and graph agree.
