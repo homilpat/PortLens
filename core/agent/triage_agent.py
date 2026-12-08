@@ -406,7 +406,7 @@ def build_tools(s):
                              f": abnormal fits {len(fits)} of them ({', '.join(s.matrix[c]['title'] for c in fits[:3])})"
                              if fits else "") + (f"; {len(clear)} of them need it normal" if clear else "")))
         lines += [text for _, _, text in sorted(rows)[:25]] or ["none left"]
-        return "\n".join(lines)
+        return "\n".join(lines + _standing(s))
 
     @tool
     def ask_technician(question: str) -> str:
@@ -525,6 +525,16 @@ def build_tools(s):
             request_reading, propose_cause, not_in_manual]
 
 
+def _standing(s):
+    """What the checked readings already say, in one or two lines: seen last, so it is not lost under long lists."""
+    settled = [c for c in s.order if s.confirmed(c) and not s.refuted(c)]
+    shared = [c for c in s.order if s.supported(c) and not s.refuted(c) and c not in settled]
+    return ([f"The checked readings settle: {', '.join(s.matrix[c]['title'] for c in settled[:3])}. "
+             "Nothing more needs reading for that; propose_cause."] if settled else []) + \
+           ([f"The checked readings fit several causes and do not yet tell them apart: "
+             f"{', '.join(s.matrix[c]['title'] for c in shared[:5])}."] if shared and not settled else [])
+
+
 def _conversation(s):
     lines = ["Technician's description: " + (s.text.strip() or "(none)"),
              "Fault code on the display: " + (s.fault_code or "(none given)")
@@ -533,7 +543,7 @@ def _conversation(s):
                 " (the technician read it again and it is the same)" if s.rechecked else "")]
     lines += [f"You asked: {h['q']}\nTechnician answered: {h['a']}" for h in s.history]
     lines.append("Readings so far: " + ("; ".join(s.value(k) for k in s.observations) or "none"))
-    return "\n".join(lines)
+    return "\n".join(lines + _standing(s))
 
 
 READ = ("A technician reported a fault on this equipment in their own words: {eq}. Read it as an experienced "
