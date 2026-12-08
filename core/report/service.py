@@ -105,6 +105,11 @@ def gather(q, incident_id):
     }
 
 
+# Homil Inc. is a fictional terminal operator used for the demonstration (logo: docs/homil-logo.svg, self-made).
+COMPANY = "Homil Inc."
+LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Homil Inc. logo"><rect width="48" height="48" rx="10" fill="#0b6e6e"/><path d="M13 38V12M27 38V12M9 20h32M13 30h14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M37 20v7" fill="none" stroke="#fff" stroke-width="2"/><rect x="32.5" y="27" width="9" height="6" rx="1" fill="#f0b765"/></svg>'
+
+
 def render(number, issued, data, integrity):
     e = html.escape
 
@@ -119,8 +124,9 @@ def render(number, issued, data, integrity):
 <html lang="en"><head><meta charset="utf-8"><title>Fault and repair report {e(number)}</title>
 <style>body{{font:14px/1.5 system-ui,sans-serif;max-width:800px;margin:24px auto;color:#1d2329}}
 h1{{font-size:20px;margin:0}}h2{{font-size:15px;margin:22px 0 6px;border-bottom:1px solid #ccc}}
-table{{border-collapse:collapse;width:100%}}td{{padding:4px 6px;border-bottom:1px solid #eee;vertical-align:top}}
+table{{border-collapse:collapse;width:100%;table-layout:fixed}}td:first-child{{width:26%}}td:nth-child(3){{width:32%}}td{{padding:4px 6px;border-bottom:1px solid #eee;vertical-align:top}}
 .m{{color:#5b6670}}@media print{{body{{margin:0}}}}</style></head><body>
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">{LOGO}<div><b style="font-size:16px">{COMPANY}</b><br><span class=m>Terminal maintenance</span></div></div>
 <h1>Fault and repair report</h1>
 <p class=m>Report {e(number)} · issued {e(issued)} · generated from recorded data; not edited after issue</p>
 <h2>Equipment and fault</h2>
@@ -148,6 +154,7 @@ table{{border-collapse:collapse;width:100%}}td{{padding:4px 6px;border-bottom:1p
 <table>{rows([("Repaired by", a["by"] if a else "", "signature:"), ("Result checked by", o["by"] if o else "", "signature:"),
               ("Reviewed by (records manager)", "", "signature:")])}</table>
 <h2>Record integrity</h2><p>{e(integrity)}</p>
+<p class=m>{COMPANY} is a fictional company created for this demonstration. Equipment, people and events in this report are not real.</p>
 </body></html>
 """
 

@@ -28,3 +28,8 @@ The manual text and the graph are kept apart. `scripts/build_sts_manual.py` writ
 fault code in the graph carries the page of the manual it came from, and the manual version in the graph records
 the file path, page count and SHA-256 of the text it was built from. Edit the script, then run it; do not edit the
 manual or the PL-STS40 part of `seed.json` by hand.
+
+## Fictional company
+
+Reports are issued in the name of **Homil Inc.**, a fictional terminal operator created for this demonstration.
+Its logo (`docs/homil-logo.svg`) was made for this project. Equipment, people and events in the demo are not real.
