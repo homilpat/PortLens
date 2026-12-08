@@ -218,3 +218,44 @@ def test_sign_wordings_a_person_confirmed_as_the_same_become_one_shared_node(tmp
     assert rows[0]["also"] == "it smells of burning by the cabinet"
     assert not db.query("MATCH (g:Sign {text: 'it smells of burning by the cabinet'}) RETURN g.id AS i")
     db.close()
+
+
+def test_causes_that_cannot_be_told_apart_are_both_shown_and_the_technician_chooses(tmp_path):
+    """Nothing separates two causes: neither is picked for the person. They choose, get that manual, and can move on."""
+    import copy
+    import json
+    from pathlib import Path
+    from core import presenter
+    from core.graph import repository as repo
+    seed = copy.deepcopy(json.loads(Path("data/synthetic/seed.json").read_text(encoding="utf-8")))
+    causes = {c["name"]: c for f in seed["faults"] if f["model"] == "PL-STS40" for c in f["causes"]}
+    a, b = causes["lining_worn"], causes["thruster_failed"]
+    shared = {**next(c for c in b["conditions"] if c["cell"] == "ABNORMAL" and c.get("strength") == "strong"),
+              "strength": "weak"}
+    a["conditions"], b["conditions"] = [dict(shared)], [dict(shared)]      # one shared reading, nothing else
+    db = repo.GraphDB(tmp_path / "either.rl")
+    repo.ensure_schema(db)
+    repo.load_seed(db, seed)
+    value = shared["value"][0] if isinstance(shared["value"], list) else shared["value"]
+    obs = {shared["key"]: {"value": value, "status": "CONFIRMED"}}
+    A, B = a["title"], b["title"]
+    want = [A]
+
+    def policy(messages):
+        return [("list_manual_causes", {})] if not results(messages) else \
+            [("propose_cause", {"cause_number": number(messages, want[0]), "reason": "fits the reading"})]
+    t = agent.run(db, "PL-STS40", obs, "the brake is not right", llm=Scripted(policy=policy))
+    q = t["question"]
+    assert t["stage"] == "narrowing" and A in q["text"] and B in q["text"] and q["choices"] == [A, B]
+    history = [{"q": q["text"], "a": A}]
+    t = agent.run(db, "PL-STS40", obs, "the brake is not right", history, llm=Scripted(policy=policy))
+    assert t["stage"] == "likely" and t["cause"]["title"] == A and t["one_of"] == [B]
+    view = presenter.triage(t, obs, presenter.labels(db))
+    assert "as you chose" in view["headline"] and B.lower() in view["headline"]
+    assert "the steps for the other one" in view["guidance"] and view["question"]["choices"] == ["It is not this one"]
+    assert not re.search(r"cause:|[{}\[\]]|\b[A-Z]{4,}_", view["headline"] + view["guidance"] + view["question"]["text"])
+    history.append({"q": t["question"]["text"], "a": "It is not this one"})
+    want[0] = B
+    t = agent.run(db, "PL-STS40", obs, "the brake is not right", history, llm=Scripted(policy=policy))
+    assert t["stage"] == "likely" and t["cause"]["title"] == B and t["one_of"] == [] and not t.get("question")
+    db.close()

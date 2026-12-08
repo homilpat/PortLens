@@ -60,6 +60,8 @@ declare that it is not in the manual."""
 COMMON = {"when", "with", "that", "this", "from", "after", "then", "into", "over", "just", "have", "does", "some",
           "crane", "fault", "while", "there", "they", "been", "more", "than", "only", "stay", "side", "same", "time"}
 RECHECK = "Please read the fault code on the display again. Which code does it show?"
+EITHER = "Which one do you want to start with?"   # nothing is left that tells the causes apart: the person chooses
+NOT_THIS = "Tell me if it turns out not to be this."
 
 
 class Session:
@@ -77,6 +79,9 @@ class Session:
                           {"m": model_id}):
             if r["c"] in self.matrix:
                 self.signs.setdefault(r["t"], []).append(r["c"])
+        # causes the technician was shown as "one of these" and asked to choose between
+        self.offered = [c for h in history if h["q"].endswith(EITHER) for c in self.order
+                        if self.matrix[c]["title"] in h["q"]]
         # the technician was asked to read the code again: a registered code in the answer replaces the first one
         self.first_code, self.rechecked = self.fault_code, False
         known = {m["fault_code"] for m in self.matrix.values()}
@@ -506,6 +511,15 @@ def build_tools(s):
                         f"Request reading {n} first (request_reading); proposing it again will not help.")
             if not (s.text.strip() or s.history):
                 return "Refused: there is nothing yet that points to this cause. Ask the technician first."
+            if rivals and cid not in s.offered:  # the evidence fits several and nothing is left to split them
+                both = [cid] + rivals[:2]
+                s.trace.append("The readings fit more than one cause and nothing is left to tell them apart; "
+                               "asked the technician which to start with.")
+                for c in both:
+                    went(node(c), ("end", "One of these: the technician chooses"), "cannot be told apart")
+                titles = [s.matrix[c]["title"] for c in both]
+                return s.finish("narrowing", question={"model": True, "choices": titles, "text":
+                                "The cause is one of these: " + "; ".join(titles) + f". {EITHER}"})
         procs = s.db.query("MATCH (:Cause {id: $c})-[:HAS_PROCEDURE]->(p:Procedure) WHERE p.approval_status = "
                            "'approved' AND p.valid_to IS NULL RETURN p {.title, .steps, .preconditions} AS p "
                            "ORDER BY p.id DESC LIMIT 1", {"c": cid})
@@ -517,8 +531,15 @@ def build_tools(s):
                          "Accepted from the description"), "proposed")
         # the code the technician gave belongs to another fault: not a refusal, but they are told to check it
         other = s.fault_code if s.fault_code and s.matrix[cid]["fault_code"] != s.fault_code else None
+        tried = " ".join(h["q"] for h in s.history if h["q"].endswith(NOT_THIS))  # started on, then moved on from
+        others = [s.matrix[c]["title"] for c in dict.fromkeys(s.offered)
+                  if c != cid and not s.refuted(c) and s.matrix[c]["title"] not in tried] \
+            if stage == "likely" and cid in s.offered else []
         return s.finish(stage, cause=s.item(cid, "readings" if stage == "ready" else "description", why),
-                        guidance=said, after_effects=after_effects(cause_id=cid), code_given=other)
+                        guidance=said, after_effects=after_effects(cause_id=cid), code_given=other, one_of=others,
+                        **({"question": {"model": True, "text": f"You are starting with: {title}. {NOT_THIS}",
+                                         "choices": ["It is not this one"]}}
+                           if others else {}))
 
     @tool
     def not_in_manual(reason: str) -> str:

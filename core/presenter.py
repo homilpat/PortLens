@@ -222,7 +222,15 @@ def triage(t, observations, lab, read_note=None):
                             f"What is the {q['label'][:1].lower() + q['label'][1:]}{unit}?",
                     "choices": [v.replace("_", " ") for v in q["values"]] if q.get("values") else []}
     guidance = ""
-    if t["stage"] == "likely":
+    if t["stage"] == "likely" and t.get("one_of"):  # the technician chose between causes that cannot be told apart
+        c = t["cause"]
+        headline = (f"Starting with {c['title'].lower()} (fault {c['fault_code']}), as you chose. "
+                    f"The other possibility: {', '.join(x.lower() for x in t['one_of'])}.")
+        guidance = (t["guidance"]["text"] if t.get("guidance") else
+                    "There is no approved procedure for this in the manual. Ask a senior technician.") + \
+            " What is known so far fits both, so stop if what you find does not match, and tell me: you will get " \
+            "the steps for the other one."
+    elif t["stage"] == "likely":
         c = t["cause"]
         headline = f"From what you told me, it is probably {c['title'].lower()} (fault {c['fault_code']})."
         guidance = (t["guidance"]["text"] if t.get("guidance") else
