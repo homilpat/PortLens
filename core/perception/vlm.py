@@ -12,7 +12,7 @@ from core.common import DomainError
 from core.incident import observations as obsmod
 
 PROMPT = (
-    "You read photos of industrial inverter screens and nameplates. Return only one JSON object:\n"
+    "You read photos of crane and drive fault screens and nameplates. Return only one JSON object:\n"
     '{"model": string|null, "asset_id": string|null, "fault_code": string|null, '
     '"readings": [{"name": string, "value": string|number, "unit": string|null}], "unreadable": [string]}\n'
     "Copy text exactly as shown. Use null when unsure. Do not guess causes or repairs.\n"
@@ -123,7 +123,7 @@ def code_candidates(code, registered):
 
 
 def _to_celsius(meta, value, unit):
-    if meta.get("unit") == "C" and unit and unit.strip().upper() in ("F", "°F"):
+    if meta.get("unit") == "C" and isinstance(unit, str) and unit.strip().upper() in ("F", "°F"):
         return (float(value) - 32) * 5 / 9
     return value
 
@@ -131,7 +131,7 @@ def _to_celsius(meta, value, unit):
 def normalize(raw, registry, registered_codes):
     """Map model output onto canonical keys (alias -> unit -> range). Nothing here is trusted as fact."""
     alias = {a: k for k, m in registry.items() for a in [k, *(m.get("aliases") or []), m["label"].lower()]}
-    observations, unmapped, unreadable = [], [], list(raw.get("unreadable") or [])
+    observations, unmapped, unreadable = [], [], [str(u) for u in raw.get("unreadable") or []]
     for r in raw["readings"]:
         name = str(r["name"]).strip().lower().replace(" ", "_")
         key = alias.get(name) or alias.get(name.replace("_", " "))

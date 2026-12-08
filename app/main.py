@@ -15,7 +15,7 @@ from pydantic import BaseModel
 
 from core import auth, presenter
 from core.audit import chain
-from core.common import DomainError
+from core.common import DomainError, require_role
 from core.agent import triage_agent
 from core.experience import novelty
 from core.experience import service as exp
@@ -283,13 +283,37 @@ def create_app(store_path=None, seed_path=None):
         history = [{"q": x.q, "a": x.a} for x in answers]
         # the agent chooses its own steps; without a model the fixed steps answer
         t = triage_agent.run(db, model[0]["m"], obs, text, history, callbacks=vlm.tracing(), fault_code=fault_code)
-        return {"view": presenter.triage(t, obs, presenter.labels(db), note),
-                "refs": {"stage": t["stage"],
+        view = presenter.triage(t, obs, presenter.labels(db), note)
+        # where the guidance comes from: the technician can open the manual page and read it themselves
+        src = manual_source(t["cause"]["cause_id"]) if t["stage"] in ("ready", "likely") else None
+        view["source"] = f"Manual page {src['page']}" if src else None
+        return {"view": view,
+                "refs": {"stage": t["stage"], "source": src and {"asset_id": asset_id, "page": src["page"]},
                          "fault_code": t["cause"]["fault_code"] if t["stage"] in ("ready", "likely") else None,
                          "question": None if not t.get("question") else
                          {"follow_up": t["question"]["text"]} if t["question"].get("model") else
                          {"key": t["question"]["key"], "values": t["question"]["values"]},
                          "readings": [{"key": k, **v} for k, v in obs.items()]}}
+
+    def manual_source(cause_id):
+        """The manual page a cause's procedure is documented on, when the manual's text is on file."""
+        rows = db.query("MATCH (:Cause {id: $c})-[:HAS_PROCEDURE]->(:Procedure)-[:SUPPORTED_BY]->(s:SourceSection)"
+                        "-[:PART_OF]->(m:ManualVersion) WHERE m.source IS NOT NULL AND s.page IS NOT NULL "
+                        "RETURN s.page AS page, m.source AS source LIMIT 1", {"c": cause_id})
+        return rows[0] if rows else None
+
+    @app.get("/api/manual/page")
+    def manual_page(asset_id: str, page: int, a=Depends(actor)):
+        rows = db.query("MATCH (:Equipment {asset_id: $a})-[:INSTANCE_OF]->(:EquipmentModel)<-[:APPLIES_TO]-(m:ManualVersion) "
+                        "WHERE m.source IS NOT NULL RETURN m.source AS source LIMIT 1", {"a": asset_id})
+        path = Path(rows[0]["source"]) if rows else None
+        if not path or not path.is_file():
+            raise DomainError("not_found", "The manual text for this equipment is not on file.")
+        parts = path.read_text(encoding="utf-8").split("<!-- page ")
+        body = next((p.split("-->", 1)[1].strip() for p in parts[1:] if p.split(" ", 1)[0] == str(page)), None)
+        if body is None:
+            raise DomainError("not_found", "That page is not in the manual.")
+        return {"view": {"title": f"Manual page {page}", "text": body}}
 
     @app.post("/api/triage")
     def triage(body: TriageIn, a=Depends(actor)):
@@ -461,6 +485,7 @@ def create_app(store_path=None, seed_path=None):
     @app.get("/api/judge/incidents/{iid}")
     def judge_view(iid: str, a=Depends(actor)):
         """Developer/judge view (spec §10): real graph paths and ids. Not linked from the field UI."""
+        require_role(a, "manager")  # internal ids and scores are not for every signed-in account
         hyps = db.query("MATCH (i:Incident {id: $id})-[:HAS_HYPOTHESIS]->(h:Hypothesis)-[:INSTANCE_OF]->(c:Cause) "
                         "WHERE h.diagnostic_version = i.diagnostic_version "
                         "OPTIONAL MATCH (h)-[s:SUPPORTED_BY]->(o:Observation) "

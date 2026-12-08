@@ -155,7 +155,10 @@ def promote(db, actor, incident_id, *, same_as_cause=None, same_as_procedure=Non
             raise DomainError("invalid", "Inconclusive results stay in the incident history but are not turned "
                                          "into reusable knowledge.")
         # gate 2: before and after evidence on the same incident, in time order
-        before, _ = obsmod.current(conn, incident_id, "before")
+        before, conflict = obsmod.current(conn, incident_id, "before")
+        if conflict or not any(o["status"] in engine.CONFIRMED for o in before.values()):
+            raise DomainError("invalid", "A reading taken before the repair still needs checking. Confirm it, or settle "
+                                         "the readings that disagree, before this becomes reusable knowledge.")
         after, _ = obsmod.current(conn, incident_id, "after")
         after_rows = conn.execute("MATCH (:Outcome {id: $id})-[:AFTER]->(o:Observation) RETURN o.created_at AS t",
                                   {"id": out["id"]}).fetchall()
@@ -205,6 +208,9 @@ def promote(db, actor, incident_id, *, same_as_cause=None, same_as_procedure=Non
                      "c": cause_id or ""})
         after_effect = conn.execute("MATCH (:Incident {id: $i})-[r:SHOWED]->(:Symptom) WHERE r.phase = 'after' "
                                     "RETURN count(r) AS n", {"i": incident_id}).fetchall()[0]["n"]
+        # a note written after the repair counts even when its wording could not be refined into a symptom
+        unrefined = bool(inc.get("notes_after")) and not after_effect
+        after_effect = after_effect or unrefined
         if same:
             x = same["x"]
             repo.update(conn, "Experience", x["id"], support_count=x["support_count"] + 1)
@@ -214,7 +220,7 @@ def promote(db, actor, incident_id, *, same_as_cause=None, same_as_procedure=Non
             new = ids("MATCH (:Incident {id: $i})-[r:SHOWED]->(s:Symptom) WHERE r.phase = 'after' RETURN s.id AS id",
                       {"i": incident_id}) -                 ids("MATCH (:Experience {id: $x})-[:DERIVED_FROM]->(:Incident)-[r:SHOWED]->(s:Symptom) "
                     "WHERE r.phase = 'after' RETURN s.id AS id", {"x": x["id"]})
-            if new:
+            if new or unrefined:
                 repo.update(conn, "Experience", x["id"], status="PENDING_REVIEW",
                             flags=sorted(set(x.get("flags") or []) | {"K6"}))
             repo.link(conn, "Experience", x["id"], "DERIVED_FROM", "Incident", incident_id)

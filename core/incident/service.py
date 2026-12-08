@@ -131,8 +131,9 @@ def confirm_observation(db, actor, incident_id, observation_id, value=None, now=
     require_role(actor, *ACTOR_ROLES)
     _incident(db, incident_id)
     o = repo.get(db, "Observation", observation_id)
-    if not o:
-        raise DomainError("not_found", "This observation does not exist.")
+    if not o or not db.query("MATCH (:Incident {id: $i})-[:HAS_OBSERVATION]->(o:Observation {id: $o}) RETURN o.id AS id",
+                             {"i": incident_id, "o": observation_id}):
+        raise DomainError("not_found", "This observation does not exist.")  # also when it belongs to another incident
     reg = obsmod.key_registry(db)
     v = o["value"] if value is None else obsmod.normalize_value(reg[o["key"]], value)
     st = "CONFIRMED" if v == o["value"] else "CORRECTED"

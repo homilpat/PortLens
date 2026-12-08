@@ -35,7 +35,10 @@ How to work:
   causes_for_part, or list_manual_causes for everything. Look at a cause's details, past verified repairs (with
   the readings seen at the time) or other causes on the same part when that helps.
 - If the description points to a different part than the fault code, ask the technician to read the code on
-  the display again before you conclude.
+  the display again before you conclude. When the readings for the fault code's causes come back normal, stop
+  following the code: look at all causes and go by the description.
+- Match the technician's words to the typical signs. Ask for the reading of the cause whose signs fit best,
+  not for readings of causes the description does not mention.
 - Narrow down before you conclude. Ask the technician one short question at a time about things they can see,
   hear, smell or ask the crane operator. Never ask them to open or touch live equipment.
 - Prefer a reading that can be checked over an opinion. Request a reading when it would settle the matter.
@@ -72,7 +75,7 @@ class Session:
                         and key not in [r["key"] for r in self.open_readings]:
                     self.open_readings.append({"key": key, "label": reg[key]["label"], "unit": reg[key].get("unit"),
                                                "values": reg[key].get("values"), "check": self.evidence[e]["name"]})
-        self.outcome, self.trace, self.refused = None, [], []
+        self.outcome, self.trace, self.refused, self.looked = None, [], [], False
 
     def checked(self, key):
         return self.observations.get(key, {}).get("status") in engine.CONFIRMED
@@ -89,9 +92,11 @@ class Session:
         return any(c["cond"] in self.scored[cid]["support"] and self.checked(c["key"]) for c in self.own_signs(cid))
 
     def refuted(self, cid):
+        # one checked strong sign that is absent is enough: a matching side sign must not outvote it
         seen = [c for c in self.own_signs(cid) if self.checked(c["key"])]
+        against = [c for c in seen if c["cond"] in self.scored[cid]["contradict"]]
         return self.scored[cid]["state"] == "ELIMINATED" or \
-            (bool(seen) and all(c["cond"] in self.scored[cid]["contradict"] for c in seen))
+            (bool(seen) and (len(against) == len(seen) or any(c.get("strength") == "strong" for c in against)))
 
     def item(self, cid, source, why=None):
         m = self.matrix[cid]
@@ -124,6 +129,7 @@ def build_tools(s):
         return [r["t"] for r in rows]
 
     def line(cid):
+        s.looked = True  # the model has seen at least one cause this turn
         m = s.matrix[cid]
         return (f"{s.order.index(cid) + 1}. {m['component'] or 'Part not recorded'}: {m['title']} (fault {m['fault_code']}). "
                 f"Typical signs: {m.get('signs') or 'not described'}"
@@ -198,7 +204,9 @@ def build_tools(s):
         if not cid:
             return "There is no cause with that number. Use list_manual_causes."
         s.trace.append(f"Looked at past verified repairs for: {s.matrix[cid]['title'].lower()}.")
-        rows = s.db.query("MATCH (x:Experience {cause_id: $c}) RETURN x.id AS id, x.action_label AS a, "
+        # withdrawn, rejected or held knowledge is not evidence; the model never sees it
+        rows = s.db.query("MATCH (x:Experience {cause_id: $c}) WHERE x.status IN ['VERIFIED_ACTIVE', 'PENDING_REVIEW'] "
+                          "RETURN x.id AS id, x.action_label AS a, "
                           "x.outcome_type AS o, x.support_count AS n, x.status AS st, x.recurrence_count AS back "
                           "ORDER BY n DESC", {"c": cid})
         words = {"success": "fixed it", "failure": "did not help"}
@@ -233,7 +241,8 @@ def build_tools(s):
         happened before."""
         s.trace.append("Looked at symptoms reported in past incidents.")
         rows = s.db.query("MATCH (y:Symptom {model_id: $m})<-[r:SHOWED]-(i:Incident)<-[:DERIVED_FROM]-(x:Experience) "
-                          "WHERE r.phase = 'before' RETURN y.text AS t, x.cause_id AS c, count(i) AS n ORDER BY t", {"m": s.model_id})
+                          "WHERE r.phase = 'before' AND x.status IN ['VERIFIED_ACTIVE', 'PENDING_REVIEW'] "
+                          "RETURN y.text AS t, x.cause_id AS c, count(i) AS n, x.status AS st ORDER BY t", {"m": s.model_id})
         out = []
         for r in rows:
             if r["c"] in s.order:
@@ -241,7 +250,8 @@ def build_tools(s):
             else:
                 c = repo.get(s.db, "Cause", r["c"]) if r["c"] else None
                 cause = f"{c['title']} (reported in the field, not in the manual yet)" if c else "no confirmed cause"
-            out.append(f"- {r['t']}: {cause}, {r['n']} verified incident(s)")
+            out.append(f"- {r['t']}: {cause}, {r['n']} verified incident(s)"
+                       + ("" if r["st"] == "VERIFIED_ACTIVE" else ", still waiting for review"))
         return "\n".join(out) or "No symptoms have been recorded for this equipment yet."
 
     @tool
@@ -348,7 +358,7 @@ def build_tools(s):
         backed = [s.matrix[c]["title"] for c in s.order if s.confirmed(c) and not s.refuted(c)]
         if backed:
             return f"Refused: a checked reading supports {backed[0]}. Look at it before giving up."
-        if not s.trace:  # "nothing fits" is a claim about the manual; it needs a look at the manual first
+        if not s.looked:  # "nothing fits" is a claim about the manual; it needs a look at its causes first
             return "Refused: you have not looked at any cause yet. Look at the causes that could fit the description first."
         s.trace.append("Concluded that the manual does not cover this.")
         return s.finish("unknown", question=None)
@@ -380,7 +390,7 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
     if not s.matrix:
         return fallback("Nothing is documented for this equipment.")
     tools = build_tools(s)
-    bound = llm.bind_tools(tools)
+    bound = llm.bind_tools(tools, parallel_tool_calls=False)  # one step at a time: two turn-ending calls cannot race
 
     def agent(state):
         return {"messages": [bound.invoke(state["messages"])]}

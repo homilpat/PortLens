@@ -82,6 +82,8 @@
         <div id="triOut" hidden>
           <p id="triHead"></p>
           <p id="triGuide"></p>
+          <p><button id="triSource" hidden></button></p>
+          <pre id="triPage" hidden style="white-space:pre-wrap;max-height:22rem;overflow:auto"></pre>
           <div id="triAsk"><p id="triQ"></p><div id="triChoices"></div>
             <div id="triNum" hidden><input id="triNumVal"><button id="triNumBtn">Answer</button></div></div>
           <p class="note" id="triPossibleHead">Still possible:</p><ul id="triList"></ul>
@@ -358,6 +360,14 @@ function showTriage(r) {
   S.triage = r.refs; const v = r.view;
   text("triHead", v.headline + (v.note ? " " + v.note : ""));
   text("triGuide", v.guidance + (v.because.length ? ` (Based on: ${v.because.join(", ")}.)` : ""));
+  show("triSource", !!v.source); show("triPage", false);
+  if (v.source) {
+    text("triSource", "Read it in the manual (" + v.source + ")");
+    $("triSource").onclick = async () => {
+      const p = await api("GET", `/api/manual/page?asset_id=${encodeURIComponent(r.refs.source.asset_id)}&page=${r.refs.source.page}`);
+      text("triPage", p.view.text); show("triPage");
+    };
+  }
   show("triAsk", !!v.question); show("triOpen", r.refs.stage === "ready" || r.refs.stage === "likely");
   if (v.question) {
     text("triQ", v.question.text);

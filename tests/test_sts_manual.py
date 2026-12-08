@@ -8,7 +8,8 @@ from core.agent import triage_agent as agent
 from core.diagnosis import triage
 from core.graph import repository as repo
 from core.perception import vlm
-from test_agent import Scripted, number, obs, results
+from test_agent import Scripted, number, obs, results  # noqa
+from test_api import clients  # noqa: F401  (fixture)
 
 SEED = json.loads(Path("data/synthetic/seed.json").read_text(encoding="utf-8"))
 MAN = next(m for m in SEED["manuals"] if m["id"] == "SYN-STS40")
@@ -113,3 +114,24 @@ def test_fault_code_that_does_not_fit_the_cause_is_flagged_not_trusted(db):
     assert "The fault code you gave (HB01) does not usually go with this cause" in view["guidance"]
     t = agent.run(db, "PL-STS40", readings, "one lock light is wrong", fault_code="SP06", llm=Scripted(policy=policy))
     assert t["code_given"] is None and "fault code you gave" not in presenter.triage(t, readings, presenter.labels(db))["guidance"]
+
+
+def test_guidance_names_the_manual_page_and_the_page_can_be_read(clients, monkeypatch):  # noqa: F811
+    from core.perception import vlm
+    from test_api import call
+
+    def policy(messages):
+        if not results(messages):
+            return [("related_causes", {})]
+        return [("propose_cause", {"cause_number": number(messages, "Twistlock position sensor out of place"),
+                                   "reason": "A checked reading shows one lock light disagrees."})]
+    monkeypatch.setattr(vlm, "chat_model", lambda: Scripted(policy=policy))
+    tech = clients["tech1"]
+    _, b = call(tech, "POST", "/api/triage", json={"asset_id": "QC-01", "text": "one lock light is wrong", "fault_code": "SP06",
+                                                   "readings": [{"key": "twistlock_feedback", "value": "one differs"}]})
+    assert b["refs"]["stage"] == "ready" and b["view"]["source"].startswith("Manual page ")
+    src = b["refs"]["source"]
+    code, page = call(tech, "GET", f"/api/manual/page?asset_id={src['asset_id']}&page={src['page']}")
+    assert code == 200 and "Twistlock position sensor out of place" in page["view"]["text"]
+    assert call(tech, "GET", "/api/manual/page?asset_id=QC-01&page=999")[0] == 404
+    assert call(tech, "GET", "/api/manual/page?asset_id=CR-01&page=1")[0] == 404          # no manual text on file

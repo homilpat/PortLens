@@ -66,7 +66,13 @@ def triage(db, model_id, observations, text="", ask=None, guide_ask=None, histor
         """A checked reading says this cause's own sign is absent (e.g. fan failure, but the fan is running)."""
         own = [c for c in matrix[cid]["conditions"] if c["cell"] == "ABNORMAL"]
         checked = [c for c in own if observations.get(c["key"], {}).get("status") in engine.CONFIRMED]
-        return bool(checked) and all(c["cond"] in scored[cid]["contradict"] for c in checked)
+        against = [c for c in checked if c["cond"] in scored[cid]["contradict"]]
+        return bool(checked) and (len(against) == len(checked) or any(c.get("strength") == "strong" for c in against))
+
+    def checked_sign(cid):
+        """A reading a person checked shows this cause's own sign (a photo reading alone is not enough to act on)."""
+        return any(c["cell"] == "ABNORMAL" and c["cond"] in scored[cid]["support"]
+                   and observations.get(c["key"], {}).get("status") in engine.CONFIRMED for c in matrix[cid]["conditions"])
 
     ruled_out = []
     for pick in inferred["causes"]:
@@ -93,7 +99,7 @@ def triage(db, model_id, observations, text="", ask=None, guide_ask=None, histor
         return guide.speak(top["title"].lower(), procs[0]["p"], guide_ask) if procs else None
 
     if decision["action"] == "RECOMMENDED" and shown and shown[0]["cause_id"] == decision["cause"] \
-            and decision["cause"] in signed:
+            and decision["cause"] in signed and checked_sign(decision["cause"]):
         return {**base, "stage": "ready", "cause": shown[0], "guidance": guidance(shown[0])}
 
     picks = [x["cause_id"] for x in shown if x["source"] == "description"]
