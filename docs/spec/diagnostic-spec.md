@@ -633,7 +633,16 @@ symptom is stored on its node as a vector and indexed by the database. The techn
 the closest causes, and to similar words said before, which are followed in the same query to the incident,
 the knowledge verified from it and its cause. Vectors only find entry points; the manual's text is not cut
 into chunks. The embedding model runs inside the application; when it is unavailable the agent links by shared
-words instead. Causes added from site
+words instead.
+
+**Conversations.** A technician has one conversation in progress; others wait on hold and can be resumed, and
+a resumed one comes back as it was left. The conversation is stored in the graph with the agent's own earlier
+steps, so the next turn continues from them instead of looking everything up again. A changed description or
+a different piece of equipment starts a new conversation.
+
+**The path on the screen.** Each connection the agent follows (fault code to cause, the technician's words to
+a cause close in meaning, earlier words to the incident's verified cause, cause to the reading that can
+confirm it, cause to the gate's answer) is recorded in plain words and drawn as boxes and arrows. Causes added from site
 experience are labelled as such in every list, so they are not mistaken for the manual's own.
 
 **The gate decides only this:** a proposed cause must be a manual cause; it is refused when a checked reading

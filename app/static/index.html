@@ -5,12 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PortLens</title>
 <style>
-  :root { --ink:#1d2329; --muted:#5b6670; --line:#d5dbe0; --bg:#f6f7f8; --accent:#0b5cad; --warn:#9a5b00; --bad:#a3271f; --ok:#1d6b3a; }
+  :root { --ink:#142133; --muted:#657184; --line:#dce2e9; --bg:#f5f7f8; --accent:#164f91; --navy:#0a2850; --warn:#a56207; --bad:#a33c3c; --ok:#19744d; }
   * { box-sizing: border-box; }
   body { margin:0; font:16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
-  header { display:flex; justify-content:space-between; align-items:center; padding:12px 20px; background:#fff; border-bottom:1px solid var(--line); }
+  header { display:flex; justify-content:space-between; align-items:center; padding:12px 20px; background:var(--navy); color:#fff; }
+  header .muted { color:#c9d6e6; }
+  #tabs { display:flex; gap:4px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+  #tabs button { background:none; color:var(--muted); border:0; border-bottom:3px solid transparent; border-radius:0; padding:10px 14px; }
+  #tabs button.on { color:var(--navy); border-bottom-color:var(--accent); font-weight:600; }
+  [data-tab] { display:grid; gap:16px; }
   header h1 { font-size:18px; margin:0; letter-spacing:.02em; }
-  main { max-width:860px; margin:0 auto; padding:20px; display:grid; gap:16px; }
+  main { max-width:1040px; margin:0 auto; padding:20px; display:grid; gap:16px; }
   section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px 18px; }
   h2 { font-size:15px; margin:0 0 10px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
   .headline { font-size:20px; font-weight:600; margin:0 0 4px; }
@@ -62,6 +67,13 @@
   </section>
 
   <div id="app" hidden>
+    <nav id="tabs" aria-label="Sections">
+      <button data-go="assistant" class="on">Assistant</button>
+      <button data-go="held">On hold<span id="heldCount"></span></button>
+      <button data-go="records">Work records</button>
+      <button data-go="manual" id="manualTab" hidden>Manual review<span id="manualCount"></span></button>
+    </nav>
+    <div data-tab="assistant">
     <section>
       <h2>New incident</h2>
       <div class="row">
@@ -94,7 +106,6 @@
             <div style="overflow:auto"><svg id="triPath" role="img" aria-label="The connections the assistant followed"></svg></div></details>
           <p><button id="triHold" class="secondary" hidden>Put on hold and come back later</button></p>
         </div>
-        <div id="heldBox" hidden><p class="note">On hold:</p><div id="heldList"></div></div>
       </details>
     </section>
 
@@ -167,17 +178,20 @@
       <div id="novelty"></div>
       <button id="promoteBtn">Save for reuse</button>
     </section>
-
+    </div>
+    <div data-tab="held" hidden>
+    <section>
+      <h2>On hold</h2>
+      <p class="muted">Conversations you put aside. Resuming one brings it back as you left it; the one in progress goes on hold.</p>
+      <p id="heldNone">Nothing is on hold.</p>
+      <div id="heldList"></div>
+    </section>
+    </div>
+    <div data-tab="records" hidden>
     <section>
       <h2>Knowledge</h2>
       <table><thead><tr><th>Fault</th><th>Repair</th><th>Result</th><th>Cases</th><th>Reports</th><th>Done by</th><th>Last done</th><th>State</th><th></th></tr></thead>
         <tbody id="knowledge"></tbody></table>
-    </section>
-
-    <section id="manualBox" hidden>
-      <h2>New causes reported from the site</h2>
-      <p class="muted">Records managers decide whether each one joins the manual. Only then can the assistant propose it.</p>
-      <div id="manualList"></div>
     </section>
 
     <section id="historyBox" hidden>
@@ -185,6 +199,15 @@
       <p id="integrity" class="muted"></p>
       <table><tbody id="history"></tbody></table>
     </section>
+    </div>
+    <div data-tab="manual" hidden>
+    <section>
+      <h2>New causes reported from the site</h2>
+      <p class="muted">Records managers decide whether each one joins the manual. Only then can the assistant propose it.</p>
+      <p id="manualNone">Nothing is waiting for a decision.</p>
+      <div id="manualList"></div>
+    </section>
+    </div>
 
     <p><button id="logoutBtn" class="secondary">Sign out</button></p>
   </div>
@@ -430,6 +453,11 @@ async function runTriage() {
 }
 // one conversation is active; the others wait on hold and come back as they were
 async function leaveConv(to) { if (S.conv) await api("POST", `/api/conversations/${S.conv}/${to}`); S.conv = null; S.triAnswers = []; S.triHistory = []; S.triText = null; show("triOut", false); }
+function goTab(name) {
+  document.querySelectorAll("[data-tab]").forEach(d => d.hidden = d.dataset.tab !== name);
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.go === name));
+}
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => goTab(b.dataset.go));
 async function loadConvs() {
   const c = await api("GET", "/api/conversations"), now = c.refs.active;
   if (now) {
@@ -437,17 +465,17 @@ async function loadConvs() {
     S.triAnswers = now.request.readings; S.triHistory = now.request.answers;
     $("triageBox").open = true; showTriage(now.last); show("triHold");
   }
-  show("heldBox", c.view.on_hold.length > 0);
+  show("heldNone", !c.view.on_hold.length); text("heldCount", c.view.on_hold.length ? ` (${c.view.on_hold.length})` : "");
   $("heldList").replaceChildren(...c.view.on_hold.map((label, i) => {
     const b = document.createElement("button"); b.className = "secondary"; b.textContent = "Resume: " + label;
-    b.onclick = async () => { await leaveConv("hold"); await api("POST", `/api/conversations/${c.refs.on_hold[i]}/resume`); loadConvs(); };
+    b.onclick = async () => { await leaveConv("hold"); await api("POST", `/api/conversations/${c.refs.on_hold[i]}/resume`); await loadConvs(); goTab("assistant"); };
     return b;
   }));
 }
 $("triHold").onclick = async () => { await leaveConv("hold"); $("symText").value = ""; await loadConvs(); say("Put on hold. You can pick it up again from the list."); };
 async function refreshManual() {
   let m; try { m = await api("GET", "/api/manual/pending"); } catch { say(""); return; }  // not a records manager
-  show("manualBox", m.view.items.length > 0);
+  show("manualTab"); show("manualNone", !m.view.items.length); text("manualCount", m.view.items.length ? ` (${m.view.items.length})` : "");
   $("manualList").replaceChildren(...m.view.items.map((x, i) => {
     const box = document.createElement("div"), line = t => { const p = document.createElement("p"); p.textContent = t; box.append(p); };
     const field = (label, rows) => { const l = document.createElement("label"); l.textContent = label; const f = document.createElement(rows ? "textarea" : "input"); if (rows) f.rows = rows; l.append(f); box.append(l); return f; };
