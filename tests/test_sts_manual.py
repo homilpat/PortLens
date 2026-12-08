@@ -15,7 +15,7 @@ from test_api import clients  # noqa: F401  (fixture)
 
 SEED = json.loads(Path("data/synthetic/seed.json").read_text(encoding="utf-8"))
 # model, manual, fault codes, causes
-BOTH = pytest.mark.parametrize("model,manual,n_codes,n_causes", [("PL-STS40", "SYN-STS40", 13, 46),
+BOTH = pytest.mark.parametrize("model,manual,n_codes,n_causes", [("PL-STS40", "SYN-STS40", 31, 105),
                                                                  ("PL-RTG16", "SYN-RTG16", 10, 32)])
 
 
@@ -63,7 +63,16 @@ def test_fixed_steps_diagnose_each_cause_from_its_own_reading(db, model, manual,
             assert t["cause"]["title"] == m["title"] and t["guidance"]["text"]
 
 
-def test_agent_works_on_the_larger_manual_within_the_model_input_size(db):
+def test_consequence_links_and_inspections_name_causes_of_their_own_model():
+    names = {}
+    for f in SEED["faults"]:
+        names.setdefault(f["model"], set()).update(c["name"] for c in f["causes"])
+    links = [(f["model"], x["cause"]) for f in SEED["faults"] for c in f["causes"] for x in c.get("leads_to", [])]
+    prevents = [(i["model"], n) for i in SEED["inspections"] for n in i["prevents"]]
+    assert links and prevents and all(n in names[m] for m, n in links + prevents)
+
+
+def test_agent_can_still_list_the_whole_larger_manual(db):
     listed = []
 
     def policy(messages):
@@ -77,7 +86,8 @@ def test_agent_works_on_the_larger_manual_within_the_model_input_size(db):
                   llm=Scripted(policy=policy))
     assert t["stage"] == "ready" and t["cause"]["fault_code"] == "SP06"
     assert "lock and unlock ten times" in t["guidance"]["text"].lower()
-    assert listed[0].count("\n") == 45 and len(listed[0]) < vlm.input_budget()   # the whole manual list fits one call
+    # one line per cause; the whole list still fits one call, though the agent starts from related_causes (next test)
+    assert listed[0].count("\n") == 104 and len(listed[0]) < vlm.input_budget()
 
 
 def test_agent_starts_from_the_connected_part_of_the_graph_and_can_widen(db):

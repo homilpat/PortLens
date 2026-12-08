@@ -884,6 +884,706 @@
       ]
     },
     {
+      "key": "sts_hoist_drive_cooling",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "running",
+      "margin": null,
+      "label": "Hoist drive cabinet cooling",
+      "aliases": [],
+      "values": [
+        "running",
+        "fan_stopped",
+        "filter_blocked"
+      ]
+    },
+    {
+      "key": "sts_brake_resistor_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "healthy",
+      "margin": null,
+      "label": "Hoist braking resistor",
+      "aliases": [],
+      "values": [
+        "healthy",
+        "open_circuit",
+        "overheated"
+      ]
+    },
+    {
+      "key": "sts_dc_precharge_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "completes",
+      "margin": null,
+      "label": "Hoist drive DC bus pre-charge",
+      "aliases": [],
+      "values": [
+        "completes",
+        "times_out"
+      ]
+    },
+    {
+      "key": "sts_trolley_brake_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "releases_and_holds",
+      "margin": null,
+      "label": "Trolley brake",
+      "aliases": [],
+      "values": [
+        "releases_and_holds",
+        "not_releasing",
+        "lining_worn"
+      ]
+    },
+    {
+      "key": "sts_trolley_coupling_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "tight",
+      "margin": null,
+      "label": "Trolley drive coupling",
+      "aliases": [],
+      "values": [
+        "tight",
+        "backlash",
+        "element_broken"
+      ]
+    },
+    {
+      "key": "sts_boom_brake_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "holding",
+      "margin": null,
+      "label": "Boom hoist brake",
+      "aliases": [],
+      "values": [
+        "holding",
+        "slipping",
+        "not_releasing"
+      ]
+    },
+    {
+      "key": "sts_boom_encoder_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "steady",
+      "margin": null,
+      "label": "Boom angle signal",
+      "aliases": [],
+      "values": [
+        "steady",
+        "jumping",
+        "no_signal"
+      ]
+    },
+    {
+      "key": "sts_storm_pin_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "raised",
+      "margin": null,
+      "label": "Storm pins",
+      "aliases": [],
+      "values": [
+        "raised",
+        "lowered",
+        "mismatch"
+      ]
+    },
+    {
+      "key": "sts_gantry_motor_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "all_driving",
+      "margin": null,
+      "label": "Gantry motors",
+      "aliases": [],
+      "values": [
+        "all_driving",
+        "one_not_driving"
+      ]
+    },
+    {
+      "key": "sts_gantry_wheel_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "good",
+      "margin": null,
+      "label": "Gantry wheels",
+      "aliases": [],
+      "values": [
+        "good",
+        "flange_wear",
+        "flat_spot"
+      ]
+    },
+    {
+      "key": "sts_hv_supply_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "present",
+      "margin": null,
+      "label": "High-voltage supply",
+      "aliases": [],
+      "values": [
+        "present",
+        "phase_missing",
+        "absent"
+      ]
+    },
+    {
+      "key": "sts_transformer_temp_c",
+      "type": "number",
+      "unit": "C",
+      "normal_op": "lte",
+      "normal_value": 100,
+      "margin": 3,
+      "label": "Main transformer temperature",
+      "aliases": [],
+      "range": [
+        -20,
+        200
+      ]
+    },
+    {
+      "key": "sts_transformer_fan_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "running",
+      "margin": null,
+      "label": "Transformer room fan",
+      "aliases": [],
+      "values": [
+        "running",
+        "stopped"
+      ]
+    },
+    {
+      "key": "sts_ups_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "on_mains",
+      "margin": null,
+      "label": "Control system UPS",
+      "aliases": [],
+      "values": [
+        "on_mains",
+        "on_battery",
+        "battery_fault"
+      ]
+    },
+    {
+      "key": "sts_control_24v",
+      "type": "number",
+      "unit": "V",
+      "normal_op": "gte",
+      "normal_value": 23,
+      "margin": 0.5,
+      "label": "24 V control supply voltage",
+      "aliases": [],
+      "range": [
+        0,
+        30
+      ]
+    },
+    {
+      "key": "sts_plc_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "run",
+      "margin": null,
+      "label": "Crane PLC",
+      "aliases": [],
+      "values": [
+        "run",
+        "stop",
+        "module_fault"
+      ]
+    },
+    {
+      "key": "sts_io_module_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "healthy",
+      "margin": null,
+      "label": "Remote I/O modules",
+      "aliases": [],
+      "values": [
+        "healthy",
+        "channel_fault",
+        "module_missing"
+      ]
+    },
+    {
+      "key": "sts_joystick_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "zero",
+      "margin": null,
+      "label": "Joystick signal at rest",
+      "aliases": [],
+      "values": [
+        "zero",
+        "offset",
+        "no_signal"
+      ]
+    },
+    {
+      "key": "sts_seat_switch",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "made",
+      "margin": null,
+      "label": "Operator seat switch",
+      "aliases": [],
+      "values": [
+        "made",
+        "not_made"
+      ]
+    },
+    {
+      "key": "sts_cabin_level_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "level",
+      "margin": null,
+      "label": "Cabin levelling",
+      "aliases": [],
+      "values": [
+        "level",
+        "tilted",
+        "not_responding"
+      ]
+    },
+    {
+      "key": "sts_aviation_light_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "all_lit",
+      "margin": null,
+      "label": "Aviation warning lights",
+      "aliases": [],
+      "values": [
+        "all_lit",
+        "one_out",
+        "all_out"
+      ]
+    },
+    {
+      "key": "sts_floodlight_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "all_lit",
+      "margin": null,
+      "label": "Boom and trolley floodlights",
+      "aliases": [],
+      "values": [
+        "all_lit",
+        "some_out",
+        "flickering"
+      ]
+    },
+    {
+      "key": "sts_lube_pump_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "cycling",
+      "margin": null,
+      "label": "Central grease pump",
+      "aliases": [],
+      "values": [
+        "cycling",
+        "not_cycling"
+      ]
+    },
+    {
+      "key": "sts_lube_reservoir",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "filled",
+      "margin": null,
+      "label": "Grease reservoir",
+      "aliases": [],
+      "values": [
+        "filled",
+        "empty"
+      ]
+    },
+    {
+      "key": "sts_lube_line_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "flowing",
+      "margin": null,
+      "label": "Grease lines and distributors",
+      "aliases": [],
+      "values": [
+        "flowing",
+        "blocked",
+        "broken_line"
+      ]
+    },
+    {
+      "key": "sts_gearbox_oil_level",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "normal",
+      "margin": null,
+      "label": "Hoist gearbox oil level",
+      "aliases": [],
+      "values": [
+        "normal",
+        "low"
+      ]
+    },
+    {
+      "key": "sts_gearbox_oil_temp_c",
+      "type": "number",
+      "unit": "C",
+      "normal_op": "lte",
+      "normal_value": 85,
+      "margin": 3,
+      "label": "Hoist gearbox oil temperature",
+      "aliases": [],
+      "range": [
+        -20,
+        150
+      ]
+    },
+    {
+      "key": "sts_gearbox_vibration",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "normal",
+      "margin": null,
+      "label": "Hoist gearbox vibration and noise",
+      "aliases": [],
+      "values": [
+        "normal",
+        "raised",
+        "knocking"
+      ]
+    },
+    {
+      "key": "sts_gearbox_oil_condition",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "clear",
+      "margin": null,
+      "label": "Hoist gearbox oil in the sight glass",
+      "aliases": [],
+      "values": [
+        "clear",
+        "milky",
+        "dark_burnt"
+      ]
+    },
+    {
+      "key": "sts_motor_coupling_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "tight",
+      "margin": null,
+      "label": "Hoist motor coupling",
+      "aliases": [],
+      "values": [
+        "tight",
+        "backlash",
+        "element_broken"
+      ]
+    },
+    {
+      "key": "sts_drum_coupling_wear",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "within_mark",
+      "margin": null,
+      "label": "Hoist drum coupling wear pointer",
+      "aliases": [],
+      "values": [
+        "within_mark",
+        "at_limit"
+      ]
+    },
+    {
+      "key": "sts_coupling_alignment",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "aligned",
+      "margin": null,
+      "label": "Hoist motor to gearbox alignment",
+      "aliases": [],
+      "values": [
+        "aligned",
+        "misaligned"
+      ]
+    },
+    {
+      "key": "sts_mh_fan_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "running",
+      "margin": null,
+      "label": "Machinery house ventilation fan",
+      "aliases": [],
+      "values": [
+        "running",
+        "stopped"
+      ]
+    },
+    {
+      "key": "sts_mh_filter_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "clean",
+      "margin": null,
+      "label": "Machinery house inlet filters",
+      "aliases": [],
+      "values": [
+        "clean",
+        "blocked"
+      ]
+    },
+    {
+      "key": "sts_eroom_aircon_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "cooling",
+      "margin": null,
+      "label": "Electrical room air conditioner",
+      "aliases": [],
+      "values": [
+        "cooling",
+        "not_cooling",
+        "water_leak"
+      ]
+    },
+    {
+      "key": "sts_fire_panel_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "normal",
+      "margin": null,
+      "label": "Fire detection panel",
+      "aliases": [],
+      "values": [
+        "normal",
+        "alarm",
+        "detector_fault",
+        "supply_fault"
+      ]
+    },
+    {
+      "key": "sts_elevator_door_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "closed_and_locked",
+      "margin": null,
+      "label": "Elevator landing doors",
+      "aliases": [],
+      "values": [
+        "closed_and_locked",
+        "not_locked"
+      ]
+    },
+    {
+      "key": "sts_elevator_safety_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "ready",
+      "margin": null,
+      "label": "Elevator safety gear",
+      "aliases": [],
+      "values": [
+        "ready",
+        "tripped"
+      ]
+    },
+    {
+      "key": "sts_elevator_cable_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "free",
+      "margin": null,
+      "label": "Elevator trailing cable",
+      "aliases": [],
+      "values": [
+        "free",
+        "snagged"
+      ]
+    },
+    {
+      "key": "sts_tls_cylinder_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "follow_command",
+      "margin": null,
+      "label": "Trim, list and skew cylinders",
+      "aliases": [],
+      "values": [
+        "follow_command",
+        "drifting",
+        "not_moving"
+      ]
+    },
+    {
+      "key": "sts_tls_position_signal",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "plausible",
+      "margin": null,
+      "label": "Trim, list and skew position signal",
+      "aliases": [],
+      "values": [
+        "plausible",
+        "out_of_range"
+      ]
+    },
+    {
+      "key": "sts_snag_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "ready",
+      "margin": null,
+      "label": "Snag protection",
+      "aliases": [],
+      "values": [
+        "ready",
+        "tripped"
+      ]
+    },
+    {
+      "key": "sts_snag_pressure_bar",
+      "type": "number",
+      "unit": "bar",
+      "normal_op": "gte",
+      "normal_value": 180,
+      "margin": 5,
+      "label": "Snag protection accumulator pressure",
+      "aliases": [],
+      "range": [
+        0,
+        300
+      ]
+    },
+    {
+      "key": "sts_snag_cylinder_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "home",
+      "margin": null,
+      "label": "Snag cylinders",
+      "aliases": [],
+      "values": [
+        "home",
+        "extended",
+        "mismatch"
+      ]
+    },
+    {
+      "key": "sts_hoist_limit_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "follow_position",
+      "margin": null,
+      "label": "Hoist end limit switches",
+      "aliases": [],
+      "values": [
+        "follow_position",
+        "upper_stuck",
+        "lower_stuck"
+      ]
+    },
+    {
+      "key": "sts_hoist_position_sync",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "matches",
+      "margin": null,
+      "label": "Hoist position against the geared limit switch",
+      "aliases": [],
+      "values": [
+        "matches",
+        "offset"
+      ]
+    },
+    {
+      "key": "sts_trolley_limit_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "follow_position",
+      "margin": null,
+      "label": "Trolley end limit switches",
+      "aliases": [],
+      "values": [
+        "follow_position",
+        "stuck_made",
+        "not_made_at_end"
+      ]
+    },
+    {
+      "key": "sts_boom_limit_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "follow_position",
+      "margin": null,
+      "label": "Boom up and down limit switches",
+      "aliases": [],
+      "values": [
+        "follow_position",
+        "up_not_made",
+        "down_not_made"
+      ]
+    },
+    {
       "key": "rtg_fuel_level_pct",
       "type": "number",
       "unit": "%",
@@ -1518,6 +2218,104 @@
       ]
     },
     {
+      "id": "sts_power_screen",
+      "name": "Power supply screen in the crane monitoring system",
+      "category": "monitoring_screen",
+      "cost": 0.1,
+      "r": 0.7,
+      "allowed": true,
+      "provides": [
+        "sts_hv_supply_state",
+        "sts_transformer_temp_c",
+        "sts_ups_state",
+        "sts_control_24v",
+        "sts_dc_precharge_state",
+        "sts_brake_resistor_state"
+      ]
+    },
+    {
+      "id": "sts_system_screen",
+      "name": "Control system and cabin screen in the crane monitoring system",
+      "category": "monitoring_screen",
+      "cost": 0.1,
+      "r": 0.7,
+      "allowed": true,
+      "provides": [
+        "sts_plc_state",
+        "sts_io_module_state",
+        "sts_joystick_state",
+        "sts_seat_switch",
+        "sts_cabin_level_state",
+        "sts_fire_panel_state"
+      ]
+    },
+    {
+      "id": "sts_motion_screen",
+      "name": "Limits and positions screen in the crane monitoring system",
+      "category": "monitoring_screen",
+      "cost": 0.1,
+      "r": 0.7,
+      "allowed": true,
+      "provides": [
+        "sts_hoist_limit_state",
+        "sts_hoist_position_sync",
+        "sts_trolley_limit_state",
+        "sts_boom_limit_state",
+        "sts_boom_encoder_state",
+        "sts_storm_pin_state",
+        "sts_gantry_motor_state",
+        "sts_snag_state",
+        "sts_snag_pressure_bar",
+        "sts_tls_position_signal",
+        "sts_gearbox_oil_temp_c",
+        "sts_lube_pump_state"
+      ]
+    },
+    {
+      "id": "sts_machinery_walkround",
+      "name": "Machinery house and electrical room inspection from the walkways",
+      "category": "external_visual",
+      "cost": 0.5,
+      "r": 0.5,
+      "allowed": true,
+      "provides": [
+        "sts_hoist_drive_cooling",
+        "sts_trolley_brake_state",
+        "sts_trolley_coupling_state",
+        "sts_boom_brake_state",
+        "sts_gearbox_oil_level",
+        "sts_gearbox_vibration",
+        "sts_gearbox_oil_condition",
+        "sts_motor_coupling_state",
+        "sts_drum_coupling_wear",
+        "sts_coupling_alignment",
+        "sts_mh_fan_state",
+        "sts_mh_filter_state",
+        "sts_eroom_aircon_state",
+        "sts_transformer_fan_state",
+        "sts_lube_reservoir",
+        "sts_lube_line_state"
+      ]
+    },
+    {
+      "id": "sts_structure_walkround",
+      "name": "Structure, elevator, lighting and backreach inspection",
+      "category": "external_visual",
+      "cost": 0.5,
+      "r": 0.5,
+      "allowed": true,
+      "provides": [
+        "sts_aviation_light_state",
+        "sts_floodlight_state",
+        "sts_elevator_door_state",
+        "sts_elevator_safety_state",
+        "sts_elevator_cable_state",
+        "sts_tls_cylinder_state",
+        "sts_snag_cylinder_state",
+        "sts_gantry_wheel_state"
+      ]
+    },
+    {
       "id": "rtg_power_screen",
       "name": "Engine, battery and DC bus screen in the yard crane monitoring system",
       "category": "monitoring_screen",
@@ -1625,14 +2423,14 @@
     },
     {
       "id": "SYN-STS40",
-      "version": "1",
+      "version": "2",
       "applies_to": [
         "PL-STS40"
       ],
       "effective_date": "2026-12-08",
-      "source": "data/synthetic/manuals/SYN-STS40-v1.md",
-      "pages": 31,
-      "sha256": "1fd351123fcb44135b90cd74e11c79b8ac1ee6a19ec8f7bec1864ba1bf24d1b1"
+      "source": "data/synthetic/manuals/SYN-STS40-v2.md",
+      "pages": 76,
+      "sha256": "7e36f5b3470854b6d6a90c23b075a57d8fab82dcf7f1ed789903205fd515a086"
     },
     {
       "id": "SYN-RTG16",
@@ -2196,7 +2994,7 @@
       "code": "HB01",
       "description": "Hoist brake fault",
       "manual": "SYN-STS40",
-      "page": 5,
+      "page": 8,
       "causes": [
         {
           "name": "thruster_failed",
@@ -2239,7 +3037,27 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Brake thruster with the same stroke and thrust as the plate on the brake",
+            "Thruster pivot pins and split pins"
+          ],
+          "tools": [
+            "Brake spring caging tool",
+            "Spanner set",
+            "Steel rule"
+          ],
+          "minutes": 120,
+          "verify": [
+            "The thruster reaches full stroke within one second and the shoes clear the disc on both sides",
+            "The brake holds a rated test load for five minutes with no creep"
+          ],
+          "leads_to": [
+            {
+              "cause": "lining_worn",
+              "why": "A brake that only partly opens drags on the disc and wears the lining quickly."
+            }
+          ]
         },
         {
           "name": "brake_switch_misadjusted",
@@ -2282,7 +3100,20 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Limit switch with roller lever, only if the old one is damaged"
+          ],
+          "tools": [
+            "Feeler gauge",
+            "Small spanners",
+            "Paint marker"
+          ],
+          "minutes": 40,
+          "verify": [
+            "The brake-open signal follows the brake on ten cycles in a row",
+            "No hoist brake fault in the fault history after one hour of work"
+          ]
         },
         {
           "name": "lining_worn",
@@ -2317,7 +3148,28 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Brake lining set, one pair per brake",
+            "Lining fixing screws"
+          ],
+          "tools": [
+            "Vernier caliper",
+            "Torque wrench 40–200 Nm",
+            "Brake spring caging tool"
+          ],
+          "minutes": 180,
+          "verify": [
+            "New lining thickness recorded and above 5 mm on both shoes",
+            "Air gap about 1 mm and equal on both sides with the brake open",
+            "The brake holds a rated test load for five minutes with no creep"
+          ],
+          "leads_to": [
+            {
+              "cause": "brake_switch_misadjusted",
+              "why": "As the lining wears, the brake stroke grows and the switch cam no longer changes state at full stroke."
+            }
+          ]
         },
         {
           "name": "brake_supply_lost",
@@ -2352,7 +3204,20 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Brake supply fuse",
+            "Brake contactor"
+          ],
+          "tools": [
+            "Multimeter",
+            "Insulated screwdrivers"
+          ],
+          "minutes": 60,
+          "verify": [
+            "Brake supply shows present on the drive screen",
+            "Both hoist brakes open together on a hoist command without load"
+          ]
         }
       ]
     },
@@ -2361,7 +3226,7 @@
       "code": "HL02",
       "description": "Hoist overload",
       "manual": "SYN-STS40",
-      "page": 7,
+      "page": 10,
       "causes": [
         {
           "name": "overweight_container",
@@ -2394,7 +3259,14 @@
             "preconditions": [
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "tools": [
+            "Radio to the control room"
+          ],
+          "minutes": 15,
+          "verify": [
+            "The next container lifts with a load reading below 65 t"
+          ]
         },
         {
           "name": "load_cell_drift",
@@ -2424,7 +3296,19 @@
               "Work permit issued",
               "Wind below the working limit"
             ]
-          }
+          },
+          "parts": [
+            "Load cell, only if one will not hold calibration"
+          ],
+          "tools": [
+            "Certified test weight",
+            "Key for the calibration menu"
+          ],
+          "minutes": 120,
+          "verify": [
+            "The empty spreader reads within 0.5 t of its marked weight",
+            "The test weight reads within 1 % on a lift"
+          ]
         },
         {
           "name": "load_cell_cable",
@@ -2455,7 +3339,21 @@
               "Crane isolated, locked out and tagged",
               "Fall protection worn and anchored"
             ]
-          }
+          },
+          "parts": [
+            "Load cell cable with moulded plug",
+            "Cable glands and ties"
+          ],
+          "tools": [
+            "Multimeter",
+            "Insulation tester",
+            "Side cutters and crimp tool"
+          ],
+          "minutes": 90,
+          "verify": [
+            "All four corners show a steady signal while the trolley travels the full length",
+            "The empty spreader reads within 0.5 t of its marked weight"
+          ]
         }
       ]
     },
@@ -2464,7 +3362,7 @@
       "code": "HS03",
       "description": "Hoist speed feedback fault",
       "manual": "SYN-STS40",
-      "page": 9,
+      "page": 12,
       "causes": [
         {
           "name": "hoist_encoder_coupling",
@@ -2499,7 +3397,27 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Encoder coupling",
+            "Grub screws and thread-locking compound"
+          ],
+          "tools": [
+            "Hex key set",
+            "Torque screwdriver",
+            "Dial gauge with magnetic base"
+          ],
+          "minutes": 60,
+          "verify": [
+            "Speed reading steady at slow and at full speed in both directions",
+            "Encoder shaft run-out below 0.05 mm"
+          ],
+          "leads_to": [
+            {
+              "cause": "hoist_position_ref_lost",
+              "why": "A slipping coupling puts the encoder position out of step with the geared limit switch."
+            }
+          ]
         },
         {
           "name": "hoist_encoder_supply",
@@ -2530,7 +3448,20 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Encoder cable with plug",
+            "Hoist encoder"
+          ],
+          "tools": [
+            "Multimeter",
+            "Hex key set"
+          ],
+          "minutes": 90,
+          "verify": [
+            "Encoder supply within 5 % of its rated voltage at the drive terminal",
+            "Speed reading steady at slow speed in both directions"
+          ]
         }
       ]
     },
@@ -2539,7 +3470,7 @@
       "code": "HM04",
       "description": "Hoist motor overtemperature",
       "manual": "SYN-STS40",
-      "page": 10,
+      "page": 13,
       "causes": [
         {
           "name": "blower_stopped",
@@ -2574,7 +3505,22 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Blower motor",
+            "Blower overload relay"
+          ],
+          "tools": [
+            "Multimeter",
+            "Clamp meter",
+            "Spanner set"
+          ],
+          "minutes": 90,
+          "verify": [
+            "Strong air flow at the blower outlet",
+            "Blower current within the plate value on all three phases",
+            "Winding temperature falls below 120 C and keeps falling at rest"
+          ]
         },
         {
           "name": "blower_airflow_weak",
@@ -2608,7 +3554,19 @@
               "Work permit issued",
               "Crane isolated, locked out and tagged"
             ]
-          }
+          },
+          "parts": [
+            "Blower inlet filter mat"
+          ],
+          "tools": [
+            "Vacuum cleaner",
+            "Soft brush"
+          ],
+          "minutes": 30,
+          "verify": [
+            "Strong air flow at the blower outlet",
+            "Winding temperature stays below 120 C through twenty lifts"
+          ]
         },
         {
           "name": "thermistor_fault",
@@ -2646,7 +3604,20 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Thermistor cable",
+            "Terminal block"
+          ],
+          "tools": [
+            "Multimeter (never an insulation tester on a thermistor)",
+            "Insulated screwdrivers"
+          ],
+          "minutes": 60,
+          "verify": [
+            "A cold motor reads close to the machinery house temperature",
+            "The reading rises smoothly during ten lifts"
+          ]
         },
         {
           "name": "hoist_duty_heavy",
@@ -2683,7 +3654,14 @@
             "preconditions": [
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "tools": [
+            "Radio to the control room"
+          ],
+          "minutes": 30,
+          "verify": [
+            "Winding temperature back below 100 C before work resumes"
+          ]
         }
       ]
     },
@@ -2692,7 +3670,7 @@
       "code": "RP05",
       "description": "Hoist rope fault",
       "manual": "SYN-STS40",
-      "page": 12,
+      "page": 15,
       "causes": [
         {
           "name": "slack_rope_on_landing",
@@ -2729,7 +3707,22 @@
             "preconditions": [
               "Wind below the working limit"
             ]
-          }
+          },
+          "tools": [
+            "Hand lamp",
+            "Binoculars"
+          ],
+          "minutes": 20,
+          "verify": [
+            "Slack rope switch shows normal",
+            "Every rope lies in its groove on the sheaves and on the drum"
+          ],
+          "leads_to": [
+            {
+              "cause": "rope_off_sheave",
+              "why": "A slack rope can jump out of its sheave groove or cross on the drum."
+            }
+          ]
         },
         {
           "name": "rope_off_sheave",
@@ -2765,7 +3758,27 @@
               "Spreader landed and ropes slack",
               "Fall protection worn and anchored"
             ]
-          }
+          },
+          "parts": [
+            "Hoist rope, only if it is damaged where it ran off"
+          ],
+          "tools": [
+            "Rope lever bars with soft faces",
+            "Rope caliper",
+            "Hand lamp"
+          ],
+          "minutes": 150,
+          "verify": [
+            "Rope seated on every sheave and wound in one even layer on the drum",
+            "No broken wires or flat spots where the rope ran off",
+            "Full hoist path run at slow speed without noise"
+          ],
+          "leads_to": [
+            {
+              "cause": "rope_broken_wires",
+              "why": "A rope that ran on a sheave rim or under a crossed turn is crushed and breaks wires."
+            }
+          ]
         },
         {
           "name": "rope_broken_wires",
@@ -2802,7 +3815,22 @@
               "Spreader landed and ropes slack",
               "Fall protection worn and anchored"
             ]
-          }
+          },
+          "parts": [
+            "Hoist rope of the specified construction and length",
+            "Rope clamps or wedge sockets"
+          ],
+          "tools": [
+            "Rope caliper",
+            "Reeving winch and pilot rope",
+            "Torque wrench 40–200 Nm"
+          ],
+          "minutes": 480,
+          "verify": [
+            "Rope end fixings tightened and marked with paint",
+            "At least three turns stay on the drum with the spreader at its lowest point",
+            "The spreader hangs level after the run-in lifts"
+          ]
         },
         {
           "name": "rope_length_uneven",
@@ -2841,7 +3869,26 @@
               "Wind below the working limit",
               "Fall protection worn and anchored"
             ]
-          }
+          },
+          "parts": [
+            "Shim plates for the rope anchors"
+          ],
+          "tools": [
+            "Measuring tape or laser distance meter",
+            "Spirit level",
+            "Spanner set"
+          ],
+          "minutes": 120,
+          "verify": [
+            "Corner heights within 10 mm of each other with the empty spreader hanging free",
+            "All four landed signals come on together on a level container"
+          ],
+          "leads_to": [
+            {
+              "cause": "landing_pin_stuck",
+              "why": "A tilted spreader lands one end first and bends or jams the landing pins there."
+            }
+          ]
         }
       ]
     },
@@ -2850,7 +3897,7 @@
       "code": "SP06",
       "description": "Twistlock fault",
       "manual": "SYN-STS40",
-      "page": 14,
+      "page": 17,
       "causes": [
         {
           "name": "landing_pin_stuck",
@@ -2892,7 +3939,21 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Landing pin and spring",
+            "Proximity sensor"
+          ],
+          "tools": [
+            "Feeler gauge",
+            "Wire brush",
+            "Spanner set"
+          ],
+          "minutes": 45,
+          "verify": [
+            "Sensor gap about 3 mm",
+            "All four landed signals come on and go off together on three landings"
+          ]
         },
         {
           "name": "twistlock_sensor_moved",
@@ -2935,7 +3996,21 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Proximity sensor",
+            "Sensor bracket"
+          ],
+          "tools": [
+            "Feeler gauge",
+            "Spanner set",
+            "Paint marker"
+          ],
+          "minutes": 40,
+          "verify": [
+            "Sensor gap about 3 mm",
+            "Locked and unlocked signals agree on all four corners for ten cycles"
+          ]
         },
         {
           "name": "twistlock_jammed",
@@ -2974,7 +4049,23 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Twistlock assembly of the same hand",
+            "Linkage pins and bushes"
+          ],
+          "tools": [
+            "Spreader stands",
+            "Circlip pliers",
+            "Grease gun",
+            "Wear gauge for the twistlock head"
+          ],
+          "minutes": 120,
+          "verify": [
+            "All four locks turn fully in under two seconds",
+            "Locked and unlocked signals agree for ten cycles",
+            "The new twistlock head passes the wear gauge"
+          ]
         },
         {
           "name": "spreader_pressure_low",
@@ -3013,7 +4104,20 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Spreader hydraulic pump",
+            "Pump coupling element"
+          ],
+          "tools": [
+            "Pressure gauge 0–250 bar with test hose",
+            "Hex key set"
+          ],
+          "minutes": 120,
+          "verify": [
+            "Pressure holds at or above 110 bar while a function is operated",
+            "The pump stops when pressure is reached and does not run all the time"
+          ]
         },
         {
           "name": "spreader_oil_low",
@@ -3048,7 +4152,28 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Hydraulic hose or fitting to match the leaking one",
+            "Hydraulic oil of the grade on the tank plate",
+            "Cylinder seal kit"
+          ],
+          "tools": [
+            "Spanner set",
+            "Oil filling pump with filter",
+            "Drip tray and absorbent pads"
+          ],
+          "minutes": 90,
+          "verify": [
+            "Oil level at the upper mark with all cylinders retracted",
+            "No fresh oil at the repaired joint after twenty cycles"
+          ],
+          "leads_to": [
+            {
+              "cause": "spreader_pressure_low",
+              "why": "With little oil the pump draws air and cannot hold pressure."
+            }
+          ]
         },
         {
           "name": "spreader_cable_fault",
@@ -3082,7 +4207,21 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Spreader cable plug and socket",
+            "Spreader cable"
+          ],
+          "tools": [
+            "Multimeter",
+            "Contact cleaner",
+            "Hot air blower"
+          ],
+          "minutes": 90,
+          "verify": [
+            "Spreader link shows healthy through a full hoist and trolley cycle",
+            "Plug latch closed and its seal in place"
+          ]
         }
       ]
     },
@@ -3091,7 +4230,7 @@
       "code": "ST07",
       "description": "Spreader telescope fault",
       "manual": "SYN-STS40",
-      "page": 17,
+      "page": 20,
       "causes": [
         {
           "name": "telescope_sensor",
@@ -3133,7 +4272,20 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Proximity sensor",
+            "Target plate"
+          ],
+          "tools": [
+            "Feeler gauge",
+            "Spanner set"
+          ],
+          "minutes": 40,
+          "verify": [
+            "Sensor gap about 3 mm",
+            "Each size position is signalled on three size changes"
+          ]
         },
         {
           "name": "telescope_binding",
@@ -3171,7 +4323,27 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Slide pad set",
+            "Shim set"
+          ],
+          "tools": [
+            "Feeler gauge",
+            "Spreader stands",
+            "Grease gun"
+          ],
+          "minutes": 240,
+          "verify": [
+            "Slide pad clearance between 1 and 2 mm at every pad",
+            "Both beams move together without jerks over the full stroke"
+          ],
+          "leads_to": [
+            {
+              "cause": "telescope_sensor",
+              "why": "Beams that stop short of the end stop are not seen by the position sensor."
+            }
+          ]
         },
         {
           "name": "spreader_valve_coil",
@@ -3210,7 +4382,20 @@
               "Crane isolated, locked out and tagged",
               "Spreader landed and ropes slack"
             ]
-          }
+          },
+          "parts": [
+            "Valve coil",
+            "Valve plug with indicator lamp"
+          ],
+          "tools": [
+            "Multimeter",
+            "Small spanners"
+          ],
+          "minutes": 30,
+          "verify": [
+            "Coil resistance matches the value on its label",
+            "The function works on ten commands in a row"
+          ]
         }
       ]
     },
@@ -3219,7 +4404,7 @@
       "code": "TR08",
       "description": "Trolley travel fault",
       "manual": "SYN-STS40",
-      "page": 19,
+      "page": 22,
       "causes": [
         {
           "name": "trolley_rope_slack",
@@ -3255,7 +4440,19 @@
               "Boom down and latched, trolley parked",
               "Fall protection worn and anchored"
             ]
-          }
+          },
+          "parts": [
+            "Tensioner cylinder seal kit, if the cylinder leaks"
+          ],
+          "tools": [
+            "Rope tension gauge",
+            "Spanner set"
+          ],
+          "minutes": 120,
+          "verify": [
+            "Tensioner at its mid-stroke mark",
+            "The trolley starts and stops without a jolt over the full length"
+          ]
         },
         {
           "name": "trolley_encoder",
@@ -3293,7 +4490,21 @@
               "Crane isolated, locked out and tagged",
               "Boom down and latched, trolley parked"
             ]
-          }
+          },
+          "parts": [
+            "Trolley encoder",
+            "Encoder wheel or coupling",
+            "Encoder cable"
+          ],
+          "tools": [
+            "Multimeter",
+            "Hex key set"
+          ],
+          "minutes": 90,
+          "verify": [
+            "Trolley position within 20 mm of the parking mark",
+            "Slowdown starts at the same place on three passes"
+          ]
         },
         {
           "name": "festoon_snag",
@@ -3328,7 +4539,27 @@
               "Boom down and latched, trolley parked",
               "Fall protection worn and anchored"
             ]
-          }
+          },
+          "parts": [
+            "Festoon carrier",
+            "Festoon cable clamp",
+            "Festoon cable"
+          ],
+          "tools": [
+            "Spanner set",
+            "Insulation tester"
+          ],
+          "minutes": 120,
+          "verify": [
+            "All carriers roll freely and the loops hang evenly",
+            "No trip over three full trolley passes"
+          ],
+          "leads_to": [
+            {
+              "cause": "network_connector",
+              "why": "A snagged festoon pulls on the network cable and loosens its plugs at the trolley."
+            }
+          ]
         },
         {
           "name": "trolley_wheel_rail",
@@ -3367,7 +4598,29 @@
               "Boom down and latched, trolley parked",
               "Fall protection worn and anchored"
             ]
-          }
+          },
+          "parts": [
+            "Trolley wheel with bearings",
+            "Rail joint shims"
+          ],
+          "tools": [
+            "Straightedge and feeler gauge",
+            "Flange wear gauge",
+            "Angle grinder",
+            "Hydraulic jack"
+          ],
+          "minutes": 360,
+          "verify": [
+            "Rail joint step below 0.5 mm",
+            "Wheel flange thickness above the wear gauge limit",
+            "No knock on three full passes"
+          ],
+          "leads_to": [
+            {
+              "cause": "trolley_encoder",
+              "why": "Knocks at the rail joint shake the encoder wheel and its coupling loose."
+            }
+          ]
         }
       ]
     },
@@ -3376,7 +4629,7 @@
       "code": "GA09",
       "description": "Gantry travel fault",
       "manual": "SYN-STS40",
-      "page": 21,
+      "page": 24,
       "causes": [
         {
           "name": "gantry_skew",
@@ -3414,7 +4667,16 @@
               "Work permit issued",
               "Wind below the working limit"
             ]
-          }
+          },
+          "tools": [
+            "Clamp meter",
+            "Measuring tape"
+          ],
+          "minutes": 60,
+          "verify": [
+            "Skew shows aligned at the squaring marks",
+            "Motor currents on the two sides within 10 % of each other"
+          ]
         },
         {
           "name": "rail_clamp_not_released",
@@ -3447,7 +4709,26 @@
               "Work permit issued",
               "Wind below the working limit"
             ]
-          }
+          },
+          "parts": [
+            "Clamp limit switch",
+            "Hydraulic oil for the clamp unit"
+          ],
+          "tools": [
+            "Pressure gauge 0–250 bar with test hose",
+            "Feeler gauge"
+          ],
+          "minutes": 60,
+          "verify": [
+            "All clamps show released and the jaws clear the rail by at least 5 mm",
+            "The clamps set again when travel stops"
+          ],
+          "leads_to": [
+            {
+              "cause": "gantry_motor_tripped",
+              "why": "Driving against a clamped rail overloads the gantry motors on that side."
+            }
+          ]
         },
         {
           "name": "gantry_brake_dragging",
@@ -3481,7 +4762,27 @@
               "Work permit issued",
               "Crane isolated, locked out and tagged"
             ]
-          }
+          },
+          "parts": [
+            "Gantry brake friction disc",
+            "Brake rectifier"
+          ],
+          "tools": [
+            "Feeler gauge",
+            "Infrared thermometer",
+            "Multimeter"
+          ],
+          "minutes": 90,
+          "verify": [
+            "Brake air gap about 0.4 mm",
+            "After ten minutes of travel all bogies are within 15 C of each other"
+          ],
+          "leads_to": [
+            {
+              "cause": "gantry_skew",
+              "why": "A dragging brake holds one leg back."
+            }
+          ]
         },
         {
           "name": "anticollision_dirty",
@@ -3517,7 +4818,19 @@
             "preconditions": [
               "Work permit issued"
             ]
-          }
+          },
+          "parts": [
+            "Sensor bracket"
+          ],
+          "tools": [
+            "Soft cloth and lens cleaner",
+            "Spanner set",
+            "Measuring tape"
+          ],
+          "minutes": 30,
+          "verify": [
+            "Slowdown at about 10 m and stop at about 3 m from the neighbouring crane"
+          ]
         }
       ]
     },
@@ -3526,7 +4839,7 @@
       "code": "CR10",
       "description": "Cable reel fault",
       "manual": "SYN-STS40",
-      "page": 23,
+      "page": 26,
       "causes": [
         {
           "name": "reel_tension",
@@ -3563,7 +4876,19 @@
               "Work permit issued",
               "Crane isolated, locked out and tagged"
             ]
-          }
+          },
+          "parts": [
+            "Tension arm spring or damper"
+          ],
+          "tools": [
+            "Spring balance",
+            "Spanner set"
+          ],
+          "minutes": 90,
+          "verify": [
+            "The cable neither lies loose nor lifts off the quay at the feed point",
+            "The reel follows both travel directions without lag"
+          ]
         },
         {
           "name": "slipring_worn",
@@ -3597,7 +4922,27 @@
               "Quay feeder isolated, earthed and locked out",
               "Fall protection worn and anchored"
             ]
-          }
+          },
+          "parts": [
+            "Brush set",
+            "Brush holder springs"
+          ],
+          "tools": [
+            "High-voltage tester and earthing set",
+            "Vacuum cleaner",
+            "Steel rule"
+          ],
+          "minutes": 240,
+          "verify": [
+            "Brush length above half of new",
+            "Supply voltage steady over a full gantry travel"
+          ],
+          "leads_to": [
+            {
+              "cause": "hv_phase_missing",
+              "why": "A burnt ring or a brush that no longer touches stops carrying one phase."
+            }
+          ]
         },
         {
           "name": "cable_guide_jam",
@@ -3627,7 +4972,25 @@
               "Work permit issued",
               "Crane isolated, locked out and tagged"
             ]
-          }
+          },
+          "parts": [
+            "Guide roller"
+          ],
+          "tools": [
+            "Spanner set",
+            "Scraper"
+          ],
+          "minutes": 45,
+          "verify": [
+            "Every guide roller turns by hand",
+            "The cable runs centred in the guide in both directions"
+          ],
+          "leads_to": [
+            {
+              "cause": "reel_tension",
+              "why": "A jammed guide holds the cable back and the reel pulls it tight."
+            }
+          ]
         }
       ]
     },
@@ -3636,7 +4999,7 @@
       "code": "WD11",
       "description": "Wind alarm",
       "manual": "SYN-STS40",
-      "page": 25,
+      "page": 28,
       "causes": [
         {
           "name": "high_wind",
@@ -3667,7 +5030,24 @@
               "Wait for the control room to clear work"
             ],
             "preconditions": []
-          }
+          },
+          "tools": [
+            "Radio to the control room"
+          ],
+          "minutes": 30,
+          "verify": [
+            "Rail clamps, storm pins and tie-downs all show set"
+          ],
+          "leads_to": [
+            {
+              "cause": "boom_latch_not_home",
+              "why": "Gusts can move the boom on its latch so the hook no longer sits fully over the pin."
+            },
+            {
+              "cause": "rail_clamp_not_released",
+              "why": "Clamps set hard for a storm do not always all release afterwards."
+            }
+          ]
         },
         {
           "name": "anemometer_frozen",
@@ -3698,7 +5078,18 @@
               "Fall protection worn and anchored",
               "Wind below the working limit"
             ]
-          }
+          },
+          "parts": [
+            "Anemometer head"
+          ],
+          "tools": [
+            "Spanner set",
+            "Tool lanyards"
+          ],
+          "minutes": 60,
+          "verify": [
+            "Reading within 2 m/s of the neighbouring crane"
+          ]
         },
         {
           "name": "anemometer_cable",
@@ -3729,7 +5120,20 @@
               "Fall protection worn and anchored",
               "Wind below the working limit"
             ]
-          }
+          },
+          "parts": [
+            "Anemometer cable",
+            "Signal transmitter"
+          ],
+          "tools": [
+            "Multimeter",
+            "Tool lanyards"
+          ],
+          "minutes": 120,
+          "verify": [
+            "Reading within 2 m/s of the neighbouring crane",
+            "Junction box dry and sealed"
+          ]
         }
       ]
     },
@@ -3738,7 +5142,7 @@
       "code": "BM12",
       "description": "Boom latch fault",
       "manual": "SYN-STS40",
-      "page": 27,
+      "page": 30,
       "causes": [
         {
           "name": "boom_latch_switch",
@@ -3777,7 +5181,18 @@
               "Crane isolated, locked out and tagged",
               "Fall protection worn and anchored"
             ]
-          }
+          },
+          "parts": [
+            "Limit switch with roller lever"
+          ],
+          "tools": [
+            "Spanner set",
+            "Paint marker"
+          ],
+          "minutes": 45,
+          "verify": [
+            "The latch signal shows latched with the hook home and unlatched when it is lifted"
+          ]
         },
         {
           "name": "boom_latch_not_home",
@@ -3808,7 +5223,19 @@
               "Fall protection worn and anchored",
               "Wind below the working limit"
             ]
-          }
+          },
+          "parts": [
+            "Latch grease"
+          ],
+          "tools": [
+            "Grease gun",
+            "Wire brush"
+          ],
+          "minutes": 60,
+          "verify": [
+            "The hook sits fully over the pin by eye on both sides",
+            "The latch signal shows latched"
+          ]
         },
         {
           "name": "boom_rope_slack",
@@ -3843,7 +5270,16 @@
               "Fall protection worn and anchored",
               "Wind below the working limit"
             ]
-          }
+          },
+          "tools": [
+            "Rope caliper",
+            "Hand lamp"
+          ],
+          "minutes": 90,
+          "verify": [
+            "Rope wound in tight turns on the drum",
+            "Boom raised and lowered once without loose turns forming"
+          ]
         }
       ]
     },
@@ -3852,7 +5288,7 @@
       "code": "CM13",
       "description": "Control and safety chain fault",
       "manual": "SYN-STS40",
-      "page": 29,
+      "page": 32,
       "causes": [
         {
           "name": "network_connector",
@@ -3886,7 +5322,20 @@
               "Work permit issued",
               "Crane isolated, locked out and tagged"
             ]
-          }
+          },
+          "parts": [
+            "Network plug",
+            "Network cable",
+            "Terminating resistor"
+          ],
+          "tools": [
+            "Network cable tester",
+            "Small screwdrivers"
+          ],
+          "minutes": 60,
+          "verify": [
+            "No station drops out on the network screen through a full work cycle"
+          ]
         },
         {
           "name": "remote_io_dead",
@@ -3916,7 +5365,18 @@
               "Work permit issued",
               "Crane isolated, locked out and tagged"
             ]
-          }
+          },
+          "parts": [
+            "24 V supply unit for the station"
+          ],
+          "tools": [
+            "Multimeter"
+          ],
+          "minutes": 45,
+          "verify": [
+            "Station supply between 23 and 25 V",
+            "All signals of the station are back"
+          ]
         },
         {
           "name": "estop_open",
@@ -3947,7 +5407,3223 @@
               "Reset and test the button that was used"
             ],
             "preconditions": []
-          }
+          },
+          "tools": [
+            "Radio"
+          ],
+          "minutes": 15,
+          "verify": [
+            "Emergency stop chain shows closed",
+            "The button that was used stops the crane again when tested"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "HD14",
+      "description": "Main hoist drive fault",
+      "manual": "SYN-STS40",
+      "page": 34,
+      "causes": [
+        {
+          "name": "hoist_drive_cooling_blocked",
+          "title": "Hoist drive cabinet fan stopped or filter blocked",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "sts_hoist_drive_cooling",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "fan_stopped",
+                "filter_blocked"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_dc_precharge_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist drive",
+          "signs": "The drive trips on heat after several heavy lifts and resets after a wait; the cabinet door is warm; the filter mat is grey with dust or no fan can be heard.",
+          "procedure": {
+            "title": "Restore the hoist drive cabinet cooling",
+            "steps": [
+              "Switch the drive off and wait the discharge time on the cabinet label",
+              "Replace the filter mats in the door and the roof outlet",
+              "Spin each fan by hand and replace one that is stiff or noisy",
+              "Vacuum dust from the heat sink fins without touching the boards",
+              "Run the hoist and watch the drive temperature"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "Cabinet filter mats",
+            "Cabinet fan, same size and voltage"
+          ],
+          "tools": [
+            "Vacuum cleaner with a plastic nozzle",
+            "Insulated screwdrivers",
+            "Multimeter"
+          ],
+          "minutes": 60,
+          "verify": [
+            "Air can be felt at the roof outlet with the door closed",
+            "Drive heat sink temperature stays below 70 C through twenty lifts"
+          ]
+        },
+        {
+          "name": "brake_resistor_open",
+          "title": "Hoist braking resistor open circuit",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_brake_resistor_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "open_circuit",
+                "overheated"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_dc_precharge_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist braking resistor",
+          "signs": "The drive trips on high DC bus voltage while lowering a heavy container, never while lifting; a burnt smell or discoloured elements at the resistor bank on the machinery house roof.",
+          "procedure": {
+            "title": "Replace the damaged braking resistor elements",
+            "steps": [
+              "Switch the drive off and wait the discharge time on the cabinet label",
+              "Prove the DC bus dead at the test points",
+              "Measure each resistor element and compare with the value on its plate",
+              "Replace open or discoloured elements and burnt links",
+              "Tighten the connections to 20 Nm and refit the guards",
+              "Lower a heavy container at full speed and watch the DC bus voltage"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack",
+              "Fall protection worn and anchored"
+            ]
+          },
+          "parts": [
+            "Braking resistor element",
+            "Stainless connection links and bolts"
+          ],
+          "tools": [
+            "Multimeter",
+            "Voltage tester rated for the DC bus",
+            "Torque wrench 5–25 Nm"
+          ],
+          "minutes": 150,
+          "verify": [
+            "Resistance of the whole bank within 10 % of the plate value",
+            "DC bus voltage stays below its trip level while a heavy container is lowered at full speed"
+          ]
+        },
+        {
+          "name": "dc_precharge_timeout",
+          "title": "Hoist drive pre-charge not completing",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_dc_precharge_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "times_out",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_hoist_drive_cooling",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist drive",
+          "signs": "The drive will not become ready after control power is switched on; the main contactor never pulls in; common after a long shutdown or a supply dip.",
+          "procedure": {
+            "title": "Repair the hoist drive pre-charge circuit",
+            "steps": [
+              "Switch the drive off and wait the discharge time on the cabinet label",
+              "Check the pre-charge fuses and resistors",
+              "Check the pre-charge contactor moves freely and its auxiliary contact changes over",
+              "Replace the failed part",
+              "Switch on three times and time the pre-charge"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "Pre-charge resistor",
+            "Pre-charge fuse",
+            "Pre-charge contactor"
+          ],
+          "tools": [
+            "Multimeter",
+            "Voltage tester rated for the DC bus",
+            "Insulated screwdrivers"
+          ],
+          "minutes": 120,
+          "verify": [
+            "Pre-charge completes within 5 seconds on three starts in a row",
+            "The main contactor pulls in with one clean click"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "TD15",
+      "description": "Trolley drive and brake fault",
+      "manual": "SYN-STS40",
+      "page": 36,
+      "causes": [
+        {
+          "name": "trolley_brake_not_releasing",
+          "title": "Trolley brake not releasing",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_trolley_brake_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "not_releasing",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_trolley_coupling_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Trolley brake",
+          "signs": "The trolley motor hums and trips on overload without moving, or moves with a hot smell; no click from the brake when travel is commanded.",
+          "procedure": {
+            "title": "Restore the trolley brake release",
+            "steps": [
+              "Measure the coil and the rectifier output with the brake commanded open",
+              "Replace the rectifier or the coil that has failed",
+              "Set the air gap to 0.4 mm with the feeler gauge",
+              "Travel the full length slowly both ways"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Boom down and latched, trolley parked"
+            ]
+          },
+          "parts": [
+            "Brake rectifier",
+            "Brake coil"
+          ],
+          "tools": [
+            "Multimeter",
+            "Feeler gauge",
+            "Spanner set"
+          ],
+          "minutes": 90,
+          "verify": [
+            "The brake clicks open on every travel command",
+            "Air gap between 0.3 and 0.5 mm all round",
+            "Brake housing no more than warm after ten full passes"
+          ],
+          "leads_to": [
+            {
+              "cause": "trolley_brake_lining_worn",
+              "why": "Driving through a closed brake burns the lining away."
+            }
+          ]
+        },
+        {
+          "name": "trolley_brake_lining_worn",
+          "title": "Trolley brake lining worn",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_trolley_brake_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "lining_worn",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_trolley_coupling_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Trolley brake",
+          "signs": "The trolley runs on past its stopping point and the operator has to correct; the container swings more at the end of travel; the wear mark on the brake is reached.",
+          "procedure": {
+            "title": "Replace the trolley brake friction disc",
+            "steps": [
+              "Park the trolley and chock its wheels",
+              "Remove the brake cover and measure the friction disc",
+              "Replace the disc if it is thinner than 8 mm",
+              "Set the air gap to 0.4 mm",
+              "Make ten stops from full speed and compare the stopping distance with the mark on the girder"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Boom down and latched, trolley parked"
+            ]
+          },
+          "parts": [
+            "Trolley brake friction disc",
+            "Brake cover seal"
+          ],
+          "tools": [
+            "Vernier caliper",
+            "Feeler gauge",
+            "Wheel chocks",
+            "Torque wrench 5–25 Nm"
+          ],
+          "minutes": 120,
+          "verify": [
+            "Friction disc thickness recorded and above 8 mm",
+            "Stopping distance from full speed within the mark on the girder"
+          ],
+          "leads_to": [
+            {
+              "cause": "trolley_limit_struck",
+              "why": "With a longer stopping distance the trolley overruns and strikes the end limit switch."
+            }
+          ]
+        },
+        {
+          "name": "trolley_coupling_worn",
+          "title": "Trolley drive coupling worn",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_trolley_coupling_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "backlash",
+                "element_broken"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Trolley drive",
+          "signs": "A clunk each time the trolley starts or reverses; rubber dust under the coupling guard; the trolley shudders at low speed.",
+          "procedure": {
+            "title": "Replace the trolley drive coupling element",
+            "steps": [
+              "Remove the coupling guard",
+              "Mark both halves and check the play by hand",
+              "Replace the elastic element and any hub with worn claws",
+              "Check the alignment with a straightedge on four sides",
+              "Refit the guard and travel both ways"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Boom down and latched, trolley parked"
+            ]
+          },
+          "parts": [
+            "Coupling elastic element",
+            "Coupling hub"
+          ],
+          "tools": [
+            "Straightedge and feeler gauge",
+            "Hex key set",
+            "Puller"
+          ],
+          "minutes": 120,
+          "verify": [
+            "No play by hand between the coupling halves",
+            "Gap between the halves equal within 0.2 mm all round",
+            "No clunk on ten starts and reversals"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "BH16",
+      "description": "Boom hoist drive and brake fault",
+      "manual": "SYN-STS40",
+      "page": 38,
+      "causes": [
+        {
+          "name": "boom_brake_not_releasing",
+          "title": "Boom hoist emergency brake not releasing",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_boom_brake_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "not_releasing",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_boom_encoder_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Boom hoist brake",
+          "signs": "The boom will not leave its rest or its latch; the boom motor trips on overload at once; the calipers on the drum flange stay closed.",
+          "procedure": {
+            "title": "Restore the boom hoist emergency brake release",
+            "steps": [
+              "Check the oil level and the pressure of the brake hydraulic unit",
+              "Check the release valve operates on command",
+              "Replace a failed valve coil or top up and bleed the unit",
+              "Release and apply the brake five times with the boom latched"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Boom down and latched, trolley parked",
+              "Fall protection worn and anchored"
+            ]
+          },
+          "parts": [
+            "Brake release valve coil",
+            "Hydraulic oil of the grade on the unit plate"
+          ],
+          "tools": [
+            "Pressure gauge 0–250 bar with test hose",
+            "Multimeter",
+            "Spanner set"
+          ],
+          "minutes": 120,
+          "verify": [
+            "Release pressure at or above 140 bar",
+            "Both calipers clear the drum flange by about 1 mm when released",
+            "The brake applies in under one second when the command is removed"
+          ]
+        },
+        {
+          "name": "boom_brake_slipping",
+          "title": "Boom hoist brake slipping",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_boom_brake_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "slipping",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_boom_encoder_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Boom hoist brake",
+          "signs": "A raised boom sinks slowly over a shift; oil or grease on the brake disc; the boom angle changes with the drive switched off.",
+          "procedure": {
+            "title": "Clean or replace the boom hoist brake pads",
+            "steps": [
+              "Lower the boom onto its rest or latch it up before any work on the brake",
+              "Find and stop the source of oil on the disc",
+              "Degrease the disc and replace contaminated or worn pads as a set",
+              "Set the pad clearance to 1 mm",
+              "Hold the boom at 45 degrees for ten minutes and watch the angle"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Boom down and latched, trolley parked",
+              "Fall protection worn and anchored"
+            ]
+          },
+          "parts": [
+            "Brake pad set",
+            "Brake cleaner"
+          ],
+          "tools": [
+            "Vernier caliper",
+            "Feeler gauge",
+            "Torque wrench 40–200 Nm"
+          ],
+          "minutes": 180,
+          "verify": [
+            "Pad thickness recorded and above 6 mm",
+            "Boom angle changes by less than 0.1 degree in ten minutes with the drive off"
+          ],
+          "leads_to": [
+            {
+              "cause": "boom_limit_not_made",
+              "why": "A boom that sinks off its upper position leaves the boom-up limit switch."
+            }
+          ]
+        },
+        {
+          "name": "boom_angle_signal",
+          "title": "Boom angle signal unstable",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_boom_encoder_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "jumping",
+                "no_signal"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Boom angle encoder",
+          "signs": "The boom angle on the screen jumps or freezes while the boom moves smoothly; the boom slows down too early or stops before its rest.",
+          "procedure": {
+            "title": "Repair the boom angle encoder",
+            "steps": [
+              "Check the encoder coupling at the boom hinge",
+              "Check the plug and the cable in the hinge loop",
+              "Replace the worn or wet part",
+              "Set the angle to zero with the boom on its rest and raise it once fully"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Boom down and latched, trolley parked",
+              "Fall protection worn and anchored"
+            ]
+          },
+          "parts": [
+            "Boom angle encoder",
+            "Encoder coupling",
+            "Encoder cable"
+          ],
+          "tools": [
+            "Hex key set",
+            "Multimeter",
+            "Digital angle gauge"
+          ],
+          "minutes": 120,
+          "verify": [
+            "Screen angle within 0.5 degree of the angle gauge at rest and fully raised",
+            "Angle changes smoothly through one full raise and lower"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "GD17",
+      "description": "Gantry drive and storm anchor fault",
+      "manual": "SYN-STS40",
+      "page": 40,
+      "causes": [
+        {
+          "name": "storm_pin_not_raised",
+          "title": "Storm pin not raised",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "sts_storm_pin_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "lowered",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_gantry_motor_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Storm pin",
+          "signs": "Gantry travel is refused after a storm stand-by or a shift change; one pin still sits in its quay socket; the pin lever is in the down position.",
+          "procedure": {
+            "title": "Raise and secure the storm pin",
+            "steps": [
+              "Walk both sides and find the pin that is down",
+              "Clean sand and rust from the socket and the pin",
+              "Raise the pin and fit its keeper",
+              "Grease the pin and check the pin-up switch is made"
+            ],
+            "preconditions": [
+              "Work permit issued"
+            ]
+          },
+          "parts": [
+            "Pin keeper and chain"
+          ],
+          "tools": [
+            "Grease gun",
+            "Wire brush",
+            "Lever bar"
+          ],
+          "minutes": 30,
+          "verify": [
+            "All storm pins show raised",
+            "Each pin moves freely by hand over its full stroke"
+          ]
+        },
+        {
+          "name": "storm_pin_switch",
+          "title": "Storm pin limit switch not made",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_storm_pin_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "mismatch",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_gantry_motor_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Storm pin",
+          "signs": "Every pin is up and kept by eye, but the screen shows one neither up nor down; worse after quay washing or a knock from a vehicle.",
+          "procedure": {
+            "title": "Adjust or replace the storm pin limit switch",
+            "steps": [
+              "Confirm by eye that the pin is fully up and kept",
+              "Check the switch lever, its roller and the cable gland",
+              "Set the switch so it changes over in the last 10 mm of pin travel",
+              "Replace a switch with water inside",
+              "Lower and raise the pin three times and watch the signal"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          },
+          "parts": [
+            "Limit switch with roller lever",
+            "Cable gland"
+          ],
+          "tools": [
+            "Small spanners",
+            "Multimeter",
+            "Paint marker"
+          ],
+          "minutes": 45,
+          "verify": [
+            "The signal follows the pin on three lower and raise cycles",
+            "Switch housing dry and its gland tight"
+          ]
+        },
+        {
+          "name": "gantry_motor_tripped",
+          "title": "One gantry motor not driving",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_gantry_motor_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "one_not_driving",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_storm_pin_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Gantry drive",
+          "signs": "The crane travels slowly and the other motors on that corner run hot; one motor fan is still while its neighbours spin; a motor protection switch is out in the gantry cabinet.",
+          "procedure": {
+            "title": "Find and restore the gantry motor that is not driving",
+            "steps": [
+              "Find the tripped motor protection switch and note which motor it feeds",
+              "Measure the motor windings and their insulation to earth",
+              "Turn the motor by hand with its brake released to check for a seized bearing or gearbox",
+              "Replace the motor or free the mechanical fault",
+              "Reset and compare the currents of all motors on that corner"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          },
+          "parts": [
+            "Gantry motor",
+            "Motor protection switch"
+          ],
+          "tools": [
+            "Insulation tester",
+            "Multimeter",
+            "Clamp meter",
+            "Lifting sling"
+          ],
+          "minutes": 240,
+          "verify": [
+            "Winding insulation above 1 megohm to earth",
+            "Currents of the motors on one corner within 10 % of each other",
+            "No motor protection switch trips in thirty minutes of travel"
+          ],
+          "leads_to": [
+            {
+              "cause": "gantry_skew",
+              "why": "A leg driven by fewer motors falls behind the other leg."
+            }
+          ]
+        },
+        {
+          "name": "gantry_wheel_worn",
+          "title": "Gantry wheel flange worn or flat-spotted",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_gantry_wheel_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "flange_wear",
+                "flat_spot"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Gantry wheels",
+          "signs": "A steady thump that speeds up with travel speed; bright metal flakes along the quay rail; one wheel flange looks sharp or thin.",
+          "procedure": {
+            "title": "Replace the worn gantry wheel",
+            "steps": [
+              "Measure the flange thickness and the tread diameter of every wheel in the bogie",
+              "Jack the bogie at the marked points and support it",
+              "Change the wheel with its bearings as an assembly",
+              "Check the new wheel sits square to the rail",
+              "Travel the full quay length and listen"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Wind below the working limit"
+            ]
+          },
+          "parts": [
+            "Gantry wheel assembly with bearings",
+            "Axle keeper plates and bolts"
+          ],
+          "tools": [
+            "Flange wear gauge",
+            "Hydraulic jack 100 t and stands",
+            "Torque wrench 200–800 Nm",
+            "Outside caliper"
+          ],
+          "minutes": 480,
+          "verify": [
+            "Flange thickness above 20 mm on every wheel of the bogie",
+            "Tread diameters in one bogie within 2 mm of each other",
+            "No thump over a full travel"
+          ],
+          "leads_to": [
+            {
+              "cause": "gantry_skew",
+              "why": "Wheels of unequal diameter make one leg travel further per turn."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "HV18",
+      "description": "High-voltage supply and transformer fault",
+      "manual": "SYN-STS40",
+      "page": 42,
+      "causes": [
+        {
+          "name": "hv_feeder_tripped",
+          "title": "Quay feeder tripped or main switch open",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_hv_supply_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "absent",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_transformer_temp_c",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "High-voltage supply",
+          "signs": "The whole crane goes dark at once and only the battery-backed lights and screens stay on; the neighbouring cranes may still be working.",
+          "procedure": {
+            "title": "Restore the high-voltage supply with the substation",
+            "steps": [
+              "Tell the control room and ask the substation for the reason of the trip",
+              "Do not re-close before the reason is known",
+              "Walk the trailing cable from the quay pit to the reel and look for damage",
+              "Have the authorised person re-close the feeder",
+              "Switch on control power and check every drive becomes ready"
+            ],
+            "preconditions": [
+              "Work permit issued"
+            ]
+          },
+          "tools": [
+            "Radio to the control room",
+            "Hand lamp"
+          ],
+          "minutes": 60,
+          "verify": [
+            "High-voltage supply shows present on all three phases",
+            "No protection relay flag left unexplained in the substation log"
+          ],
+          "leads_to": [
+            {
+              "cause": "ups_on_battery",
+              "why": "With no supply the UPS carries the control system until its battery is empty."
+            }
+          ]
+        },
+        {
+          "name": "hv_phase_missing",
+          "title": "One high-voltage phase missing",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_hv_supply_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "phase_missing",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_transformer_temp_c",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "High-voltage supply",
+          "signs": "Motors growl and several drives trip on supply faults together; lights are dim or uneven; the phase voltages on the power screen are far apart.",
+          "procedure": {
+            "title": "Find and replace the blown high-voltage fuse",
+            "steps": [
+              "Stop all motions and switch off the drives",
+              "Isolate, test dead and earth the high-voltage switchgear",
+              "Check all three fuses and their striker pins",
+              "Replace all three fuses with the rating on the panel",
+              "Look for the reason: a damaged cable, a wet termination or a slip ring fault",
+              "Remove the earths and have the feeder re-closed"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Quay feeder isolated, earthed and locked out"
+            ]
+          },
+          "parts": [
+            "High-voltage fuse set of three"
+          ],
+          "tools": [
+            "High-voltage tester and earthing set",
+            "Insulating gloves of the right class",
+            "Insulation tester 5 kV"
+          ],
+          "minutes": 180,
+          "verify": [
+            "The three phase voltages within 2 % of each other",
+            "Insulation of the cable and transformer primary above 100 megohm",
+            "All drives become ready without a supply fault"
+          ]
+        },
+        {
+          "name": "transformer_overheating",
+          "title": "Main transformer overheating",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_transformer_temp_c",
+              "cell": "ABNORMAL",
+              "op": "gt",
+              "value": 100,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_transformer_fan_state",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "sts_hv_supply_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Main transformer",
+          "signs": "A temperature warning in the afternoon or during a run of heavy lifts; the transformer room feels hot although its fan runs; the cooling ducts are furred with dust.",
+          "procedure": {
+            "title": "Clean the transformer and reduce its load until it cools",
+            "steps": [
+              "Ask the control room to slow the work until the temperature falls",
+              "Isolate, test dead and earth the transformer",
+              "Vacuum the windings and the cooling ducts from top to bottom",
+              "Check every connection for heat marks and tighten to the plate torque",
+              "Clear the room air inlets and outlets",
+              "Re-energise and log the temperature every ten minutes for an hour"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Quay feeder isolated, earthed and locked out"
+            ]
+          },
+          "parts": [
+            "Room inlet filter mats"
+          ],
+          "tools": [
+            "Vacuum cleaner with a plastic nozzle",
+            "Torque wrench 40–200 Nm",
+            "Infrared thermometer",
+            "High-voltage tester and earthing set"
+          ],
+          "minutes": 240,
+          "verify": [
+            "Transformer temperature settles below 90 C in normal work",
+            "No connection more than 10 C hotter than its neighbours"
+          ]
+        },
+        {
+          "name": "transformer_fan_stopped",
+          "title": "Transformer room fan stopped",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_transformer_fan_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "stopped",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_hv_supply_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Main transformer",
+          "signs": "The transformer room is quiet and still; no air moves at the outlet grille; the fan thermostat calls for cooling but nothing starts.",
+          "procedure": {
+            "title": "Restore the transformer room fan",
+            "steps": [
+              "Check the fan breaker and its thermostat setting, 35 C",
+              "Spin the fan by hand and listen to the bearings",
+              "Replace the fan motor or the thermostat",
+              "Run the fan and feel the air at the outlet grille"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          },
+          "parts": [
+            "Fan motor",
+            "Room thermostat"
+          ],
+          "tools": [
+            "Multimeter",
+            "Clamp meter",
+            "Spanner set"
+          ],
+          "minutes": 90,
+          "verify": [
+            "The fan starts when the thermostat is turned below room temperature",
+            "Fan current within the plate value"
+          ],
+          "leads_to": [
+            {
+              "cause": "transformer_overheating",
+              "why": "Without forced air the transformer cannot shed its heat under load."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "LV19",
+      "description": "Low-voltage and control power fault",
+      "manual": "SYN-STS40",
+      "page": 44,
+      "causes": [
+        {
+          "name": "ups_on_battery",
+          "title": "UPS running on battery",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_ups_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "on_battery",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_control_24v",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Control system UPS",
+          "signs": "The UPS beeps every few seconds; a battery symbol on the cabin screen; the mains input light on the UPS is off while the crane supply is on.",
+          "procedure": {
+            "title": "Restore the UPS input supply",
+            "steps": [
+              "Note the remaining battery time on the UPS display",
+              "Check the UPS input breaker and the socket or terminals feeding it",
+              "Reset the breaker once; if it trips again, measure the input for a short circuit",
+              "Confirm the UPS returns to mains and starts charging"
+            ],
+            "preconditions": [
+              "Work permit issued"
+            ]
+          },
+          "parts": [
+            "UPS input breaker"
+          ],
+          "tools": [
+            "Multimeter",
+            "Insulated screwdrivers"
+          ],
+          "minutes": 30,
+          "verify": [
+            "The UPS shows on mains and charging",
+            "Battery back above 90 % before the crane is left unattended"
+          ],
+          "leads_to": [
+            {
+              "cause": "plc_stopped",
+              "why": "When the battery runs out the PLC loses power and can stay in stop when power returns."
+            }
+          ]
+        },
+        {
+          "name": "ups_battery_end",
+          "title": "UPS battery at the end of its life",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_ups_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "battery_fault",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_control_24v",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Control system UPS",
+          "signs": "The control system restarts at every short supply dip; the UPS shows a battery warning; the battery case is swollen or more than four years old.",
+          "procedure": {
+            "title": "Replace the UPS battery set",
+            "steps": [
+              "Put the UPS in bypass as its label describes",
+              "Disconnect and lift out the old battery set",
+              "Fit the new set, same voltage and capacity, and write the date on it",
+              "Return the UPS from bypass and run its battery test"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          },
+          "parts": [
+            "UPS battery set"
+          ],
+          "tools": [
+            "Insulated spanners",
+            "Multimeter",
+            "Battery lifting strap"
+          ],
+          "minutes": 60,
+          "verify": [
+            "The UPS battery test passes",
+            "The control system stays up when the UPS input is switched off for one minute"
+          ]
+        },
+        {
+          "name": "control_24v_weak",
+          "title": "24 V control supply weak or overloaded",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_control_24v",
+              "cell": "ABNORMAL",
+              "op": "lt",
+              "value": 22,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_ups_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "24 V control supply",
+          "signs": "Relays chatter and sensors flicker when a large valve or contactor pulls in; signals come and go in several cabinets; the supply unit is hot or its output light blinks.",
+          "procedure": {
+            "title": "Find the overload and restore the 24 V supply",
+            "steps": [
+              "Measure the 24 V at the supply unit and at the furthest cabinet",
+              "Measure the load current against the unit rating",
+              "Switch the feeder breakers off one at a time to find a circuit that drags the voltage down",
+              "Repair the shorted or wet circuit, or replace a supply unit that cannot hold its voltage",
+              "Set the output to 24.5 V under load"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          },
+          "parts": [
+            "24 V supply unit",
+            "Electronic feeder breaker"
+          ],
+          "tools": [
+            "Multimeter",
+            "Clamp meter for direct current"
+          ],
+          "minutes": 120,
+          "verify": [
+            "Between 24 and 25 V at the supply unit and above 23 V at the furthest cabinet",
+            "Load current below 80 % of the unit rating",
+            "No dip below 23 V when the largest contactor pulls in"
+          ],
+          "leads_to": [
+            {
+              "cause": "remote_io_dead",
+              "why": "A remote station drops out when its 24 V falls below what it needs."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "PL20",
+      "description": "PLC and I/O module fault",
+      "manual": "SYN-STS40",
+      "page": 46,
+      "causes": [
+        {
+          "name": "plc_stopped",
+          "title": "PLC in stop after a power loss",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_plc_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "stop",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_io_module_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Crane PLC",
+          "signs": "Every motion is refused and the screens show old values; the stop light on the PLC is lit; it began when power returned after an outage.",
+          "procedure": {
+            "title": "Restart the PLC and find why it stopped",
+            "steps": [
+              "Read and write down the entry in the PLC diagnostic buffer",
+              "Check the 24 V at the PLC and the memory card is seated",
+              "Set the mode switch to run",
+              "If it will not run, reload the released program from the crane's backup card",
+              "Test every emergency stop and limit before work resumes"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "PLC memory card with the released program",
+            "PLC backup battery"
+          ],
+          "tools": [
+            "Service laptop with the crane project",
+            "Multimeter"
+          ],
+          "minutes": 60,
+          "verify": [
+            "The PLC shows run with no fault light",
+            "Program version on the screen matches the released version in the crane log",
+            "Emergency stop and hoist upper limit tested and working"
+          ]
+        },
+        {
+          "name": "plc_module_fault",
+          "title": "PLC module failed",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_plc_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "module_fault",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_io_module_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Crane PLC",
+          "signs": "A red fault light on one module in the main rack; the PLC stops again within seconds of each restart; started after lightning or water in the cabinet.",
+          "procedure": {
+            "title": "Replace the failed PLC module",
+            "steps": [
+              "Read which slot is reported in the diagnostic buffer",
+              "Switch off the rack supply",
+              "Replace the module with the same type and move the front connector across",
+              "Switch on and let the PLC load the module settings",
+              "Test the signals that pass through that module"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "PLC module of the same type"
+          ],
+          "tools": [
+            "Service laptop with the crane project",
+            "Small screwdrivers",
+            "Earthing wrist strap"
+          ],
+          "minutes": 90,
+          "verify": [
+            "No fault light on any module in the rack",
+            "The diagnostic buffer shows no new entry after one hour of work"
+          ]
+        },
+        {
+          "name": "io_module_failed",
+          "title": "Remote I/O module failed or unplugged",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_io_module_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "channel_fault",
+                "module_missing"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "remote_io_power",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Remote I/O module",
+          "signs": "A handful of signals from one place are wrong while the rest of that station works; one module shows a red light; a sensor cable was changed or pinched shortly before.",
+          "procedure": {
+            "title": "Replace the remote I/O module or clear the shorted channel",
+            "steps": [
+              "Find the module and channel on the diagnostic screen",
+              "Unplug the field cable of that channel and see if the fault clears",
+              "Repair a shorted sensor cable, or replace the module",
+              "Press the module fully onto its base until it clicks",
+              "Operate each signal on the module and watch it on the screen"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          },
+          "parts": [
+            "Remote I/O module of the same type",
+            "Sensor cable with moulded plug"
+          ],
+          "tools": [
+            "Multimeter",
+            "Small screwdrivers"
+          ],
+          "minutes": 60,
+          "verify": [
+            "Every module on the station shows a green light",
+            "Each signal on the changed module follows its sensor"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "OC21",
+      "description": "Operator cabin control fault",
+      "manual": "SYN-STS40",
+      "page": 48,
+      "causes": [
+        {
+          "name": "joystick_offset",
+          "title": "Joystick signal offset at rest",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_joystick_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "offset",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_seat_switch",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Operator joystick",
+          "signs": "A motion creeps with hands off the lever, or will not start because the lever is not seen at zero; the lever feels loose or does not spring back to the centre.",
+          "procedure": {
+            "title": "Replace or re-centre the joystick",
+            "steps": [
+              "Watch the raw lever value on the diagnostic screen with hands off",
+              "Check the return spring and the centre detent",
+              "Replace the joystick unit if the value at rest is more than 2 % from zero",
+              "Run the zero-setting routine on the screen",
+              "Try every motion slowly in both directions"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "Joystick unit"
+          ],
+          "tools": [
+            "Small screwdrivers",
+            "Hex key set"
+          ],
+          "minutes": 60,
+          "verify": [
+            "Lever value at rest within 1 % of zero on both axes",
+            "No motion starts until the lever leaves the centre detent"
+          ]
+        },
+        {
+          "name": "joystick_no_signal",
+          "title": "Joystick cable or plug failed",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_joystick_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "no_signal",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_seat_switch",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Operator joystick",
+          "signs": "One lever does nothing at all while the other lever works; the fault comes and goes when the seat is turned or slid; a plug under the armrest is loose.",
+          "procedure": {
+            "title": "Repair the joystick connection",
+            "steps": [
+              "Open the armrest cover",
+              "Check the plug latch and look for broken strands where the cable bends",
+              "Replace the cable or the plug",
+              "Move the seat through its full travel while watching the lever value"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "Joystick cable with plug"
+          ],
+          "tools": [
+            "Small screwdrivers",
+            "Multimeter",
+            "Cable ties"
+          ],
+          "minutes": 45,
+          "verify": [
+            "The lever value follows the lever smoothly with the seat at both ends of its travel"
+          ]
+        },
+        {
+          "name": "seat_switch_open",
+          "title": "Seat switch not made",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "sts_seat_switch",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "not_made",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_joystick_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Operator seat",
+          "signs": "The levers work only when the operator sits heavily or leans back; motions cut out on a bump; common with a light operator or a new seat cushion.",
+          "procedure": {
+            "title": "Adjust or replace the seat switch",
+            "steps": [
+              "Lift the seat cushion and inspect the switch and its plug",
+              "Adjust the switch so it is made with a 40 kg weight on the seat",
+              "Replace a switch that sticks or a plug with green contacts",
+              "Never bridge the switch"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "Seat switch",
+            "Seat switch plug"
+          ],
+          "tools": [
+            "Multimeter",
+            "Test weight 40 kg",
+            "Small spanners"
+          ],
+          "minutes": 30,
+          "verify": [
+            "The switch is made with 40 kg on the seat and opens when the seat is empty",
+            "All motions stop within the set delay when the operator stands up"
+          ]
+        },
+        {
+          "name": "cabin_level_fault",
+          "title": "Cabin levelling out of position",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_cabin_level_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "tilted",
+                "not_responding"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Operator cabin",
+          "signs": "The cabin floor slopes or the cabin rocks when the trolley brakes; the levelling pump runs without effect; oil below a cabin suspension cylinder.",
+          "procedure": {
+            "title": "Repair the cabin levelling",
+            "steps": [
+              "Park the trolley and keep people out from under the cabin",
+              "Check the oil level of the levelling unit and look for leaks",
+              "Replace a leaking cylinder or hose and top up",
+              "Level the cabin with the manual buttons and check the level sensor zero"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Boom down and latched, trolley parked",
+              "Fall protection worn and anchored"
+            ]
+          },
+          "parts": [
+            "Levelling cylinder",
+            "Hydraulic hose",
+            "Level sensor"
+          ],
+          "tools": [
+            "Spirit level",
+            "Spanner set",
+            "Oil filling pump with filter"
+          ],
+          "minutes": 180,
+          "verify": [
+            "Cabin floor level within 0.5 degree in both directions",
+            "The cabin returns to level within 10 seconds of a trolley stop"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "LT22",
+      "description": "Lighting and aviation light fault",
+      "manual": "SYN-STS40",
+      "page": 50,
+      "causes": [
+        {
+          "name": "aviation_lamp_failed",
+          "title": "Aviation warning lamp failed",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_aviation_light_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "one_out",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Aviation warning lights",
+          "signs": "One red light on the boom tip or the top frame is dark at night while the others are lit; a lamp monitor message on the screen.",
+          "procedure": {
+            "title": "Replace the aviation warning lamp",
+            "steps": [
+              "Report the dark light to the control room as the site rule requires",
+              "Isolate the lighting circuit",
+              "Replace the lamp unit and its seal",
+              "Cover the light sensor to switch the lights on and count them from the quay"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Fall protection worn and anchored",
+              "Wind below the working limit"
+            ]
+          },
+          "parts": [
+            "Aviation lamp unit",
+            "Lens seal"
+          ],
+          "tools": [
+            "Small spanners",
+            "Multimeter",
+            "Tool lanyards"
+          ],
+          "minutes": 90,
+          "verify": [
+            "Every aviation light is lit with the light sensor covered",
+            "The lamp monitor message has cleared"
+          ]
+        },
+        {
+          "name": "aviation_circuit_dead",
+          "title": "Aviation light circuit without supply",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_aviation_light_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "all_out",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Aviation warning lights",
+          "signs": "No red light anywhere on the crane after dusk; the floodlights still work; the light sensor window is painted over, dirty or cracked.",
+          "procedure": {
+            "title": "Restore the aviation light circuit",
+            "steps": [
+              "Report it to the control room as the site rule requires",
+              "Check the circuit breaker and the earth leakage switch",
+              "Clean the light sensor and cover it: the lights must come on",
+              "Replace the sensor or the contactor that does not switch"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          },
+          "parts": [
+            "Light sensor",
+            "Lighting contactor"
+          ],
+          "tools": [
+            "Multimeter",
+            "Insulation tester",
+            "Soft cloth"
+          ],
+          "minutes": 60,
+          "verify": [
+            "All aviation lights come on within one minute of covering the sensor",
+            "Lights go off again in daylight"
+          ]
+        },
+        {
+          "name": "floodlight_failed",
+          "title": "Floodlight or its driver failed",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "sts_floodlight_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "some_out",
+                "flickering"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Floodlights",
+          "signs": "A dark patch on the ship or the quay at night; one fitting flickers or glows weakly; water inside a fitting after rain.",
+          "procedure": {
+            "title": "Replace the floodlight or its driver",
+            "steps": [
+              "Note which fittings are dark from the quay",
+              "Isolate the lighting circuit",
+              "Replace the driver, or the whole fitting if water got in",
+              "Seal the cable entry and aim the fitting at its mark"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Boom down and latched, trolley parked",
+              "Fall protection worn and anchored",
+              "Wind below the working limit"
+            ]
+          },
+          "parts": [
+            "Floodlight fitting",
+            "Lamp driver",
+            "Cable gland"
+          ],
+          "tools": [
+            "Spanner set",
+            "Multimeter",
+            "Tool lanyards"
+          ],
+          "minutes": 90,
+          "verify": [
+            "Every floodlight is lit and steady",
+            "No dark patch on the quay lanes under the crane"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "LB23",
+      "description": "Lubrication system fault",
+      "manual": "SYN-STS40",
+      "page": 52,
+      "causes": [
+        {
+          "name": "grease_reservoir_empty",
+          "title": "Grease reservoir empty",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "sts_lube_reservoir",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "empty",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_lube_pump_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Central lubrication",
+          "signs": "A low-level message that has been acknowledged for days; the follower plate sits at the bottom of the reservoir; bearings and couplings look dry at their seals.",
+          "procedure": {
+            "title": "Refill the grease reservoir and bleed the pump",
+            "steps": [
+              "Fill through the filler nipple with the grease on the reservoir label, never by opening the lid",
+              "Open the bleed screw until grease comes without air",
+              "Start an extra lubrication cycle",
+              "Check fresh grease appears at the furthest bearing"
+            ],
+            "preconditions": [
+              "Work permit issued"
+            ]
+          },
+          "parts": [
+            "Grease of the grade on the reservoir label"
+          ],
+          "tools": [
+            "Filling pump with clean hose",
+            "Rags"
+          ],
+          "minutes": 45,
+          "verify": [
+            "Reservoir level at the upper mark",
+            "The cycle indicator pin on the last distributor moves during the extra cycle"
+          ],
+          "leads_to": [
+            {
+              "cause": "drum_coupling_worn",
+              "why": "A drum coupling that runs without grease wears to its limit quickly."
+            }
+          ]
+        },
+        {
+          "name": "grease_pump_not_cycling",
+          "title": "Grease pump not cycling",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_lube_pump_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "not_cycling",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_lube_reservoir",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Central lubrication",
+          "signs": "A lubrication cycle message on the screen; the reservoir level has not dropped for weeks; no fresh grease collar at the wheel and sheave bearings.",
+          "procedure": {
+            "title": "Restore the grease pump",
+            "steps": [
+              "Check the pump breaker and the timer setting: 4 minutes every 2 running hours",
+              "Start a cycle by hand and listen to the motor",
+              "Check the pressure at the pump outlet reaches 150 bar",
+              "Replace a pump element or motor that does not build pressure"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          },
+          "parts": [
+            "Pump element",
+            "Pump motor"
+          ],
+          "tools": [
+            "Pressure gauge 0–400 bar",
+            "Multimeter",
+            "Spanner set"
+          ],
+          "minutes": 90,
+          "verify": [
+            "Outlet pressure reaches 150 bar within one cycle",
+            "The cycle switch on the main distributor reports a full cycle"
+          ],
+          "leads_to": [
+            {
+              "cause": "gantry_wheel_worn",
+              "why": "Wheel flanges and bearings that get no grease wear fast."
+            }
+          ]
+        },
+        {
+          "name": "grease_line_blocked",
+          "title": "Grease line blocked or broken",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_lube_line_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "blocked",
+                "broken_line"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_lube_reservoir",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Central lubrication",
+          "signs": "Grease drips from a pipe or lies in a heap on a walkway; the pump relief valve spits grease; one bearing is dry while its neighbours are fed.",
+          "procedure": {
+            "title": "Repair the grease line or distributor",
+            "steps": [
+              "Follow the line from the dry point back to its distributor",
+              "Replace a crushed, broken or rubbed-through line",
+              "Loosen the outlets of a blocked distributor one by one to find the outlet that will not pass grease",
+              "Replace the distributor or free the blocked bearing point",
+              "Run an extra cycle and check each outlet"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Fall protection worn and anchored"
+            ]
+          },
+          "parts": [
+            "Grease line with fittings",
+            "Progressive distributor"
+          ],
+          "tools": [
+            "Spanner set",
+            "Hand grease gun",
+            "Pipe cutter"
+          ],
+          "minutes": 120,
+          "verify": [
+            "Every outlet of the repaired distributor gives grease in one cycle",
+            "The relief valve stays closed through the cycle"
+          ],
+          "leads_to": [
+            {
+              "cause": "trolley_wheel_rail",
+              "why": "A trolley wheel flange that runs dry on the rail wears quickly."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "GB24",
+      "description": "Hoist gearbox fault",
+      "manual": "SYN-STS40",
+      "page": 54,
+      "causes": [
+        {
+          "name": "gearbox_oil_low",
+          "title": "Gearbox oil low or leaking at a seal",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_gearbox_oil_level",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "low",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_gearbox_oil_condition",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist gearbox",
+          "signs": "Oil on the gearbox feet or in the drip tray; the sight glass shows air; a wet streak under the input or output shaft seal.",
+          "procedure": {
+            "title": "Stop the leak and top up the gearbox oil",
+            "steps": [
+              "Clean the gearbox and find the highest wet point",
+              "Clear the breather: a blocked breather pushes oil past the seals",
+              "Replace the leaking seal or tighten the leaking cover to its torque",
+              "Top up to the middle of the sight glass with the oil on the plate",
+              "Run for thirty minutes and look again"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "Shaft seal",
+            "Breather",
+            "Gear oil of the grade on the plate"
+          ],
+          "tools": [
+            "Oil filling pump with filter",
+            "Seal driver",
+            "Torque wrench 40–200 Nm",
+            "Drip tray and absorbent pads"
+          ],
+          "minutes": 240,
+          "verify": [
+            "Oil level in the middle of the sight glass with the gearbox at rest",
+            "No fresh oil at the repaired point after thirty minutes"
+          ],
+          "leads_to": [
+            {
+              "cause": "gearbox_oil_hot",
+              "why": "With too little oil the gears run hot."
+            }
+          ]
+        },
+        {
+          "name": "gearbox_oil_hot",
+          "title": "Gearbox oil overheating",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_gearbox_oil_temp_c",
+              "cell": "ABNORMAL",
+              "op": "gt",
+              "value": 85,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_gearbox_oil_level",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist gearbox",
+          "signs": "A gearbox temperature warning in heavy work; the housing is too hot to keep a hand on; the oil cooler fins are matted with dust or its fan is still.",
+          "procedure": {
+            "title": "Restore gearbox cooling",
+            "steps": [
+              "Let the gearbox cool with the hoist at rest",
+              "Blow the oil cooler fins clean from the clean side",
+              "Check the cooler fan and the oil circulation pump run",
+              "Replace the oil filter if its indicator shows red",
+              "Resume work and log the temperature"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "Oil filter element",
+            "Cooler fan motor"
+          ],
+          "tools": [
+            "Compressed air lance",
+            "Infrared thermometer",
+            "Filter strap wrench"
+          ],
+          "minutes": 90,
+          "verify": [
+            "Oil temperature settles below 75 C in normal work",
+            "Oil leaving the cooler at least 8 C cooler than oil entering it"
+          ],
+          "leads_to": [
+            {
+              "cause": "gearbox_oil_degraded",
+              "why": "Oil that has been overheated turns dark and loses its film strength."
+            }
+          ]
+        },
+        {
+          "name": "gearbox_bearing_wear",
+          "title": "Gearbox bearing or gear wear",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_gearbox_vibration",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "raised",
+                "knocking"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_gearbox_oil_level",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist gearbox",
+          "signs": "A rumble or a regular knock that follows hoist speed; the walkway trembles near the gearbox; bright flakes on the magnetic drain plug.",
+          "procedure": {
+            "title": "Inspect the gearbox and plan its repair",
+            "steps": [
+              "Take the crane out of heavy work until the gearbox is inspected",
+              "Measure vibration at each bearing housing and record it",
+              "Pull the magnetic plug and take an oil sample",
+              "Open the inspection cover and look at the tooth flanks",
+              "Replace the bearing or exchange the gearbox as the findings require"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "Bearing set",
+            "Inspection cover gasket",
+            "Gear oil of the grade on the plate"
+          ],
+          "tools": [
+            "Vibration meter",
+            "Stethoscope or listening rod",
+            "Inspection lamp",
+            "Oil sample bottle"
+          ],
+          "minutes": 480,
+          "verify": [
+            "Vibration at every bearing housing below 4.5 mm/s",
+            "No new flakes on the magnetic plug after one week",
+            "No knock at any hoist speed, with and without load"
+          ]
+        },
+        {
+          "name": "gearbox_oil_degraded",
+          "title": "Gearbox oil contaminated or degraded",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_gearbox_oil_condition",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "milky",
+                "dark_burnt"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_gearbox_oil_level",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist gearbox",
+          "signs": "The oil in the sight glass is cloudy like milk or dark with a burnt smell; foam on the oil; water drops inside the filler cap.",
+          "procedure": {
+            "title": "Change the gearbox oil and stop the water getting in",
+            "steps": [
+              "Drain the oil warm into a marked container",
+              "Find how water entered: breather, cover seal or a leaking cooler",
+              "Flush with a small quantity of new oil and drain again",
+              "Fit a new filter and breather and fill to the middle of the sight glass",
+              "Take a sample after one week"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "Gear oil of the grade on the plate",
+            "Oil filter element",
+            "Breather with drying insert"
+          ],
+          "tools": [
+            "Oil drain pump and container",
+            "Oil filling pump with filter",
+            "Oil sample bottle"
+          ],
+          "minutes": 240,
+          "verify": [
+            "New oil clear and bright in the sight glass after one hour of running",
+            "Water content of the one-week sample below 0.05 %"
+          ],
+          "leads_to": [
+            {
+              "cause": "gearbox_bearing_wear",
+              "why": "Water or burnt oil no longer protects bearings and tooth flanks."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "CG25",
+      "description": "Hoist coupling fault",
+      "manual": "SYN-STS40",
+      "page": 56,
+      "causes": [
+        {
+          "name": "motor_coupling_worn",
+          "title": "Hoist motor coupling element worn",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_motor_coupling_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "backlash",
+                "element_broken"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_coupling_alignment",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist motor coupling",
+          "signs": "A clack when the hoist starts or changes direction; rubber crumbs or red dust inside the coupling guard; the brake disc on the coupling wobbles slightly.",
+          "procedure": {
+            "title": "Replace the hoist motor coupling element",
+            "steps": [
+              "Remove the coupling guard",
+              "Turn one half against the other by hand and measure the play",
+              "Slide the motor back on its base and replace the elastic element",
+              "Re-align the motor and tighten the base bolts to 400 Nm",
+              "Check the brake disc run-out and refit the guard"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "Coupling elastic element",
+            "Coupling bolts and lock nuts"
+          ],
+          "tools": [
+            "Dial gauge with magnetic base",
+            "Straightedge and feeler gauge",
+            "Torque wrench 200–800 Nm",
+            "Jacking bolts"
+          ],
+          "minutes": 240,
+          "verify": [
+            "No play by hand between the coupling halves",
+            "Brake disc run-out below 0.1 mm",
+            "No clack on ten hoist starts and reversals"
+          ],
+          "leads_to": [
+            {
+              "cause": "hoist_encoder_coupling",
+              "why": "Backlash and vibration at the motor shake the small encoder coupling loose."
+            }
+          ]
+        },
+        {
+          "name": "drum_coupling_worn",
+          "title": "Hoist drum coupling worn to its limit",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_drum_coupling_wear",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "at_limit",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_motor_coupling_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist drum coupling",
+          "signs": "The wear pointer on the drum coupling has reached its limit mark; a creak from the drum end at each start; dry or rusty grease at the coupling seal.",
+          "procedure": {
+            "title": "Replace the hoist drum coupling",
+            "steps": [
+              "Take the crane out of service: this coupling carries the whole load",
+              "Land the spreader and take the ropes off the drum or secure them",
+              "Support the drum and remove the coupling",
+              "Fit the new coupling, fill it with grease and set the wear pointer to zero",
+              "Lift a test load and listen at the drum end"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack",
+              "Fall protection worn and anchored"
+            ]
+          },
+          "parts": [
+            "Drum coupling",
+            "Coupling seal",
+            "Coupling grease"
+          ],
+          "tools": [
+            "Drum support stands",
+            "Hydraulic puller",
+            "Torque wrench 200–800 Nm",
+            "Grease gun"
+          ],
+          "minutes": 720,
+          "verify": [
+            "Wear pointer at the zero mark",
+            "Fresh grease shows at the seal all round",
+            "A rated test load is lifted and held without noise"
+          ]
+        },
+        {
+          "name": "coupling_misaligned",
+          "title": "Hoist motor and gearbox out of line",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_coupling_alignment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "misaligned",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Hoist motor coupling",
+          "signs": "Vibration that grows with hoist speed; the coupling runs warm; loose or cracked paint at the motor base bolts; it began after a motor change.",
+          "procedure": {
+            "title": "Re-align the hoist motor to the gearbox",
+            "steps": [
+              "Loosen the motor base bolts",
+              "Measure the offset and the angle with dial gauges or a laser tool",
+              "Shim and move the motor until both are within 0.1 mm",
+              "Tighten the base bolts to 400 Nm in a cross pattern and measure again",
+              "Mark the bolts with paint"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "Stainless shim set",
+            "Base bolts and washers"
+          ],
+          "tools": [
+            "Laser alignment tool or two dial gauges",
+            "Torque wrench 200–800 Nm",
+            "Jacking bolts"
+          ],
+          "minutes": 240,
+          "verify": [
+            "Offset and angular error within 0.1 mm after final tightening",
+            "Coupling no more than warm after an hour of work"
+          ],
+          "leads_to": [
+            {
+              "cause": "motor_coupling_worn",
+              "why": "A coupling that works at an angle chews up its elastic element."
+            },
+            {
+              "cause": "gearbox_bearing_wear",
+              "why": "Misalignment loads the gearbox input bearing sideways."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "MV26",
+      "description": "Machinery house ventilation and air conditioning fault",
+      "manual": "SYN-STS40",
+      "page": 58,
+      "causes": [
+        {
+          "name": "mh_fan_stopped",
+          "title": "Machinery house ventilation fan stopped",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_mh_fan_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "stopped",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_mh_filter_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Machinery house ventilation",
+          "signs": "The machinery house is hot and stuffy; the roof fan is silent on a warm day; a room temperature warning on the screen.",
+          "procedure": {
+            "title": "Restore the machinery house fan",
+            "steps": [
+              "Check the fan breaker and overload relay",
+              "Check the room thermostat is set to 30 C",
+              "Turn the fan by hand and check the belt, if fitted",
+              "Replace the motor, belt or thermostat",
+              "Run the fan and feel the draught at the inlet louvres"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          },
+          "parts": [
+            "Fan motor",
+            "Fan belt",
+            "Room thermostat"
+          ],
+          "tools": [
+            "Multimeter",
+            "Clamp meter",
+            "Spanner set"
+          ],
+          "minutes": 120,
+          "verify": [
+            "The fan starts when the thermostat is turned down",
+            "Room temperature within 10 C of the outside air after one hour"
+          ],
+          "leads_to": [
+            {
+              "cause": "gearbox_oil_hot",
+              "why": "In a house without air changes the gearbox cannot shed its heat."
+            }
+          ]
+        },
+        {
+          "name": "mh_filter_blocked",
+          "title": "Machinery house inlet filters blocked",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "sts_mh_filter_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "blocked",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_mh_fan_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Machinery house ventilation",
+          "signs": "The fan runs but the house stays warm; the doors are hard to open because the fan pulls a vacuum; the filter panels are caked with salt and dust.",
+          "procedure": {
+            "title": "Change the machinery house inlet filters",
+            "steps": [
+              "Remove the filter panels one bay at a time",
+              "Fit new panels with the air-flow arrow pointing inwards",
+              "Wash the louvres and clear the drain holes",
+              "Write the date on the panel frames"
+            ],
+            "preconditions": [
+              "Work permit issued"
+            ]
+          },
+          "parts": [
+            "Inlet filter panels"
+          ],
+          "tools": [
+            "Vacuum cleaner",
+            "Water hose",
+            "Dust mask"
+          ],
+          "minutes": 60,
+          "verify": [
+            "The doors open without effort with the fan running",
+            "Room temperature within 10 C of the outside air after one hour"
+          ]
+        },
+        {
+          "name": "eroom_aircon_failed",
+          "title": "Electrical room air conditioner not cooling",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_eroom_aircon_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "not_cooling",
+                "water_leak"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Electrical room air conditioner",
+          "signs": "The electrical room is warm and damp; water on the floor under the indoor unit; several drives warn of high cabinet temperature on the same afternoon.",
+          "procedure": {
+            "title": "Restore the electrical room air conditioner",
+            "steps": [
+              "Open the room door for air and tell the control room the drives may need reduced work",
+              "Clean the indoor filter and the outdoor coil",
+              "Clear the condensate drain and its trap",
+              "Have a certified refrigeration technician check the gas charge and compressor",
+              "Set the room to 24 C and close the door"
+            ],
+            "preconditions": [
+              "Work permit issued"
+            ]
+          },
+          "parts": [
+            "Air conditioner filter",
+            "Condensate drain hose"
+          ],
+          "tools": [
+            "Water hose with soft spray",
+            "Wet vacuum cleaner",
+            "Room thermometer"
+          ],
+          "minutes": 120,
+          "verify": [
+            "Room temperature between 20 and 26 C two hours after the repair",
+            "Condensate drips outside and the floor stays dry",
+            "Air leaving the indoor unit at least 8 C colder than room air"
+          ],
+          "leads_to": [
+            {
+              "cause": "plc_module_fault",
+              "why": "Heat and condensation in the room make electronic modules fail."
+            },
+            {
+              "cause": "ups_battery_end",
+              "why": "Batteries age quickly in a hot room."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "FD27",
+      "description": "Fire detection fault",
+      "manual": "SYN-STS40",
+      "page": 60,
+      "causes": [
+        {
+          "name": "fire_alarm_raised",
+          "title": "Fire alarm raised on the crane",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_fire_panel_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "alarm",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Fire detection",
+          "signs": "Sounders and beacons are running; the panel names a zone in the machinery house or the electrical room; smoke or a hot smell may be present.",
+          "procedure": {
+            "title": "Respond to the fire alarm",
+            "steps": [
+              "Treat every alarm as real: stop work, land the load if it is safe, and leave by the marked route",
+              "Call the control room and give the zone shown on the panel",
+              "Do not use the elevator and do not open the door of the zone",
+              "After the fire team clears the crane, find what set off the detector",
+              "Reset the panel only with the supervisor's agreement"
+            ],
+            "preconditions": []
+          },
+          "tools": [
+            "Radio to the control room"
+          ],
+          "minutes": 60,
+          "verify": [
+            "Panel back to normal with the cause written in the crane log",
+            "Any discharged extinguisher replaced before work resumes"
+          ]
+        },
+        {
+          "name": "smoke_detector_dirty",
+          "title": "Smoke detector dirty or failed",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_fire_panel_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "detector_fault",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Fire detection",
+          "signs": "A fault light and a slow beep at the panel, with no alarm; one detector is named on the display; grinding, welding or sweeping was done nearby.",
+          "procedure": {
+            "title": "Clean or replace the smoke detector",
+            "steps": [
+              "Tell the control room the zone is under maintenance",
+              "Twist the named detector off its base",
+              "Replace it with the same type; clean detectors only as their maker allows",
+              "Test it with test smoke and watch the panel",
+              "Return the zone to normal"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Fall protection worn and anchored"
+            ]
+          },
+          "parts": [
+            "Smoke detector of the same type"
+          ],
+          "tools": [
+            "Detector test smoke",
+            "Detector removal pole"
+          ],
+          "minutes": 30,
+          "verify": [
+            "The panel shows the alarm from the new detector within 30 seconds of the test smoke",
+            "No fault light after the test is reset"
+          ]
+        },
+        {
+          "name": "fire_panel_supply",
+          "title": "Fire panel supply or battery fault",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_fire_panel_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "supply_fault",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Fire detection",
+          "signs": "The power light on the panel is amber; the panel beeps after every supply interruption; the standby batteries carry a date more than four years old.",
+          "procedure": {
+            "title": "Restore the fire panel supply",
+            "steps": [
+              "Check the panel feeder breaker and fuse",
+              "Measure the charger output: 27 to 28 V",
+              "Replace both standby batteries together and date them",
+              "Switch the feeder off for one minute and confirm the panel keeps running"
+            ],
+            "preconditions": [
+              "Work permit issued"
+            ]
+          },
+          "parts": [
+            "Standby battery pair",
+            "Panel fuse"
+          ],
+          "tools": [
+            "Multimeter",
+            "Small screwdrivers"
+          ],
+          "minutes": 45,
+          "verify": [
+            "Power light green",
+            "The panel runs on its batteries for one minute with the feeder off and reports it"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "EL28",
+      "description": "Elevator fault",
+      "manual": "SYN-STS40",
+      "page": 62,
+      "causes": [
+        {
+          "name": "elevator_door_lock",
+          "title": "Elevator landing door lock not made",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "sts_elevator_door_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "not_locked",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_elevator_safety_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Elevator",
+          "signs": "The car will not leave a landing; a door looks shut but can be rattled; grit in the door track or a bent lock keeper.",
+          "procedure": {
+            "title": "Clean and adjust the landing door lock",
+            "steps": [
+              "Put the elevator in inspection mode",
+              "Clean the door track and the lock keeper",
+              "Adjust the keeper so the lock bolt enters by at least 7 mm",
+              "Check the lock contact opens before the door can be pulled open",
+              "Open and close every landing door three times"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          },
+          "parts": [
+            "Door lock with contact",
+            "Door track rollers"
+          ],
+          "tools": [
+            "Steel rule",
+            "Small spanners",
+            "Multimeter",
+            "Brush"
+          ],
+          "minutes": 60,
+          "verify": [
+            "The car cannot start with any landing door unlocked",
+            "The lock bolt enters by at least 7 mm on every landing"
+          ]
+        },
+        {
+          "name": "elevator_safety_tripped",
+          "title": "Elevator safety gear tripped",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_elevator_safety_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "tripped",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_elevator_cable_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Elevator",
+          "signs": "The car is stuck between landings and will not move either way; it happened with a jolt on the way down; the overspeed device shows its red flag.",
+          "procedure": {
+            "title": "Release the passengers and have the safety gear reset",
+            "steps": [
+              "Speak to anyone in the car and call the control room",
+              "Bring passengers out only by the rescue procedure posted at the machine",
+              "Keep the elevator locked off until the authorised elevator technician has examined rack, pinion and safety gear",
+              "Reset the safety gear as its label describes",
+              "Run empty over the full height before releasing it for use"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Fall protection worn and anchored"
+            ]
+          },
+          "parts": [
+            "Overspeed device seal"
+          ],
+          "tools": [
+            "Rescue kit kept at the elevator machine",
+            "Radio"
+          ],
+          "minutes": 180,
+          "verify": [
+            "Examination and reset entered in the elevator log",
+            "A drop test with the test load passes",
+            "A full empty run up and down without noise or jolt"
+          ]
+        },
+        {
+          "name": "elevator_cable_snagged",
+          "title": "Elevator trailing cable snagged",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_elevator_cable_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "snagged",
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Elevator",
+          "signs": "The car stops at the same height each time; the trailing cable hangs outside its basket or guides; worse in strong wind.",
+          "procedure": {
+            "title": "Free and secure the elevator trailing cable",
+            "steps": [
+              "Lock the elevator off",
+              "Free the cable and inspect its sheath over the full length",
+              "Replace a cable with a cut or crushed sheath",
+              "Straighten or replace bent cable guides",
+              "Run the full height slowly and watch the cable from the leg platform"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Fall protection worn and anchored",
+              "Wind below the working limit"
+            ]
+          },
+          "parts": [
+            "Trailing cable",
+            "Cable guide"
+          ],
+          "tools": [
+            "Insulation tester",
+            "Spanner set",
+            "Tool lanyards"
+          ],
+          "minutes": 150,
+          "verify": [
+            "The cable lays into its basket over the full travel",
+            "Insulation between cores and to earth above 1 megohm"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "TL29",
+      "description": "Trim, list and skew system fault",
+      "manual": "SYN-STS40",
+      "page": 64,
+      "causes": [
+        {
+          "name": "tls_cylinder_drifting",
+          "title": "Trim, list and skew cylinder leaking and drifting",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_tls_cylinder_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "drifting",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_tls_position_signal",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Trim, list and skew system",
+          "signs": "The spreader slowly tilts or turns by itself and the operator corrects it again and again; oil on the backreach girder below the cylinders; the pump starts every few minutes.",
+          "procedure": {
+            "title": "Reseal or replace the drifting cylinder",
+            "steps": [
+              "Bring all cylinders to mid-stroke and mark the rods",
+              "After ten minutes see which rod has moved",
+              "Take the rope load off that cylinder and lock it mechanically",
+              "Replace the cylinder or its seals and holding valve",
+              "Bleed the circuit and repeat the ten-minute test"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack",
+              "Fall protection worn and anchored"
+            ]
+          },
+          "parts": [
+            "Cylinder seal kit",
+            "Load-holding valve",
+            "Hydraulic oil of the grade on the tank plate"
+          ],
+          "tools": [
+            "Steel rule and paint marker",
+            "Pressure gauge 0–250 bar with test hose",
+            "Spanner set",
+            "Drip tray and absorbent pads"
+          ],
+          "minutes": 300,
+          "verify": [
+            "No rod moves more than 2 mm in ten minutes under the empty spreader",
+            "The pump rests for at least fifteen minutes between starts"
+          ],
+          "leads_to": [
+            {
+              "cause": "rope_length_uneven",
+              "why": "A cylinder that creeps changes the rope length at one corner and the spreader hangs tilted."
+            }
+          ]
+        },
+        {
+          "name": "tls_valve_stuck",
+          "title": "Trim, list and skew valve not switching",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_tls_cylinder_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "not_moving",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_tls_position_signal",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Trim, list and skew system",
+          "signs": "One of trim, list or skew does not answer the cabin switch while the other two work; the spreader cannot be squared to a ship that lies tilted.",
+          "procedure": {
+            "title": "Replace the valve or coil of the function that does not move",
+            "steps": [
+              "Operate the function and listen for the valve",
+              "Measure the coil and check its plug lamp",
+              "Push the manual override: if the cylinder moves, the fault is electrical",
+              "Replace the coil, or the valve if the override does nothing",
+              "Operate all three functions to both ends"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack",
+              "Fall protection worn and anchored"
+            ]
+          },
+          "parts": [
+            "Directional valve",
+            "Valve coil"
+          ],
+          "tools": [
+            "Multimeter",
+            "Hex key set",
+            "Drip tray and absorbent pads"
+          ],
+          "minutes": 90,
+          "verify": [
+            "Trim, list and skew each reach both ends of their range",
+            "Each returns to the zero mark on the home command"
+          ]
+        },
+        {
+          "name": "tls_position_sensor",
+          "title": "Trim, list and skew position sensor out of range",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_tls_position_signal",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "out_of_range",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_tls_cylinder_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Trim, list and skew system",
+          "signs": "The home command leaves the spreader visibly out of square; the screen shows a cylinder position that cannot be true; the fault came after a cylinder or sensor was changed.",
+          "procedure": {
+            "title": "Replace and zero the cylinder position sensor",
+            "steps": [
+              "Compare each rod position by steel rule with the value on the screen",
+              "Check the sensor cable and plug of the one that disagrees",
+              "Replace the sensor",
+              "Set all cylinders to their mid-stroke marks and store the zero",
+              "Hang the empty spreader and check it is level"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack",
+              "Fall protection worn and anchored"
+            ]
+          },
+          "parts": [
+            "Cylinder position sensor",
+            "Sensor cable with moulded plug"
+          ],
+          "tools": [
+            "Steel rule",
+            "Multimeter",
+            "Spirit level"
+          ],
+          "minutes": 120,
+          "verify": [
+            "Screen position within 3 mm of the measured rod position on every cylinder",
+            "The empty spreader hangs level after the home command"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "SN30",
+      "description": "Snag protection fault",
+      "manual": "SYN-STS40",
+      "page": 66,
+      "causes": [
+        {
+          "name": "snag_event",
+          "title": "Snag: spreader or container caught while hoisting",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "sts_snag_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "tripped",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_snag_pressure_bar",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Snag protection",
+          "signs": "A bang and a sudden hoist stop while lifting out of a ship's cell; the rope load jumped far above the container weight; the snag cylinders have let rope out.",
+          "procedure": {
+            "title": "Recover from a snag and inspect the load path",
+            "steps": [
+              "Do not hoist again; lower a little to free the container if the ship's side confirms it is safe",
+              "Land the load and take the crane out of service",
+              "Inspect ropes, rope ends, sheaves, the headblock and the spreader frame for damage",
+              "Reset the snag cylinders to home and check the accumulator pressure",
+              "Lift a light container slowly before normal work"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "tools": [
+            "Rope caliper",
+            "Hand lamp",
+            "Binoculars"
+          ],
+          "minutes": 180,
+          "verify": [
+            "The inspection is recorded and signed by the supervisor",
+            "Snag protection shows ready with all cylinders home",
+            "A slow test lift shows equal load on the four corners within 10 %"
+          ],
+          "leads_to": [
+            {
+              "cause": "rope_broken_wires",
+              "why": "The shock load of a snag can break wires and deform the rope."
+            },
+            {
+              "cause": "snag_cylinder_not_home",
+              "why": "After a release the cylinders stay out until they are reset."
+            }
+          ]
+        },
+        {
+          "name": "snag_pressure_low",
+          "title": "Snag protection accumulator pressure low",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_snag_pressure_bar",
+              "cell": "ABNORMAL",
+              "op": "lt",
+              "value": 180,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_snag_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Snag protection",
+          "signs": "Snag protection reports not ready at the start of a shift; the pressure falls overnight; the charging pump runs long or often.",
+          "procedure": {
+            "title": "Restore the snag protection pressure",
+            "steps": [
+              "Check the oil level and look for leaks at the cylinders and the valve block",
+              "Check the gas pre-charge of each accumulator: 120 bar with the oil side empty",
+              "Have a trained person recharge with nitrogen only, or replace the accumulator bladder",
+              "Start the pump and time the charge to 200 bar",
+              "Watch the pressure for thirty minutes with the pump off"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "Accumulator bladder kit",
+            "Hydraulic oil of the grade on the tank plate"
+          ],
+          "tools": [
+            "Nitrogen charging set with gauge",
+            "Pressure gauge 0–400 bar",
+            "Spanner set"
+          ],
+          "minutes": 150,
+          "verify": [
+            "Oil pressure reaches 200 bar and the pump stops",
+            "Pressure falls by less than 5 bar in thirty minutes with the pump off"
+          ]
+        },
+        {
+          "name": "snag_cylinder_not_home",
+          "title": "Snag cylinder not at its home position",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_snag_cylinder_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "extended",
+                "mismatch"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_snag_pressure_bar",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Snag protection",
+          "signs": "The hoist is limited to slow speed; one corner of the spreader hangs low; a cylinder rod behind the machinery house shows more bright metal than the others.",
+          "procedure": {
+            "title": "Return the snag cylinders to home",
+            "steps": [
+              "Land the spreader so the ropes are slack",
+              "Run the reset sequence from the maintenance panel",
+              "If one cylinder does not return, check its valve and its home sensor, gap 3 mm",
+              "Replace the faulty valve or sensor",
+              "Hang the empty spreader and check it is level"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "Proximity sensor",
+            "Valve coil"
+          ],
+          "tools": [
+            "Feeler gauge",
+            "Multimeter",
+            "Spanner set"
+          ],
+          "minutes": 90,
+          "verify": [
+            "All snag cylinders show home",
+            "Full hoist speed is available",
+            "The empty spreader hangs level"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PL-STS40",
+      "code": "LS31",
+      "description": "Travel limit fault",
+      "manual": "SYN-STS40",
+      "page": 68,
+      "causes": [
+        {
+          "name": "hoist_limit_stuck",
+          "title": "Hoist end limit switch stuck or its striker moved",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_hoist_limit_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "upper_stuck",
+                "lower_stuck"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_hoist_position_sync",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist limit switches",
+          "signs": "The hoist refuses one direction although the spreader is far from the end; the limit shows made on the screen all the time; a weight-operated switch hangs on a twisted chain.",
+          "procedure": {
+            "title": "Free or replace the hoist end limit switch",
+            "steps": [
+              "Find which limit is shown as made",
+              "Check its lever, weight, chain or striker for a jam",
+              "Replace a switch that does not spring back",
+              "Set the upper limit to stop the headblock 2 m below the trolley frame",
+              "Run slowly into each limit twice"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack",
+              "Fall protection worn and anchored"
+            ]
+          },
+          "parts": [
+            "Limit switch with lever",
+            "Weight chain and shackle"
+          ],
+          "tools": [
+            "Measuring tape",
+            "Small spanners",
+            "Multimeter"
+          ],
+          "minutes": 90,
+          "verify": [
+            "The hoist stops 2 m below the trolley frame at slow speed and still clear of it at full speed",
+            "Both limits show clear in mid-travel"
+          ]
+        },
+        {
+          "name": "hoist_position_ref_lost",
+          "title": "Hoist position out of step with the geared limit switch",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_hoist_position_sync",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "offset",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_hoist_limit_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist limit switches",
+          "signs": "Slowdown before the upper or lower end comes at the wrong height; a position comparison message; it began after rope work or an encoder change.",
+          "procedure": {
+            "title": "Re-reference the hoist position",
+            "steps": [
+              "Land the empty spreader on the quay at the reference mark",
+              "Check the geared limit switch drive coupling or chain is tight",
+              "Store the reference height on the maintenance screen",
+              "Reset the cams of the geared limit switch to their marks",
+              "Hoist to the upper slowdown and compare with the height table in the cabin"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Spreader landed and ropes slack"
+            ]
+          },
+          "parts": [
+            "Limit switch drive coupling"
+          ],
+          "tools": [
+            "Hex key set",
+            "Measuring tape or laser distance meter"
+          ],
+          "minutes": 60,
+          "verify": [
+            "Screen height within 50 mm of the measured height at the quay and at the upper slowdown",
+            "Slowdown and stop act at the heights in the cabin table"
+          ]
+        },
+        {
+          "name": "trolley_limit_struck",
+          "title": "Trolley end limit switch struck out of place",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_trolley_limit_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "stuck_made",
+                "not_made_at_end"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Trolley limit switches",
+          "signs": "The trolley is refused in one direction in the middle of the girder, or reaches the buffers without slowing; a bent switch lever or striker plate at the girder end.",
+          "procedure": {
+            "title": "Reset the trolley end limit switch",
+            "steps": [
+              "Travel slowly to the end concerned and stop short of it",
+              "Straighten or replace the striker plate and the switch lever",
+              "Set the stop limit to act 1.5 m before the buffer and the slowdown 6 m before it",
+              "Run into the limits at slow speed, then at full speed"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Boom down and latched, trolley parked",
+              "Fall protection worn and anchored"
+            ]
+          },
+          "parts": [
+            "Limit switch with roller lever",
+            "Striker plate"
+          ],
+          "tools": [
+            "Measuring tape",
+            "Spanner set",
+            "Paint marker"
+          ],
+          "minutes": 90,
+          "verify": [
+            "From full speed the trolley stops at least 0.5 m before the buffer",
+            "The limit shows clear everywhere between the ends"
+          ]
+        },
+        {
+          "name": "boom_limit_not_made",
+          "title": "Boom up or down limit switch not made",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "sts_boom_limit_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "up_not_made",
+                "down_not_made"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_boom_encoder_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Boom limit switches",
+          "signs": "The boom reaches its end but the drive keeps pushing until it times out; trolley travel onto the boom is refused although the boom is down; the switch target at the hinge is bent.",
+          "procedure": {
+            "title": "Adjust the boom end limit switch",
+            "steps": [
+              "Bring the boom to the end concerned and confirm the position by eye",
+              "Check the switch, its target and its cable at the hinge",
+              "Set the gap to 4 mm and lock the bracket",
+              "Raise and lower the boom once fully"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Fall protection worn and anchored",
+              "Wind below the working limit"
+            ]
+          },
+          "parts": [
+            "Proximity sensor",
+            "Sensor bracket"
+          ],
+          "tools": [
+            "Feeler gauge",
+            "Spanner set",
+            "Paint marker"
+          ],
+          "minutes": 60,
+          "verify": [
+            "Up and down limits each show made at their end and clear in between",
+            "The boom drive stops without a time-out at both ends"
+          ]
         }
       ]
     },
@@ -5294,6 +9970,332 @@
       "manual": "SYN-RTG16",
       "page": null,
       "causes": []
+    }
+  ],
+  "inspections": [
+    {
+      "id": "PL-STS40:hoist_brake_inspection",
+      "model": "PL-STS40",
+      "title": "Hoist brake inspection",
+      "every": "weekly",
+      "steps": [
+        "Watch both brakes open and close on a hoist command without load: full stroke, both together",
+        "Measure the lining thickness on both shoes of each brake; plan replacement below 6 mm, replace below 5 mm",
+        "Look for oil under each thruster and for blue marks or scoring on the discs",
+        "Check the brake-open and wear switches are tight and their cams marked"
+      ],
+      "prevents": [
+        "lining_worn",
+        "thruster_failed",
+        "brake_switch_misadjusted"
+      ],
+      "manual": "SYN-STS40",
+      "page": 70
+    },
+    {
+      "id": "PL-STS40:rope_inspection_hoist_trolley_and_boom",
+      "model": "PL-STS40",
+      "title": "Rope inspection: hoist, trolley and boom",
+      "every": "every 250 running hours",
+      "steps": [
+        "Run each rope past a fixed point at slow speed and look for broken wires, kinks, flat spots and rust",
+        "Measure the rope diameter at the drum crossover zones and at the sheaves used most",
+        "Check every rope lies in its groove and the drum turns are tight and even",
+        "Check the rope ends, clamps and the trolley rope tensioner position",
+        "Record the findings against the discard criteria of the rope standard used by the terminal"
+      ],
+      "prevents": [
+        "rope_broken_wires",
+        "rope_off_sheave",
+        "trolley_rope_slack",
+        "boom_rope_slack"
+      ],
+      "manual": "SYN-STS40",
+      "page": 70
+    },
+    {
+      "id": "PL-STS40:spreader_service",
+      "model": "PL-STS40",
+      "title": "Spreader service",
+      "every": "weekly",
+      "steps": [
+        "Land the spreader on stands and clean the corners",
+        "Grease the twistlocks and turn them ten times; check each head with the wear gauge",
+        "Check every landing pin moves freely and springs back",
+        "Check hoses, cylinders and the oil level; wipe and look again after cycling every function",
+        "Check the slide pads and grease the telescope beams",
+        "Check the spreader plug, its seal and its latch"
+      ],
+      "prevents": [
+        "twistlock_jammed",
+        "landing_pin_stuck",
+        "spreader_oil_low",
+        "telescope_binding",
+        "spreader_cable_fault"
+      ],
+      "manual": "SYN-STS40",
+      "page": 70
+    },
+    {
+      "id": "PL-STS40:air_filters_motor_blowers_drive_cabinets_and_machinery_house",
+      "model": "PL-STS40",
+      "title": "Air filters: motor blowers, drive cabinets and machinery house",
+      "every": "every 250 running hours",
+      "steps": [
+        "Change or clean the hoist motor blower inlet filters",
+        "Change the filter mats in the drive cabinet doors and roof outlets",
+        "Change the machinery house inlet panels when they are grey over more than half their face",
+        "Check every fan runs and air can be felt at each outlet"
+      ],
+      "prevents": [
+        "blower_airflow_weak",
+        "hoist_drive_cooling_blocked",
+        "mh_filter_blocked"
+      ],
+      "manual": "SYN-STS40",
+      "page": 71
+    },
+    {
+      "id": "PL-STS40:hoist_gearbox_oil_and_condition_check",
+      "model": "PL-STS40",
+      "title": "Hoist gearbox oil and condition check",
+      "every": "every 500 running hours",
+      "steps": [
+        "Check the oil level in the sight glass with the gearbox at rest and look at its colour",
+        "Look for oil at the shaft seals, covers and the drain plug; check the breather is clear",
+        "Note the oil temperature after a run of work and compare with the last record",
+        "Listen at each bearing housing and measure vibration; compare with the last record",
+        "Every 2000 running hours take an oil sample; change the oil every 8000 hours or when the sample says so"
+      ],
+      "prevents": [
+        "gearbox_oil_low",
+        "gearbox_oil_degraded",
+        "gearbox_bearing_wear",
+        "gearbox_oil_hot"
+      ],
+      "manual": "SYN-STS40",
+      "page": 71
+    },
+    {
+      "id": "PL-STS40:coupling_inspection",
+      "model": "PL-STS40",
+      "title": "Coupling inspection",
+      "every": "every 1000 running hours",
+      "steps": [
+        "With the hoist locked out, remove the guard of each motor coupling and check the elastic element and the play",
+        "Read the wear pointer on each drum coupling and record it",
+        "Check the paint marks on the motor base bolts are unbroken",
+        "Check the trolley drive coupling in the same way",
+        "After any motor or gearbox change, measure the alignment before the crane goes back to work"
+      ],
+      "prevents": [
+        "motor_coupling_worn",
+        "drum_coupling_worn",
+        "coupling_misaligned",
+        "trolley_coupling_worn"
+      ],
+      "manual": "SYN-STS40",
+      "page": 71
+    },
+    {
+      "id": "PL-STS40:central_lubrication_check",
+      "model": "PL-STS40",
+      "title": "Central lubrication check",
+      "every": "weekly",
+      "steps": [
+        "Check the reservoir level and refill through the filler nipple before it reaches the lower mark",
+        "Start an extra cycle and watch the indicator pin on each distributor move",
+        "Walk the grease lines and look for leaks, rubbed pipes and heaps of grease",
+        "Check a fresh grease collar shows at the sheave, wheel and drum bearings"
+      ],
+      "prevents": [
+        "grease_reservoir_empty",
+        "grease_pump_not_cycling",
+        "grease_line_blocked"
+      ],
+      "manual": "SYN-STS40",
+      "page": 72
+    },
+    {
+      "id": "PL-STS40:trolley_brake_wheels_rail_and_festoon_inspection",
+      "model": "PL-STS40",
+      "title": "Trolley brake, wheels, rail and festoon inspection",
+      "every": "monthly",
+      "steps": [
+        "Measure the trolley brake friction disc and the air gap",
+        "Check the stopping distance from full speed against the mark on the girder",
+        "Walk the trolley rail: joints, clips and wear; measure the wheel flanges with the gauge",
+        "Check every festoon carrier rolls freely and the loops hang evenly"
+      ],
+      "prevents": [
+        "trolley_brake_lining_worn",
+        "trolley_wheel_rail",
+        "festoon_snag"
+      ],
+      "manual": "SYN-STS40",
+      "page": 72
+    },
+    {
+      "id": "PL-STS40:gantry_wheels_brakes_rail_clamps_and_storm_pins_inspection",
+      "model": "PL-STS40",
+      "title": "Gantry wheels, brakes, rail clamps and storm pins inspection",
+      "every": "monthly",
+      "steps": [
+        "Measure the wheel flanges of every bogie with the gauge and look for flat spots",
+        "After ten minutes of travel compare the brake and bearing temperatures of all bogies",
+        "Set and release the rail clamps and watch the jaws; check the clamp unit oil level",
+        "Lower and raise every storm pin, clean the sockets and grease the pins",
+        "Check the storm pin and clamp signals follow what is seen"
+      ],
+      "prevents": [
+        "gantry_wheel_worn",
+        "gantry_brake_dragging",
+        "rail_clamp_not_released",
+        "storm_pin_not_raised",
+        "storm_pin_switch"
+      ],
+      "manual": "SYN-STS40",
+      "page": 72
+    },
+    {
+      "id": "PL-STS40:limit_switch_function_test",
+      "model": "PL-STS40",
+      "title": "Limit switch function test",
+      "every": "every three months",
+      "steps": [
+        "Run the empty hoist slowly into the upper slowdown and stop limits and measure where it stops",
+        "Run the trolley slowly into the slowdown and stop limits at both ends",
+        "Raise and lower the boom once and check the up, down and latch signals",
+        "Compare the hoist height on the screen with the reference mark on the quay",
+        "Check every limit switch lever, striker and bracket is tight and marked with paint"
+      ],
+      "prevents": [
+        "hoist_limit_stuck",
+        "trolley_limit_struck",
+        "boom_limit_not_made",
+        "boom_latch_switch",
+        "hoist_position_ref_lost"
+      ],
+      "manual": "SYN-STS40",
+      "page": 73
+    },
+    {
+      "id": "PL-STS40:load_cell_and_overload_test",
+      "model": "PL-STS40",
+      "title": "Load cell and overload test",
+      "every": "every six months",
+      "steps": [
+        "Hang the empty spreader free and compare the reading with its marked weight",
+        "Lift the certified test weight and compare the reading; calibrate if it is more than 1 % out",
+        "Check the overload trip acts with the test weight plus the overload margin",
+        "Inspect each load cell cable, plug and gland for crushing and water"
+      ],
+      "prevents": [
+        "load_cell_drift",
+        "load_cell_cable"
+      ],
+      "manual": "SYN-STS40",
+      "page": 73
+    },
+    {
+      "id": "PL-STS40:high_voltage_equipment_transformer_and_slip_ring_inspection",
+      "model": "PL-STS40",
+      "title": "High-voltage equipment, transformer and slip ring inspection",
+      "every": "yearly",
+      "steps": [
+        "Have the authorised person isolate, test dead and earth the supply",
+        "Vacuum the transformer and check its connections for heat marks",
+        "Check the transformer room fan and its thermostat",
+        "Open the slip ring housing, measure the brushes and clean the rings",
+        "Check the high-voltage fuses, their holders and the cable terminations for tracking marks",
+        "Measure and record the insulation of the trailing cable"
+      ],
+      "prevents": [
+        "transformer_overheating",
+        "transformer_fan_stopped",
+        "slipring_worn",
+        "hv_phase_missing"
+      ],
+      "manual": "SYN-STS40",
+      "page": 73
+    },
+    {
+      "id": "PL-STS40:control_power_and_electrical_room_check",
+      "model": "PL-STS40",
+      "title": "Control power and electrical room check",
+      "every": "every three months",
+      "steps": [
+        "Run the UPS battery test and read the date on the batteries; replace after four years",
+        "Measure each 24 V supply under load and compare the load current with the rating",
+        "Clean the air conditioner filter and coil and check the condensate runs away",
+        "Read the room temperature record for the hottest week"
+      ],
+      "prevents": [
+        "ups_battery_end",
+        "control_24v_weak",
+        "eroom_aircon_failed"
+      ],
+      "manual": "SYN-STS40",
+      "page": 74
+    },
+    {
+      "id": "PL-STS40:fire_detection_and_elevator_safety_test",
+      "model": "PL-STS40",
+      "title": "Fire detection and elevator safety test",
+      "every": "every six months",
+      "steps": [
+        "Tell the control room, then test every smoke detector with test smoke",
+        "Switch off the fire panel feeder for one minute and confirm it runs on its batteries",
+        "Check every elevator landing door lock: the car must not start with a door unlocked",
+        "Have the authorised elevator technician make the safety gear drop test",
+        "Enter the results in the fire and elevator logs"
+      ],
+      "prevents": [
+        "smoke_detector_dirty",
+        "fire_panel_supply",
+        "elevator_door_lock",
+        "elevator_safety_tripped"
+      ],
+      "manual": "SYN-STS40",
+      "page": 74
+    },
+    {
+      "id": "PL-STS40:snag_protection_and_trim_list_and_skew_hydraulics_check",
+      "model": "PL-STS40",
+      "title": "Snag protection and trim, list and skew hydraulics check",
+      "every": "monthly",
+      "steps": [
+        "Read the accumulator pressure at the start of a shift and after thirty minutes with the pump off",
+        "Check the gas pre-charge of each accumulator every six months",
+        "Look for oil at the cylinders, hoses and valve blocks on the backreach",
+        "Mark the cylinder rods at mid-stroke and look for movement after ten minutes",
+        "Check all snag cylinders show home"
+      ],
+      "prevents": [
+        "snag_pressure_low",
+        "tls_cylinder_drifting",
+        "snag_cylinder_not_home"
+      ],
+      "manual": "SYN-STS40",
+      "page": 74
+    },
+    {
+      "id": "PL-STS40:lights_and_anemometer_check",
+      "model": "PL-STS40",
+      "title": "Lights and anemometer check",
+      "every": "monthly",
+      "steps": [
+        "At dusk count the aviation warning lights from the quay",
+        "Switch on the floodlights and note any dark or flickering fitting",
+        "Compare the wind reading with the neighbouring crane's and watch the cups turn"
+      ],
+      "prevents": [
+        "aviation_lamp_failed",
+        "floodlight_failed",
+        "anemometer_frozen"
+      ],
+      "manual": "SYN-STS40",
+      "page": 75
     }
   ]
 }

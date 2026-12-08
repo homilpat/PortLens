@@ -19,8 +19,8 @@ Provenance, license, hash and publication permission for every source are in `da
 
 ## Synthetic crane manual (PL-STS40)
 
-`synthetic/manuals/SYN-STS40-v1.md` is a self-authored maintenance and troubleshooting manual for a fictional
-ship-to-shore container crane: 13 fault codes, 46 causes, 31 pages. It was written from general crane engineering
+`synthetic/manuals/SYN-STS40-v2.md` is a self-authored maintenance and troubleshooting manual for a fictional
+ship-to-shore container crane: 31 fault codes, 105 causes, 16 periodic inspections, 76 pages, with parts, tools, typical times and the faults one cause can lead to. It was written from general crane engineering
 knowledge. Fault codes, limits and procedures are invented; nothing is copied from a manufacturer's manual, and it
 has not been reviewed by a crane maintenance engineer. Do not use it on real equipment.
 
@@ -33,3 +33,15 @@ manual or the PL-STS40 part of `seed.json` by hand.
 
 Reports are issued in the name of **Homil Inc.**, a fictional terminal operator created for this demonstration.
 Its logo (`docs/homil-logo.svg`) was made for this project. Equipment, people and events in the demo are not real.
+
+## Second synthetic manual (PL-RTG16)
+
+`synthetic/manuals/SYN-RTG16-v1.md` is a self-authored manual for a fictional rubber-tyred gantry yard crane:
+10 fault codes, 32 causes, 25 pages, built by `scripts/build_rtg_manual.py` with the same generator. Like the
+first manual it is invented and must not be used on real equipment.
+
+## Technician scripts for evaluation
+
+`synthetic/eval/technician-*.json` hold hand-written first reports and answers in a technician's own words, one
+per cause, for `scripts/eval_agent.py --script`. They replace reports that the tested model would otherwise make
+up from the manual's wording. They are written for this project, not collected from real technicians.

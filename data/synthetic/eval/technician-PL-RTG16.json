@@ -1,0 +1,344 @@
+{
+  "model": "PL-RTG16",
+  "note": "Hand-written technician reports and answers for evaluation. Synthetic.",
+  "causes": {
+    "fuel_low": {
+      "said": "genny keeps dying on me. fires up again, runs a couple of minutes, dies. probably the battery again",
+      "knows": [
+        {"about": ["filter", "bowl", "water", "sludge"], "answer": "glass bowl looks clean to me, nothing sitting in the bottom"},
+        {"about": ["battery", "crank", "starter", "turn over"], "answer": "cranks over strong every time. so maybe not the battery, dunno"},
+        {"about": ["fuel", "tank", "gauge", "diesel", "refuel", "bowser"], "answer": "didn't look at the gauge. bowser never came round last night though, and we ran a double shift"},
+        {"about": ["load", "lift", "hoist", "heavy", "surge", "rev", "when does"], "answer": "goes when she's pulling a heavy box up. revs go up and down, then she quits"}
+      ],
+      "else": "couldn't tell you mate, i'm stood on the ground with a radio"
+    },
+    "fuel_filter_blocked": {
+      "said": "no guts on the heavy ones. sits there ticking over fine all day though",
+      "knows": [
+        {"about": ["tank", "level", "gauge", "how much fuel", "enough fuel", "refuel"], "answer": "plenty in the tank, bowser was here this morning"},
+        {"about": ["filter", "bowl", "water", "sludge", "separator"], "answer": "now you say it, there's dark muck sat in the glass at the bottom. haven't touched it"},
+        {"about": ["battery", "crank", "starter", "starts"], "answer": "starts first turn of the key, no bother"},
+        {"about": ["idle", "smoke", "sound", "noise", "load", "heavy"], "answer": "idles sweet. only bogs down when you ask her for real power"},
+        {"about": ["since", "how long", "began", "recent", "rain", "weather"], "answer": "couple of days, getting worse. we had that heavy rain at the weekend"}
+      ],
+      "else": "no idea. not something i'd have looked at"
+    },
+    "start_battery_weak": {
+      "said": "won't turn over, just clicking. driver reckons she's out of diesel",
+      "knows": [
+        {"about": ["fuel", "diesel", "tank", "gauge"], "answer": "nah, tank's got plenty. looked at the gauge myself"},
+        {"about": ["light", "dim", "dash", "cab"], "answer": "cab lights go right down when you hit the key"},
+        {"about": ["battery", "volt", "terminal", "charger", "meter"], "answer": "haven't put a meter on anything yet"},
+        {"about": ["parked", "stood", "last used", "last run", "since", "how long", "cold", "weather", "morning"], "answer": "she's been parked up since last week, that block was closed. and it's freezing this morning"}
+      ],
+      "else": "don't know. she's not even running so there's not much to see"
+    },
+    "radiator_blocked": {
+      "said": "temp light on again, third afternoon running. fine first thing",
+      "knows": [
+        {"about": ["fuel", "tank", "diesel"], "answer": "fuel's fine, topped up at shift start"},
+        {"about": ["radiator", "fins", "grille", "dust", "debris", "blocked", "airflow"], "answer": "front of the rad is furry. bits of paper and fluff stuck all over it"},
+        {"about": ["coolant", "leak", "smell", "puddle", "wet", "hose"], "answer": "bit of a sweet smell round the engine bay. might be a damp patch underneath, hard to say"},
+        {"about": ["time of day", "how long", "after", "morning", "afternoon", "when"], "answer": "always after lunch, after a good run of boxes. mornings she's happy"}
+      ],
+      "else": "not sure, didn't get that far before they called me to the next one"
+    },
+    "pack_cooling_lost": {
+      "said": "she's gone slow on the lift all by herself. hot one today. battery warning up on the screen",
+      "knows": [
+        {"about": ["module", "balance", "cell"], "answer": "bars all look level on the screen, none sticking out"},
+        {"about": ["contactor", "clunk", "click"], "answer": "heard the usual clunk when i started her up"},
+        {"about": ["fan", "air", "filter", "vent", "outlet", "blow"], "answer": "can't feel anything coming out the back of the battery room. intake mat's grey as an old carpet"},
+        {"about": ["hot", "weather", "temperature", "day", "when"], "answer": "only the hot days. last week when it was cool she never did it"}
+      ],
+      "else": "pass. ask me something i can see from the walkway"
+    },
+    "module_out_of_balance": {
+      "said": "genny's kicking in all the time now. used to sit quiet for ages. fuel guy's moaning at me",
+      "knows": [
+        {"about": ["fan", "cooling", "air", "vent", "temperature", "hot"], "answer": "fan's going, plenty of air out the vent, not running hot"},
+        {"about": ["contactor", "clunk", "click"], "answer": "yeah normal clunk at start, nothing odd"},
+        {"about": ["module", "balance", "cell", "lowest", "bar"], "answer": "there's one bar always shorter than the rest. same one every time i look"},
+        {"about": ["charge", "full", "drain", "empt", "hold"], "answer": "says full, then a few lifts later it's way down. doesn't hold"},
+        {"about": ["since", "how long", "began", "recent"], "answer": "crept up over the last month or so"}
+      ],
+      "else": "honestly haven't a clue on that one"
+    },
+    "pack_contactor_open": {
+      "said": "burning through diesel like mad this week. engine never shuts off. injectors maybe?",
+      "knows": [
+        {"about": ["fan", "cooling", "temperature", "hot", "vent"], "answer": "battery room's cool, fan's running"},
+        {"about": ["clunk", "click", "sound", "noise", "contactor", "hear"], "answer": "come to think of it, no thump from the battery room when she starts. used to be a good solid one"},
+        {"about": ["lower", "regen", "charg"], "answer": "battery doesn't go up when you lower a box anymore. just sits there"},
+        {"about": ["fuel", "leak", "injector", "smoke"], "answer": "no leaks, no smoke, engine runs clean. it just runs all the time"}
+      ],
+      "else": "dunno. i only know what the fuel sheet says"
+    },
+    "precharge_timeout": {
+      "said": "drives won't come ready. nothing moves.",
+      "knows": [
+        {"about": ["resistor", "roof", "burn", "smell"], "answer": "no smell, nothing hot up top"},
+        {"about": ["cabinet", "fan", "filter", "e-room", "electrical room", "temperature", "hot"], "answer": "e-room's cool, fans humming"},
+        {"about": ["off and on", "restart", "reset", "power", "switched", "just before", "shift", "since", "began"], "answer": "night guy says he flicked her off and straight back on to clear something. been like this since"},
+        {"about": ["moving", "motion", "lift", "travel", "when does", "how far"], "answer": "doesn't even get that far. faults before you touch a stick"}
+      ],
+      "else": "no idea. she won't do anything so i can't try it"
+    },
+    "brake_resistor_failed": {
+      "said": "trips out when he's setting a full one down. going up no problem. funny smell too but that might be the truck next door",
+      "knows": [
+        {"about": ["precharge", "pre-charge", "start-up", "startup", "ready"], "answer": "comes up ready fine every time after a reset"},
+        {"about": ["smell", "burn", "hot", "roof", "resistor", "heat"], "answer": "smells scorched up by the grid boxes on the roof. heat coming off them too"},
+        {"about": ["hoisting", "lifting", "raise", "going up"], "answer": "lifting's fine, pulls a full box no bother"},
+        {"about": ["gantry", "travel", "stopping"], "answer": "did it once pulling up at the end of the lane as well"},
+        {"about": ["lower", "heavy", "weight", "empty", "load"], "answer": "only the heavy ones on the way down. empties are fine"}
+      ],
+      "else": "didn't notice. was watching the box not the crane"
+    },
+    "drive_cabinet_hot": {
+      "said": "trips out after an hour or so. leave her twenty minutes and she's fine again. doing my head in",
+      "knows": [
+        {"about": ["precharge", "pre-charge", "start-up", "startup", "ready"], "answer": "starts up clean, ready every time"},
+        {"about": ["resistor", "roof", "smell", "burn"], "answer": "nothing on the roof, no smell"},
+        {"about": ["cabinet", "fan", "filter", "mat", "room", "hot", "warm", "temperature"], "answer": "e-room's like an oven when you open the door. pad on the front of the cabinet is black"},
+        {"about": ["how long", "after", "rest", "cool", "pattern", "when"], "answer": "hour, hour and a half of solid work. rest her and it clears by itself. then round we go again"}
+      ],
+      "else": "look i don't know, i've reset her five times today already"
+    },
+    "tyre_pressure_low": {
+      "said": "pulling to the sea side when she travels. driver says the steering's out",
+      "knows": [
+        {"about": ["cut", "cord", "sidewall", "wear", "worn", "damage", "tread"], "answer": "rubber looks sound, no cuts, tread's even"},
+        {"about": ["chain", "sprocket", "clatter"], "answer": "chains look fine, snug and greased"},
+        {"about": ["corner", "lean", "squat", "sag", "pressure", "flat", "inflat"], "answer": "one corner's sat down a bit, that tyre's squashed out at the bottom. haven't gauged it"},
+        {"about": ["motor", "current", "amps"], "answer": "didn't look at the amps. motor that side felt warmer maybe"},
+        {"about": ["since", "how long", "began", "recent"], "answer": "noticed it this morning. could've been going down for days"}
+      ],
+      "else": "not a clue. i only walked one side of her"
+    },
+    "tyre_damaged": {
+      "said": "thump thump thump when she travels. driver's getting shaken to bits",
+      "knows": [
+        {"about": ["chain", "sprocket"], "answer": "chain's fine, checked that first actually. tight and oiled"},
+        {"about": ["pressure", "inflat", "flat"], "answer": "not gauged them. none of them look flat"},
+        {"about": ["tyre", "rubber", "sidewall", "tread", "cut", "wear", "look"], "answer": "one of them's got a lump on the side wall the size of a fist"},
+        {"about": ["rhythm", "speed", "how often", "regular", "sound", "noise", "thump"], "answer": "once every turn of the wheel. faster she goes, faster it thumps"},
+        {"about": ["since", "how long", "began", "hit", "kerb", "ran over", "recent"], "answer": "dunno. might've clipped something, there's always junk lying about the yard"}
+      ],
+      "else": "couldn't say. didn't crawl under her"
+    },
+    "drive_chain_slack": {
+      "said": "rattle from the back left when she sets off. gearbox on its way out i reckon",
+      "knows": [
+        {"about": ["tyre", "rubber", "tread"], "answer": "tyres are good, new set on that side in spring"},
+        {"about": ["chain", "sag", "slack", "lube", "grease", "rust", "dry"], "answer": "it's hanging down a fair bit in the middle. looks dry, sort of rusty brown"},
+        {"about": ["jerk", "judder", "smooth", "slow speed", "creep", "inching"], "answer": "juddery when he's inching. alright once she's rolling"},
+        {"about": ["gearbox", "oil", "leak"], "answer": "no oil under the box, to be fair"},
+        {"about": ["start", "revers", "direction", "noise", "sound", "clatter", "when"], "answer": "when she pulls away or changes direction. quiet at steady speed"}
+      ],
+      "else": "no idea, i just heard it from the ground"
+    },
+    "turn_sensor_not_seen": {
+      "said": "wheels have gone round, i'm looking right at them. she still won't travel",
+      "knows": [
+        {"about": ["pressure", "hydraulic", "pump", "oil", "leak"], "answer": "pump sounds normal, they went round at normal speed, no oil about"},
+        {"about": ["pin", "lock"], "answer": "pins all dropped in, i walked round and looked"},
+        {"about": ["screen", "display", "show", "indicat", "direction"], "answer": "screen's still on the old direction. like it doesn't know they moved"},
+        {"about": ["mud", "dirt", "bracket", "sensor", "bent", "knock", "damage", "clean"], "answer": "one corner's caked in mud after that puddle run. bracket there looks a bit skew too"},
+        {"about": ["all four", "fully", "complete", "every wheel"], "answer": "all four right round to the stops, yeah"}
+      ],
+      "else": "don't know. everything i can see looks right, that's the problem"
+    },
+    "turn_pressure_low": {
+      "said": "wheels stuck halfway round. pump's screaming.",
+      "knows": [
+        {"about": ["pin", "lock"], "answer": "pins are clean and free, nothing wrong with them that i can see"},
+        {"about": ["oil", "leak", "puddle", "tank", "level", "sight"], "answer": "there's a wet patch on the ground under one of the rams. glass on the tank looks low"},
+        {"about": ["pump", "noise", "sound", "whine"], "answer": "high whine. never used to do that"},
+        {"about": ["speed", "slow", "how far", "part way", "halfway", "since", "began"], "answer": "been getting slower all week. today they just stopped partway"},
+        {"about": ["pressure", "gauge"], "answer": "haven't put a gauge on yet"}
+      ],
+      "else": "no idea. she's blocking the lane, that's what i know"
+    },
+    "turn_lock_pin_out": {
+      "said": "turned the wheels, now she refuses to move. hydraulics again, bet you",
+      "knows": [
+        {"about": ["pressure", "hydraulic", "pump", "oil", "leak", "slow"], "answer": "to be fair they swung round quick enough. pump sounded fine, no leaks"},
+        {"about": ["rust", "dirt", "grease", "clean", "condition"], "answer": "it's rough round there. rusty and packed with grit"},
+        {"about": ["pin", "lock", "engage", "drop"], "answer": "one pin's sat proud, hasn't gone in. the other three are home"},
+        {"about": ["wheel", "position", "reach", "fully", "turned"], "answer": "wheels are all the way round, lined up nice"}
+      ],
+      "else": "couldn't tell you. it's dark and it's raining"
+    },
+    "guide_sensor_dirty": {
+      "said": "she's all over the place, every lane. driver's steering by hand all shift and he's not happy",
+      "knows": [
+        {"about": ["line", "lane", "one place", "same place", "pavement", "where"], "answer": "every lane, anywhere. not one spot"},
+        {"about": ["encoder", "crab", "side speed", "speeds", "skew"], "answer": "not crabbing, both sides run together. she just drifts off"},
+        {"about": ["sensor", "mud", "dirt", "dust", "clean", "bracket", "knock", "under", "sill"], "answer": "the thing under the beam is plastered in black rubber dust and mud. bracket's got a fresh scrape on it"},
+        {"about": ["since", "how long", "began", "recent", "rain", "wash"], "answer": "since yesterday. yard was a swamp after the rain"}
+      ],
+      "else": "no idea, i'm going off what the driver told me"
+    },
+    "guide_line_broken": {
+      "said": "auto steer kicks out halfway down lane 6. every single time. wants a new sensor i'd say",
+      "knows": [
+        {"about": ["sensor", "dirt", "mud", "clean", "bracket"], "answer": "sensor's clean, wiped it myself. bracket's straight"},
+        {"about": ["other lane", "elsewhere", "every lane", "all lanes", "other block"], "answer": "other lanes she tracks dead straight"},
+        {"about": ["same place", "spot", "where", "location", "pavement", "ground", "surface", "rut", "repair"], "answer": "same spot every pass. they patched the tarmac there last week, and there's a rut as well"},
+        {"about": ["encoder", "crab", "speed"], "answer": "no crabbing, runs square"}
+      ],
+      "else": "don't know, didn't see that"
+    },
+    "gantry_encoder_fault": {
+      "said": "crabbing. land side's getting ahead. driver says it's the tyres",
+      "knows": [
+        {"about": ["tyre", "rubber"], "answer": "tyres look even all round to me"},
+        {"about": ["sensor", "mud", "dirt", "bracket"], "answer": "guide sensor's clean and straight"},
+        {"about": ["line", "lane", "same place", "spot", "pavement"], "answer": "does it everywhere, any lane"},
+        {"about": ["screen", "speed", "display", "side"], "answer": "the two speed numbers on the screen keep jumping apart, even when he's holding her steady"},
+        {"about": ["steer", "correct", "jerk", "smooth", "feel"], "answer": "she snatches back in jolts. not smooth like normal"}
+      ],
+      "else": "not sure. you'd have to ask the driver, he's gone on break"
+    },
+    "sway_sensor_offset": {
+      "said": "trolley's twitching back and forth with the spreader hanging dead still. weird.",
+      "knows": [
+        {"about": ["rope", "diagonal", "slack", "loose"], "answer": "ropes all tight"},
+        {"about": ["damper", "drum", "smell", "burn"], "answer": "dampers feel normal, no smell"},
+        {"about": ["screen", "angle", "display", "reading", "show"], "answer": "screen says she's swinging. she isn't, i'm looking at her"},
+        {"about": ["since", "how long", "began", "recent", "maintenance", "work", "before", "changed"], "answer": "started after the lads were up on the trolley tuesday doing something. didn't ask what"},
+        {"about": ["swing", "sway", "wind"], "answer": "no real swing at all. calm day"}
+      ],
+      "else": "no idea. never seen her do this before"
+    },
+    "antisway_rope_slack": {
+      "said": "spreader swings forever. driver needs three or four goes to land on a box. wind's up today mind",
+      "knows": [
+        {"about": ["damper", "drum", "smell", "burn", "hot"], "answer": "dampers seem alright, drums push back when you turn them, no smell"},
+        {"about": ["rope", "diagonal", "slack", "loose", "tight", "tension"], "answer": "one of the angled ropes is drooping. the others are taut"},
+        {"about": ["screen", "angle", "sensor", "display"], "answer": "screen follows the swing as far as i can tell"},
+        {"about": ["wind", "weather"], "answer": "bit breezy, but she does it on calm days too"},
+        {"about": ["since", "how long", "began", "recent"], "answer": "week or so. getting worse"}
+      ],
+      "else": "dunno, can't see that from down here"
+    },
+    "antisway_damper_failed": {
+      "said": "she won't settle. swings and swings. and something stinks up top",
+      "knows": [
+        {"about": ["rope", "diagonal", "slack", "loose", "tight", "tension"], "answer": "ropes are tight, all four, i pulled on them"},
+        {"about": ["damper", "drum", "turn", "hand", "spin", "resist"], "answer": "one drum spins with no effort at all. the others fight you"},
+        {"about": ["smell", "burn", "hot", "heat"], "answer": "hot burnt smell up by the drums"},
+        {"about": ["screen", "angle", "sensor", "display"], "answer": "angle on the screen looks right, moves with her"}
+      ],
+      "else": "didn't check that. it's a long climb"
+    },
+    "hoist_speed_feedback": {
+      "said": "hoist is surging at steady stick. sometimes trips the second he pulls the lever. brakes dragging i think",
+      "knows": [
+        {"about": ["brake", "hum", "strain", "smell", "hot"], "answer": "brake pops open clean actually. no smell, not hot"},
+        {"about": ["tick", "noise", "sound", "motor", "encoder", "back of"], "answer": "there's a tick-tick from the back end of the motor"},
+        {"about": ["rain", "wash", "water", "wet", "weather", "since", "how long", "began", "recent", "before"], "answer": "since they hosed the machinery house down. or the rain, same day"},
+        {"about": ["load", "empty", "heavy", "weight"], "answer": "empty or loaded, makes no difference"}
+      ],
+      "else": "no idea, wasn't looking at that"
+    },
+    "hoist_brake_slow": {
+      "said": "motor groans before the box comes up. worst first thing. cold morning",
+      "knows": [
+        {"about": ["encoder", "tick", "hunt", "surge", "speed"], "answer": "once she's moving the speed's steady. no surging, no ticking"},
+        {"about": ["brake", "smell", "hot", "heat", "release", "open", "drag"], "answer": "brake's hot and you can smell it after a few lifts. seems lazy opening"},
+        {"about": ["hum", "strain", "noise", "sound", "groan", "delay"], "answer": "hums and leans on it for a second, then lets go and lifts"},
+        {"about": ["cold", "morning", "warm", "weather", "time", "when"], "answer": "first lift of the morning is the worst. eases a bit once she's warm, doesn't go away"}
+      ],
+      "else": "couldn't say. i'm not up there, i'm at the bottom of the ladder"
+    },
+    "cable_chain_snagged": {
+      "said": "trolley trips out at the same spot on the beam. rail joint maybe",
+      "knows": [
+        {"about": ["rail", "joint", "wheel", "track"], "answer": "rail looks fine there, walked it. joint's flush"},
+        {"about": ["chain", "cable", "trough", "tray", "festoon", "twist", "link"], "answer": "the cable carrier's lying twisted over in its tray round about there"},
+        {"about": ["noise", "sound", "crack", "hear"], "answer": "loud crack when she goes past that spot"},
+        {"about": ["hoist", "gantry", "other motion"], "answer": "everything else works. just the trolley"},
+        {"about": ["where", "same place", "spot", "position", "direction", "both ways"], "answer": "always the same place, about a third out from the land side. both directions"}
+      ],
+      "else": "no idea. only been up there the once"
+    },
+    "landing_sensor_bent": {
+      "said": "she's sat flat on the box and won't lock. one corner lamp's out",
+      "knows": [
+        {"about": ["cable", "plug", "connector", "headblock", "flicker"], "answer": "plug's tight, latch is home. the other lamps are rock steady"},
+        {"about": ["flat", "seated", "level", "sitting", "gap"], "answer": "dead flat on all four corners, i can see it from here"},
+        {"about": ["knock", "hit", "bang", "impact", "hard landing", "bracket", "bent", "damage", "before"], "answer": "driver caught a cell guide with that corner earlier. the little bracket there looks pushed in"},
+        {"about": ["light", "lamp", "indicat", "signal", "which corner"], "answer": "three corners show down, one stays dark. always the same one"},
+        {"about": ["twistlock", "locks turn", "lock turn"], "answer": "locks don't even try. she won't let them"}
+      ],
+      "else": "don't know. can't get near it while it's on the stack"
+    },
+    "lock_signal_disagrees": {
+      "said": "one lock light wrong. locks look fine.",
+      "knows": [
+        {"about": ["cable", "plug", "connector", "headblock", "flicker"], "answer": "plug's in solid, nothing flickering"},
+        {"about": ["landed", "flat", "seated", "down light", "landing sensor"], "answer": "all four corners show down, she's sat properly"},
+        {"about": ["turn", "rotate", "visual", "by eye", "physically", "actually"], "answer": "all four turn, watched them. full swing every one"},
+        {"about": ["hard landing", "bang", "hit", "knock", "drop", "before", "since", "began", "how long"], "answer": "driver came down hard in the stack about an hour ago. since then"},
+        {"about": ["light", "lamp", "indicat", "signal", "which"], "answer": "three say one thing, one says the other. same corner each time"}
+      ],
+      "else": "no idea."
+    },
+    "headblock_plug_loose": {
+      "said": "spreader lamps all blinking at once, comes and goes. driver's fed up",
+      "knows": [
+        {"about": ["plug", "connector", "latch", "cable", "headblock", "socket"], "answer": "haven't been up to look properly. from the walkway the big plug's catch doesn't look all the way over"},
+        {"about": ["chang", "swap", "before", "since", "began", "how long", "maintenance"], "answer": "started right after the spreader swap at shift start"},
+        {"about": ["light", "lamp", "which", "indicat", "signal", "one or"], "answer": "a whole bunch of them together, not just one"},
+        {"about": ["swing", "move", "motion", "still", "when"], "answer": "when she swings about. hanging still she mostly behaves"}
+      ],
+      "else": "dunno. it's gone again now, typical"
+    },
+    "stack_laser_dirty": {
+      "said": "she slows right down miles above the boxes. and won't go down into an empty slot. raining again too",
+      "knows": [
+        {"about": ["row switch", "flag", "row number", "row position"], "answer": "row numbers come up right as the trolley goes across"},
+        {"about": ["height reference", "hoist height", "dashes", "creep", "encoder"], "answer": "hoist height reads fine, counts up and down like normal"},
+        {"about": ["laser", "sensor", "lens", "window", "glass", "dirt", "clean", "align", "bracket"], "answer": "haven't been up. from below the little glass on it looks filthy"},
+        {"about": ["which row", "one row", "every row", "all rows", "rows", "screen"], "answer": "every row. the stack heights on the screen are rubbish in all of them"},
+        {"about": ["rain", "dust", "weather", "since", "began", "how long", "worse"], "answer": "worse in the wet. and on those dusty windy days, come to think of it"}
+      ],
+      "else": "not sure. can't see much through this rain"
+    },
+    "row_switch_not_made": {
+      "said": "row number's blank over row 4. trolley's sat right on it. software's lost the plot",
+      "knows": [
+        {"about": ["laser", "stack height", "height sensor", "lens"], "answer": "stack heights look right"},
+        {"about": ["hoist", "height reference", "dashes", "creep"], "answer": "hoist is normal, height reads fine"},
+        {"about": ["other row", "which row", "one row", "every row", "all rows", "only"], "answer": "just the one row. all the others come up right"},
+        {"about": ["switch", "flag", "bracket", "bent", "loose", "girder", "target"], "answer": "the little metal tab on the beam at that row is wobbly. bent over a bit"},
+        {"about": ["trolley", "stop", "position", "over the row"], "answer": "trolley stops bang over the row like always"}
+      ],
+      "else": "no idea. i'm not a programmer"
+    },
+    "bay_position_drift": {
+      "said": "truck drivers keep having to shunt to meet the spreader. she's stopping short or long of the paint marks",
+      "knows": [
+        {"about": ["row", "trolley"], "answer": "rows are right, trolley's bang on"},
+        {"about": ["laser", "stack", "height"], "answer": "stack heights fine, no trouble lowering"},
+        {"about": ["how far", "distance", "long run", "short run", "error", "how much", "grow"], "answer": "worse the further she's run. short hop she's nearly on, far end of the block she's way out"},
+        {"about": ["wet", "rain", "weather", "pavement", "slip", "ground"], "answer": "worse when the ground's wet, definitely"},
+        {"about": ["since", "how long", "began", "recent"], "answer": "few days. crept in"}
+      ],
+      "else": "don't know. the truckers do the complaining, i just pass it on"
+    },
+    "height_reference_lost": {
+      "said": "hoist only crawling. had a power cut earlier, whole block went dark. probably blew a fuse",
+      "knows": [
+        {"about": ["laser", "stack height sensor", "lens", "window"], "answer": "laser thing looks clean, little light's on on it"},
+        {"about": ["row", "trolley"], "answer": "trolley's fine, row numbers show right"},
+        {"about": ["screen", "height", "display", "dashes", "reading", "show"], "answer": "height on the screen's just dashes, no number"},
+        {"about": ["stack", "lower", "land"], "answer": "won't let him stack anywhere, any row"},
+        {"about": ["power", "outage", "fuse", "before", "since", "began", "maintenance", "changed", "how long"], "answer": "since the power came back. she was fine before that"}
+      ],
+      "else": "not a clue. half the yard's still resetting things"
+    }
+  }
+}

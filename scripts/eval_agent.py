@@ -79,9 +79,16 @@ def first_report(cause):
                "part number.\nWhat you noticed: " + cause["signs"], cause["signs"].split(";")[0])
 
 
-def answer(question, signs, truth, code=None):
+SCRIPT = {}  # cause title -> hand-written technician report and answers (--script), instead of the model's
+
+
+def answer(question, signs, truth, code=None, title=None):
     if question.endswith(agent.RECHECK):  # the technician looks again and reads the code that is really shown
         return code or "No code is shown."
+    if title in SCRIPT:  # first entry whose keyword appears in the question; otherwise the technician's shrug
+        q = question.lower()
+        return next((k["answer"] for k in SCRIPT[title]["knows"] if any(w in q for w in k["about"])),
+                    SCRIPT[title]["else"])
     facts = "; ".join(f"{KEYS[k]['label']}: {v}" for k, v in truth.items()) or "nothing measured yet"
     return say("You are a crane technician standing at the crane. Answer your colleague's question in one short "
                "sentence, using only the facts below. If the facts do not say, answer exactly: I cannot tell from "
@@ -102,7 +109,7 @@ def graph():
     return local.db
 
 
-def dialogue(text, truth, signs, code, llm, shown=None):
+def dialogue(text, truth, signs, code, llm, shown=None, title=None):
     """-> final result, turns, tool calls, seconds, turns answered by the fixed steps, what happened."""
     start, readings, history, steps, fell_back, memory = time.time(), {}, [], [], 0, None
     for turn in range(1, TURNS + 1):
@@ -115,7 +122,7 @@ def dialogue(text, truth, signs, code, llm, shown=None):
         if not q:
             break
         if q.get("model"):
-            said = answer(q["text"], signs, truth, shown)
+            said = answer(q["text"], signs, truth, shown, title)
             history.append({"q": q["text"], "a": said})
             steps.append(f'asked "{q["text"]}" -> "{said}"')
         elif q["key"] in readings:
@@ -135,6 +142,8 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", help="write every dialogue to this JSON file")
     ap.add_argument("--no-memory", action="store_true", help="every turn starts from the conversation alone")
+    ap.add_argument("--script", help="hand-written technician reports and answers (data/synthetic/eval/*.json) "
+                                     "instead of ones the model makes up")
     args = ap.parse_args()
     global MODEL_ID
     MODEL_ID = args.model
@@ -144,12 +153,16 @@ def main():
     faults = [f for f in SEED["faults"] if f["model"] == MODEL_ID and f["causes"]]
     codes = [f["code"] for f in faults]
     cases = [(f["code"], c) for f in faults for c in f["causes"]][:args.limit or None]
+    if args.script:
+        written = json.loads(Path(args.script).read_text(encoding="utf-8"))["causes"]
+        SCRIPT.update({c["title"]: written[c["name"]] for _, c in cases if c["name"] in written})
+        print(f"hand-written technician script for {len(SCRIPT)} of {len(cases)} causes")
 
     def run_cause(item):
         code, cause = item
         given = {"given": code, "none": None, "wrong": codes[(codes.index(code) + 1) % len(codes)]}[args.code]
-        text = first_report(cause)
-        t, turns, calls, secs, fell, steps = dialogue(text, state(cause), cause["signs"], given, llm, code)
+        text = SCRIPT[cause["title"]]["said"] if cause["title"] in SCRIPT else first_report(cause)
+        t, turns, calls, secs, fell, steps = dialogue(text, state(cause), cause["signs"], given, llm, code, cause["title"])
         got = (t.get("cause") or {}).get("title") if t["stage"] in ("ready", "likely") else None
         verdict = ("correct" if got == cause["title"] else "wrong cause" if got else
                    "gave up" if t["stage"] == "unknown" else "unresolved")

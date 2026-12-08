@@ -709,5 +709,5 @@ per turn) → the fixed steps of §15 answer instead, and the screen says so.
    confused with the manufacturer's text.
 4. A new manual version supersedes the old one (§12: old nodes get `valid_to`, K4 sends knowledge based on the
    old version to review). Uploading a manual and comparing versions on screen are not built.
-5. The synthetic PL-STS40 manual (13 fault codes, 46 causes) is generated together with its seed by
+5. The synthetic PL-STS40 manual (31 fault codes, 105 causes) is generated together with its seed by
    `scripts/build_sts_manual.py`, and a test checks that text and graph agree.

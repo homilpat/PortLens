@@ -54,7 +54,9 @@ def tracing():
 
 def input_budget():
     """How many characters one prompt may hold. A deployment setting tied to the model's context size."""
-    return int(os.environ.get("PORTLENS_MODEL_INPUT_CHARS", "12000"))
+    # shortcut: the fixed steps put every cause of the equipment in one prompt (about 23,000 characters for 105
+    # causes); the default suits a model with a 32,000-token context. Pre-filter by the graph when manuals grow.
+    return int(os.environ.get("PORTLENS_MODEL_INPUT_CHARS", "60000"))
 
 
 def fit(prompt):
