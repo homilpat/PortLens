@@ -26,6 +26,7 @@ from core.perception import embed, guide, vlm
 log = logging.getLogger("portlens")
 MAX_STEPS = int(os.environ.get("PORTLENS_AGENT_STEPS", "12"))  # tool calls per turn; a site setting
 # how much of a conversation's earlier steps the agent keeps between turns, in characters; tied to the model's context
+MAX_QUESTIONS = int(os.environ.get("PORTLENS_AGENT_QUESTIONS", "8"))  # questions per conversation; a site setting
 MAX_MEMORY = int(os.environ.get("PORTLENS_AGENT_MEMORY_CHARS", "60000"))
 
 SYSTEM = """You are a fault-finding assistant for port crane technicians. A technician describes a problem,
@@ -582,6 +583,27 @@ def _conversation(s):
     return "\n".join(lines + _standing(s))
 
 
+def _conclude(s, tools, memory):
+    """The question limit is reached. A cause the checked readings settle is given; causes they cannot tell apart
+    are offered for the technician to choose; otherwise it is said plainly that the cause is not pinned down, with
+    what is still possible: backed by readings first, then by how many of the nearest manual signs each shows."""
+    s.trace.append("Enough questions were asked; answering from what is known now.")
+    fits = [c for c in s.order if s.supported(c) and not s.refuted(c)]
+    pick = [c for c in fits if s.confirmed(c)] or fits
+    if pick:
+        next(t for t in tools if t.name == "propose_cause").invoke(
+            {"cause_number": s.order.index(pick[0]) + 1, "reason": "The checked readings point to it."})
+    if not s.outcome or (s.outcome["stage"] == "narrowing" and not s.outcome["question"]["text"].endswith(EITHER)):
+        s.outcome = {"stage": "open"}
+    near = embed.search(s.db, s.text + " " + " ".join(h["a"] for h in s.history), s.model_id) or {}
+    shows = {c: sum(c in s.signs.get(t, []) for t in near.get("nearest_signs", [])) for c in s.order}
+    rest = [c for c in s.order if not s.refuted(c) and (c in fits or shows[c] or c in s.seen)]
+    rest.sort(key=lambda c: (c not in fits, -shows[c], c))
+    return {"suggestions": [s.item(c, "readings" if c in fits else "description") for c in rest[:triage.MAX_SHOWN]],
+            "model": "ok", "ruled_out": s.refused, "trace": s.trace, "path": s.path, "memory": memory, "agent": True,
+            **s.outcome}
+
+
 READ = ("A technician reported a fault on this equipment in their own words: {eq}. Read it as an experienced "
         "colleague on that equipment would.\n1. Unsure: words whose meaning you would still have to guess even "
         "knowing the equipment (slang, nicknames, placeholder words like 'thingy'). List them, or write 'none'.\n"
@@ -624,6 +646,9 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
     if not s.matrix:
         return fallback("Nothing is documented for this equipment.")
     tools = build_tools(s)
+    asked = (memory or {}).get("turns", len(s.history))
+    if asked >= MAX_QUESTIONS:  # enough questions: answer from what the graph holds now, never a guess
+        return _conclude(s, tools, memory)
     bound = llm.bind_tools(tools, parallel_tool_calls=False)
 
     def agent(state):
@@ -653,7 +678,7 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
             start = [SystemMessage(SYSTEM), HumanMessage(prompt[len(SYSTEM) + 1:])]
         end = g.compile().invoke({"messages": start},
                                  {"recursion_limit": 2 * MAX_STEPS + 1, "callbacks": callbacks or []})
-        kept = {"messages": messages_to_dict(end["messages"]), "path": s.path, "seen": s.seen}
+        kept = {"messages": messages_to_dict(end["messages"]), "path": s.path, "seen": s.seen, "turns": asked + 1}
     except Exception as e:  # model down, timeout, step limit: the technician still gets an answer
         if type(e).__name__ == "DomainError":
             raise

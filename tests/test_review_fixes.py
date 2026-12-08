@@ -260,3 +260,27 @@ def test_causes_that_cannot_be_told_apart_are_both_shown_and_the_technician_choo
     t = agent.run(db, "PL-STS40", obs, "the brake is not right", history, llm=Scripted(policy=policy))
     assert t["stage"] == "likely" and t["cause"]["title"] == B and t["one_of"] == [] and not t.get("question")
     db.close()
+
+
+def test_after_the_question_limit_the_answer_comes_from_the_graph_and_is_never_a_guess(db):
+    """Eight questions asked: a cause the checked readings settle is given; otherwise it is said to be open."""
+    import json
+    import re
+    from pathlib import Path
+    from core import presenter
+    seed = json.loads(Path("data/synthetic/seed.json").read_text(encoding="utf-8"))
+    cause = next(c for f in seed["faults"] if f["model"] == "PL-STS40" for c in f["causes"]
+                 if any(x["cell"] == "ABNORMAL" and x.get("strength") == "strong" and x["op"] == "in" for x in c["conditions"]))
+    strong = next(x for x in cause["conditions"] if x["cell"] == "ABNORMAL" and x.get("strength") == "strong" and x["op"] == "in")
+    history = [{"q": f"Question {i}?", "a": "not sure"} for i in range(agent.MAX_QUESTIONS)]
+
+    def never(messages):
+        raise AssertionError("the model is not asked again after the limit")
+    t = agent.run(db, "PL-STS40", {}, "something is wrong with the hoist", history, llm=Scripted(policy=never))
+    assert t["stage"] == "open" and not t.get("cause") and not t.get("question")
+    view = presenter.triage(t, {}, presenter.labels(db))
+    assert view["headline"].startswith("The cause is not pinned down yet.") and "senior technician" in view["guidance"]
+    assert not re.search(r"cause:|[{}\[\]]|\b[A-Z]{4,}_", view["headline"] + view["guidance"])
+    obs = {strong["key"]: {"value": strong["value"][0], "status": "CONFIRMED"}}
+    t = agent.run(db, "PL-STS40", obs, "something is wrong", history, llm=Scripted(policy=never))
+    assert t["stage"] == "ready" and t["cause"]["title"] == cause["title"]

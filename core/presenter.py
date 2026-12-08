@@ -243,6 +243,10 @@ def triage(t, observations, lab, read_note=None):
         guidance = t["guidance"]["text"] if t.get("guidance") else             "There is no approved procedure for this in the manual. Ask a senior technician."
     elif t["stage"] == "narrowing":
         headline = "Let's narrow it down." if (observations or possible) else             "Tell me what you noticed, or answer the question below."
+    elif t["stage"] == "open":  # the questions are used up and nothing settles it: say so, do not guess
+        headline = "The cause is not pinned down yet." + (" These fit best with what is known:" if possible else "")
+        guidance = ("Keep the crane stopped and safe, and call a senior technician. Open an incident, record what you "
+                    "find and what you did; once the result is checked, the next person gets help with it.")
     else:
         headline = "This does not match anything in the manual for this equipment."
         guidance = ("Keep the crane stopped and safe, and call a senior technician. Open an incident with the fault code "
