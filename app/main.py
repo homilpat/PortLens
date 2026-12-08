@@ -13,7 +13,7 @@ from fastapi import Depends, FastAPI, File, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from core import auth, conversation, presenter
+from core import auth, conversation, presenter, wording
 from core.audit import chain
 from core.common import DomainError, require_role
 from core.agent import triage_agent
@@ -78,6 +78,15 @@ class TriageIn(BaseModel):
     fault_code: str | None = None  # a starting point for the assistant, never proof
     keep: bool = False  # save this as the technician's conversation, so it can be put on hold and resumed
     conversation_id: str | None = None
+
+
+class WordingIn(BaseModel):  # a manager says what a site wording stands for, or leaves a waiting one out
+    word: str = ""
+    kind: str = ""
+    target: str = ""
+    wording_id: str | None = None
+    asset_id: str | None = None
+    reject: str | None = None
 
 
 class Confirm(BaseModel):
@@ -296,7 +305,7 @@ def create_app(store_path=None, seed_path=None):
             "RETURN p.minutes AS minutes, p.verify AS verify, collect(DISTINCT x.name) AS parts, "
             "collect(DISTINCT y.name) AS tools LIMIT 1", {"c": t["cause"]["cause_id"]})) \
             if t["stage"] in ("ready", "likely") else []
-        return {"view": view, "memory": t.get("memory"),
+        return {"view": view, "memory": t.get("memory"), "unsure": t.get("unsure") or [], "model": model[0]["m"],
                 "refs": {"stage": t["stage"], "source": src and {"asset_id": asset_id, "page": src["page"]},
                          "fault_code": t["cause"]["fault_code"] if t["stage"] in ("ready", "likely") else None,
                          "question": None if not t.get("question") else
@@ -324,12 +333,50 @@ def create_app(store_path=None, seed_path=None):
             raise DomainError("not_found", "That page is not in the manual.")
         return {"view": {"title": f"Manual page {page}", "text": body}}
 
+    def map_wordings(out, body, a):
+        """Real-time graph mapping: words the assistant was not sure about go to the managers at once, with the
+        technician's own explanation when they give one. Nothing is linked until a manager approves."""
+        last = body.answers[-1] if body.answers else None
+        for w in out["unsure"]:
+            wording.note(db, out["model"], w, last.a if last else body.text, a["username"])
+        if last:
+            wording.explained(db, out["model"], last.q, last.a)
+
+    @app.get("/api/wordings")
+    def wordings(asset_id: str | None = None, a=Depends(actor)):
+        rows = wording.pending(db, a)
+        mine = db.query("MATCH (e:Equipment {asset_id: $a}) RETURN e.model_id AS m", {"a": asset_id}) if asset_id else []
+        lists = {m: wording.targets(db, m) for m in {r["model_scope"] for r in rows} | {x["m"] for x in mine}}
+        return {"view": {"items": [{"word": r["text"], "said": r["said"], "explained": r.get("explained") or "",
+                                    "asked": f"asked about {r['asked']} time(s)",
+                                    "parts": lists[r["model_scope"]]["part"], "signs": lists[r["model_scope"]]["sign"]}
+                                   for r in rows],
+                         "parts": lists[mine[0]["m"]]["part"] if mine else [],
+                         "signs": lists[mine[0]["m"]]["sign"] if mine else []},
+                "refs": {"ids": [r["id"] for r in rows]}}
+
+    @app.post("/api/wordings")
+    def wording_add(body: WordingIn, a=Depends(actor)):
+        if body.reject:
+            wording.reject(db, a, body.reject)
+            return {"view": {"message": "Left out. The assistant will ask again if it comes up."}}
+        model = repo.get(db, "Wording", body.wording_id)["model_scope"] if body.wording_id and repo.get(
+            db, "Wording", body.wording_id) else None
+        if not model:
+            found = db.query("MATCH (e:Equipment {asset_id: $a}) RETURN e.model_id AS m", {"a": body.asset_id})
+            if not found:
+                raise DomainError("not_found", "Choose the equipment first.")
+            model = found[0]["m"]
+        wording.approve(db, a, model, body.word, body.kind, body.target)
+        return {"view": {"message": f"Saved. From now on the assistant knows what \"{' '.join(body.word.split())}\" means."}}
+
     @app.post("/api/triage")
     def triage(body: TriageIn, a=Depends(actor)):
         read = symptoms.extract(body.text, obsmod.key_registry(db)) if body.text.strip() else {"observations": []}
         if not body.keep:
             out = triage_view(body.asset_id, body.readings, read["observations"], text=body.text, answers=body.answers,
                               fault_code=body.fault_code)
+            map_wordings(out, body, a)
             return {"view": out["view"], "refs": out["refs"]}
         cid = body.conversation_id
         if not cid and conversation.mine(db, a["username"], "active"):  # refuse before the model is asked anything
@@ -338,6 +385,7 @@ def create_app(store_path=None, seed_path=None):
         before = next((c for c in conversation.mine(db, a["username"], "active") if c["id"] == cid), None) if cid else None
         out = triage_view(body.asset_id, body.readings, read["observations"], text=body.text, answers=body.answers,
                           fault_code=body.fault_code, memory=before and before["memory"])
+        map_wordings(out, body, a)
         request = body.model_dump(exclude={"keep", "conversation_id"})
         cid = conversation.keep(db, a["username"], cid, request, {"view": out["view"], "refs": out["refs"]}, out["memory"])
         return {"view": out["view"], "refs": {**out["refs"], "conversation_id": cid}}

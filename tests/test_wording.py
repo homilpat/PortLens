@@ -35,3 +35,52 @@ def test_a_manager_can_enter_a_wording_directly_and_reject_one(db):
     assert wording.pending(db, MANAGER) == [] and wording.known(db, model, "the wotsit") == []
     with pytest.raises(DomainError):
         wording.approve(db, MANAGER, model, "doofer", "part", "no such part")
+
+
+def test_the_agent_is_told_confirmed_site_wordings_and_reports_the_words_it_is_unsure_about(db):
+    from core.agent import triage_agent as agent
+    from tests.test_agent import Scripted
+    model = "PL-RTG16"
+    part = wording.targets(db, model)["part"][0]
+    wording.approve(db, MANAGER, model, "genny", "part", part)
+    got = {}
+
+    def policy(messages):
+        got["prompt"] = messages[1].content
+        return [("ask_technician", {"question": "What do you mean by 'wotsit'?"})]
+    t = agent.run(db, model, {}, "the genny died and the wotsit is gubbed", llm=Scripted(policy=policy),
+                  read=lambda p: "Unsure: genny, wotsit\nPlain: the genny died and the wotsit is broken")
+    assert f"'genny' means the part \"{part}\"" in got["prompt"] and "confirmed by a manager" in got["prompt"]
+    assert t["unsure"] == ["wotsit"]                                   # the confirmed word is no longer unknown
+    assert any("Recognised wording used on this site: 'genny'" in step for step in t["trace"])
+
+
+def test_managers_see_waiting_words_over_http_and_technicians_do_not(tmp_path):
+    from tests.test_api import call
+    from fastapi.testclient import TestClient
+    from app.main import create_app
+    from core import auth
+    app = create_app(tmp_path / "words.rl")
+    db = app.state.db
+    out = {}
+    for name, role in (("tech1", "technician"), ("rev1", "manager")):
+        auth.create_user(db, name, f"{name}-password", role)
+        out[name] = TestClient(app)
+        assert out[name].post("/api/login", json={"username": name, "password": f"{name}-password"}).status_code == 200
+    asset = db.query("MATCH (e:Equipment {model_id: 'PL-RTG16'}) RETURN e.asset_id AS a LIMIT 1")[0]["a"]
+    wording.note(db, "PL-RTG16", "genny", "genny keeps dying on me", "tech1")
+    wording.explained(db, "PL-RTG16", "What do you mean by 'genny'?", "the generator set")
+    assert call(out["tech1"], "GET", "/api/wordings")[0] == 403
+    code, body = call(out["rev1"], "GET", f"/api/wordings?asset_id={asset}")
+    item = body["view"]["items"][0]
+    assert code == 200 and (item["word"], item["explained"]) == ("genny", "the generator set") and item["parts"]
+    assert "wording:" not in str(body["view"])                          # ids stay out of what is shown
+    code, done = call(out["rev1"], "POST", "/api/wordings", json={
+        "word": "genny", "kind": "part", "target": item["parts"][0], "wording_id": body["refs"]["ids"][0]})
+    assert code == 200 and "knows what" in done["view"]["message"]
+    assert wording.known(db, "PL-RTG16", "the genny")[0]["means"] == item["parts"][0]
+    code, done = call(out["rev1"], "POST", "/api/wordings", json={
+        "word": "crabbing", "kind": "sign", "target": body["view"]["signs"][0], "asset_id": asset})
+    assert code == 200 and call(out["rev1"], "GET", "/api/wordings")[1]["view"]["items"] == []
+    assert call(out["tech1"], "POST", "/api/wordings", json={"word": "x1", "kind": "part", "target": "y", "asset_id": asset})[0] == 403
+    db.close()

@@ -33,6 +33,13 @@ def note(db, model, word, said, by, explanation=None, now=None):
     return db.write(tx)
 
 
+def explained(db, model, question, answer):
+    """The technician answered a question that named a waiting wording: keep their words for the manager."""
+    for r in db.query("MATCH (w:Wording {model_scope: $m, status: 'pending'}) RETURN w.id AS id, w.text AS t", {"m": model}):
+        if r["t"].lower() in question.lower():
+            db.write(lambda conn, i=r["id"]: repo.update(conn, "Wording", i, explained=answer[:300]))
+
+
 def pending(db, actor):
     require_role(actor, "manager")
     return [r["w"] for r in db.query("MATCH (w:Wording {status: 'pending'}) RETURN properties(w) AS w "

@@ -208,6 +208,16 @@
       <p id="manualNone">Nothing is waiting for a decision.</p>
       <div id="manualList"></div>
     </section>
+    <section>
+      <h2>Words the assistant did not know</h2>
+      <p class="muted">When a technician uses a word the assistant is not sure about, it shows up here straight away. Say which part or sign it stands for, and the assistant knows it from then on.</p>
+      <p id="wordNone">No words are waiting.</p>
+      <div id="wordList"></div>
+      <p class="note">Add a word yourself (for the equipment chosen on the first tab):</p>
+      <label>Word or phrase<input id="wordNew"></label>
+      <label>It stands for<select id="wordNewMeans"></select></label>
+      <button id="wordAdd">Save the word</button>
+    </section>
     </div>
 
     <p><button id="logoutBtn" class="secondary">Sign out</button></p>
@@ -251,7 +261,7 @@ async function start() {
   options("triKey", opts.readings.map(k => [k.key, k.label + (k.unit ? ` (${k.unit})` : "")])); $("triKey").onchange();
   options("afterKey", opts.readings.map(k => [k.key, k.label]));
   syncValues();
-  await refreshKnowledge(); await refreshManual(); await loadConvs();
+  await refreshKnowledge(); await refreshManual(); await refreshWords(); await loadConvs();
   if (S.incident) await refreshIncident();
 }
 function syncCodes() { const a = opts.assets.find(x => x.asset === $("asset").value); options("code", a.codes.map(c => [c, c])); }
@@ -474,6 +484,36 @@ async function loadConvs() {
   }));
 }
 $("triHold").onclick = async () => { await leaveConv("hold"); $("symText").value = ""; await loadConvs(); say("Put on hold. You can pick it up again from the list."); };
+// real-time graph mapping: the list refreshes by itself, so a manager can answer while the technician is still talking
+function meansSelect(sel, parts, signs) {
+  const group = (label, kind, rows) => { const g = document.createElement("optgroup"); g.label = label;
+    rows.forEach(r => { const o = document.createElement("option"); o.value = kind + "|" + r; o.textContent = r; g.append(o); }); return g; };
+  sel.replaceChildren(group("Parts", "part", parts), group("Signs in the manual", "sign", signs));
+}
+async function refreshWords() {
+  let w; try { w = await api("GET", "/api/wordings?asset_id=" + encodeURIComponent($("asset").value || "")); } catch { return; }  // not a records manager
+  show("wordNone", !w.view.items.length);
+  if (document.activeElement && $("wordList").contains(document.activeElement)) return;  // do not redraw under the manager's hands
+  if (document.activeElement !== $("wordNewMeans")) meansSelect($("wordNewMeans"), w.view.parts, w.view.signs);
+  $("wordList").replaceChildren(...w.view.items.map((x, i) => {
+    const box = document.createElement("div"), line = t => { const p = document.createElement("p"); p.textContent = t; box.append(p); };
+    line(`"${x.word}" (${x.asked})`); line("Said: " + (x.said || "nothing recorded"));
+    if (x.explained) line("The technician explained: " + x.explained);
+    const sel = document.createElement("select"); sel.setAttribute("aria-label", "What it stands for"); meansSelect(sel, x.parts, x.signs);
+    const send = async body => { const done = (await api("POST", "/api/wordings", body)).view.message; await refreshWords(); say(done); };
+    const ok = document.createElement("button"); ok.textContent = "Save what it means";
+    ok.onclick = () => { const [kind, ...t] = sel.value.split("|"); send({ word: x.word, kind, target: t.join("|"), wording_id: w.refs.ids[i] }); };
+    const no = document.createElement("button"); no.textContent = "Leave it out"; no.className = "secondary";
+    no.onclick = () => send({ reject: w.refs.ids[i] });
+    box.append(sel, ok, no); return box;
+  }));
+}
+$("wordAdd").onclick = async () => {
+  const [kind, ...t] = $("wordNewMeans").value.split("|");
+  const done = (await api("POST", "/api/wordings", { word: $("wordNew").value, kind, target: t.join("|"), asset_id: $("asset").value })).view.message;
+  $("wordNew").value = ""; await refreshWords(); say(done);
+};
+setInterval(() => { if (!$("manualTab").hidden) refreshWords(); }, 5000);
 async function refreshManual() {
   let m; try { m = await api("GET", "/api/manual/pending"); } catch { say(""); return; }  // not a records manager
   show("manualTab"); show("manualNone", !m.view.items.length); text("manualCount", m.view.items.length ? ` (${m.view.items.length})` : "");

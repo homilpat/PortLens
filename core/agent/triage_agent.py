@@ -21,6 +21,7 @@ from langgraph.prebuilt import ToolNode
 
 from core.diagnosis import engine, triage
 from core.graph import repository as repo
+from core import wording
 from core.perception import embed, guide, vlm
 
 log = logging.getLogger("portlens")
@@ -681,9 +682,19 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
     g.add_edge(START, "agent")
     g.add_conditional_edges("agent", lambda st: "tools" if getattr(st["messages"][-1], "tool_calls", None) else END)
     g.add_conditional_edges("tools", lambda st: END if s.outcome else "agent")
+    unsure = []
     try:
         prompt = vlm.fit(SYSTEM + "\n" + _conversation(s))  # refuse instead of cutting what the technician wrote
-        unsure = unsure_words(db, model_id, s.history[-1]["a"] if s.history else s.text, read)
+        # wordings a manager confirmed for this site are looked up by the word and given as facts
+        # shortcut: a use is counted every turn the word is in the conversation, not once per conversation
+        site = wording.known(db, model_id, s.text + " " + " ".join(h["a"] for h in s.history))
+        if site:
+            s.trace.append("Recognised wording used on this site: " + ", ".join(f"'{k['word']}'" for k in site) + ".")
+            prompt += "\nWordings used on this site, confirmed by a manager: " + "; ".join(
+                f"'{k['word']}' means " + (f"the part \"{k['means']}\"" if k["kind"] == "part" else f"\"{k['means']}\"")
+                for k in site) + "."
+        unsure = [w for w in unsure_words(db, model_id, s.history[-1]["a"] if s.history else s.text, read)
+                  if w.lower() not in {k["word"].lower() for k in site}]
         if unsure:
             quoted = ", ".join(f"'{w}'" for w in unsure)
             s.trace.append(f"Read the technician's words first: not sure what {quoted} means.")
@@ -709,5 +720,5 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
         return fallback("The assistant could not finish, so the standard steps were used.")
     backed = [s.item(c, "readings") for c in s.order if s.supported(c) and not s.refuted(c)]
     return {"suggestions": backed[:triage.MAX_SHOWN], "model": "ok", "ruled_out": s.refused, "trace": s.trace, "path": s.path,
-            "memory": kept,
+            "memory": kept, "unsure": unsure,
             "agent": True, **s.outcome}
