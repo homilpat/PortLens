@@ -32,8 +32,9 @@ SYSTEM = """You are a fault-finding assistant for port crane technicians. A tech
 often vaguely. Find the cause step by step using the tools, like an experienced colleague would.
 
 How to work:
-- Start with related_causes: the causes connected to the fault code and the readings so far. A fault code is a
-  starting point, not proof: it can be misread, and two problems can overlap.
+- Start with related_causes, also when no fault code was given: the causes connected to the fault code, the
+  readings so far and the technician's own words. A fault code is a starting point, not proof: it can be
+  misread, and two problems can overlap.
 - Widen whenever the description does not fit what you were given: symptoms_seen_before, list_parts,
   causes_for_part, or list_manual_causes for everything. Look at a cause's details, past verified repairs (with
   the readings seen at the time) or other causes on the same part when that helps.
@@ -173,8 +174,10 @@ def build_tools(s):
 
     @tool
     def related_causes() -> str:
-        """Start here. The causes connected in the knowledge graph to what is known now: the fault code that was
-        given (if any) and the readings taken so far. This is a starting point, not the full manual."""
+        """Start here, with or without a fault code. The causes connected in the knowledge graph to what is known
+        now: the fault code (if one was given), the readings taken so far, and the technician's own words (the
+        causes whose typical signs are closest in meaning, and similar things said in past incidents). Call it
+        again after a new answer or reading: the connections change. A starting point, not the full manual."""
         s.trace.append("Looked at the causes connected to the fault code and the readings so far.")
         by_code = [c for c in s.order if s.fault_code and s.matrix[c]["fault_code"] == s.fault_code]
         by_reading = [c for c in s.order if c not in by_code and
@@ -501,7 +504,8 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
             s.looked, s.path = True, memory["path"]
             start = messages_from_dict(memory["messages"]) + [HumanMessage(
                 "The technician replied. This is the conversation now:\n" + prompt[len(SYSTEM) + 1:] +
-                "\nYou still have what you looked up above. Look again only at what a new reading may have changed.")]
+                "\nYou still have what you looked up above. related_causes and check_readings now reflect the new "
+                "answer; look again only at what it may have changed.")]
         else:
             start = [SystemMessage(SYSTEM), HumanMessage(prompt[len(SYSTEM) + 1:])]
         end = g.compile().invoke({"messages": start},
