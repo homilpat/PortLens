@@ -209,7 +209,7 @@ def triage(t, observations, lab, read_note=None):
     elif q:
         unit = f" ({q['unit']})" if q.get("unit") and q["unit"] != "%" else (" (%)" if q.get("unit") == "%" else "")
         question = {"text": f"Please look at the {q['check'][:1].lower() + q['check'][1:]}. "
-                            f"What is the {q['label'].lower()}{unit}?",
+                            f"What is the {q['label'][:1].lower() + q['label'][1:]}{unit}?",
                     "choices": [v.replace("_", " ") for v in q["values"]] if q.get("values") else []}
     guidance = ""
     if t["stage"] == "likely":
