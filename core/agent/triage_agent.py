@@ -710,12 +710,12 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
     g.add_edge(START, "agent")
     g.add_conditional_edges("agent", lambda st: "tools" if getattr(st["messages"][-1], "tool_calls", None) else END)
     g.add_conditional_edges("tools", lambda st: END if s.outcome else "agent")
-    unsure = []
+    unsure, site = [], []
     try:
         prompt = vlm.fit(SYSTEM + "\n" + _conversation(s))  # refuse instead of cutting what the technician wrote
         # wordings a manager confirmed for this site are looked up by the word and given as facts
-        # shortcut: a use is counted every turn the word is in the conversation, not once per conversation
-        site = wording.known(db, model_id, s.text + " " + " ".join(h["a"] for h in s.history))
+        site = wording.known(db, model_id, s.text + " " + " ".join(h["a"] for h in s.history),
+                             counted=(memory or {}).get("words", ()))
         if site:
             s.trace.append("Recognised wording used on this site: " + ", ".join(f"'{k['word']}'" for k in site) + ".")
             prompt += "\nWordings used on this site, confirmed by a manager: " + "; ".join(
@@ -738,7 +738,8 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
             start = [SystemMessage(SYSTEM), HumanMessage(prompt[len(SYSTEM) + 1:])]
         end = g.compile().invoke({"messages": start},
                                  {"recursion_limit": 2 * MAX_STEPS + 1, "callbacks": callbacks or []})
-        kept = {"messages": messages_to_dict(end["messages"]), "path": s.path, "seen": s.seen, "turns": asked + (not free)}
+        kept = {"messages": messages_to_dict(end["messages"]), "path": s.path, "seen": s.seen, "turns": asked + (not free),
+                "words": sorted({*(memory or {}).get("words", ()), *(k["word"] for k in site)})}
     except Exception as e:  # model down, timeout, step limit: the technician still gets an answer
         if type(e).__name__ == "DomainError":
             raise

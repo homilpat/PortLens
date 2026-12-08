@@ -263,7 +263,7 @@ async function start() {
   options("triKey", opts.readings.map(k => [k.key, k.label + (k.unit ? ` (${k.unit})` : "")])); $("triKey").onchange();
   options("afterKey", opts.readings.map(k => [k.key, k.label]));
   syncValues();
-  await refreshKnowledge(); await refreshManual(); await refreshWords(); await loadConvs();
+  await refreshKnowledge(); await refreshManual(); await refreshWords(); listenWords(); await loadConvs();
   if (S.incident) await refreshIncident();
 }
 function syncCodes() { const a = opts.assets.find(x => x.asset === $("asset").value); options("code", a.codes.map(c => [c, c])); }
@@ -504,6 +504,7 @@ async function refreshWords() {
     line(`"${x.word}" (${x.asked})`); line("Said: " + (x.said || "nothing recorded"));
     if (x.explained) line("The technician explained: " + x.explained);
     const sel = document.createElement("select"); sel.setAttribute("aria-label", "What it stands for"); meansSelect(sel, x.parts, x.signs);
+    if (x.suggested) { line("The assistant thinks it stands for: " + x.suggested + ". Change it below if that is wrong."); sel.value = x.suggested_kind + "|" + x.suggested; }
     const send = async body => { const done = (await api("POST", "/api/wordings", body)).view.message; await refreshWords(); say(done); };
     const ok = document.createElement("button"); ok.textContent = "Save what it means";
     ok.onclick = () => { const [kind, ...t] = sel.value.split("|"); send({ word: x.word, kind, target: t.join("|"), wording_id: w.refs.ids[i] }); };
@@ -521,7 +522,10 @@ let wordPush = null;   // the server tells this screen the moment a word comes i
 function listenWords() {
   if (wordPush || !window.EventSource) return;
   wordPush = new EventSource("/api/wordings/stream");
-  wordPush.onmessage = () => refreshWords();
+  wordPush.onmessage = async () => {
+    refreshWords();
+    const told = (await api("GET", "/api/wordings/answers")).view.messages; if (told.length) say(told.join(" "));
+  };
   wordPush.onerror = () => { wordPush.close(); wordPush = null; };   // not a manager, or signed out
 }
 async function refreshManual() {

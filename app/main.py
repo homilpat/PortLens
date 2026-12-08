@@ -22,7 +22,7 @@ from core.experience import service as exp
 from core.graph import repository as repo
 from core.incident import observations as obsmod
 from core.incident import service as svc
-from core.perception import symptoms, vlm
+from core.perception import embed, symptoms, vlm
 from core.report import service as report
 from core.storage import store as storage
 
@@ -339,8 +339,10 @@ def create_app(store_path=None, seed_path=None):
         last = body.answers[-1] if body.answers else None
         for w in out["unsure"]:
             wording.note(db, out["model"], w, last.a if last else body.text, a["username"])
-        if last:
-            wording.explained(db, out["model"], last.q, last.a)
+        if last:  # the model refines their explanation into a part or sign; the manager confirms or changes it
+            near = (embed.search(db, last.a, out["model"]) or {}).get("nearest_signs", [])
+            wording.explained(db, out["model"], last.q, last.a, nearest=near,
+                              ask=(lambda p: vlm.ask_text(p, max_tokens=6)) if vlm.chat_model() else None)
 
     @app.get("/api/wordings")
     def wordings(asset_id: str | None = None, a=Depends(actor)):
@@ -349,20 +351,25 @@ def create_app(store_path=None, seed_path=None):
         lists = {m: wording.targets(db, m) for m in {r["model_scope"] for r in rows} | {x["m"] for x in mine}}
         return {"view": {"items": [{"word": r["text"], "said": r["said"], "explained": r.get("explained") or "",
                                     "asked": f"asked about {r['asked']} time(s)",
+                                    "suggested": r.get("guess") or "", "suggested_kind": r.get("guess_kind") or "",
                                     "parts": lists[r["model_scope"]]["part"], "signs": lists[r["model_scope"]]["sign"]}
                                    for r in rows],
                          "parts": lists[mine[0]["m"]]["part"] if mine else [],
                          "signs": lists[mine[0]["m"]]["sign"] if mine else []},
                 "refs": {"ids": [r["id"] for r in rows]}}
 
+    @app.get("/api/wordings/answers")
+    def wording_answers(a=Depends(actor)):
+        """What a manager has just explained about words this technician used: shown to them once."""
+        return {"view": {"messages": [f"A manager explained \"{x['word']}\": it stands for {x['means']}. The assistant "
+                                      "knows it from your next answer." for x in wording.answered(db, a["username"])]}}
+
     @app.get("/api/wordings/stream")
     def wording_stream(a=Depends(actor)):
         """Push to the manager's open screen (server-sent events): one line whenever the waiting list changes.
         shortcut: each open screen holds one worker thread while it waits; fine for a handful of managers on a
         site server, move to an async queue if many screens stay open."""
-        require_role(a, "manager")
-
-        def events():
+        def events():  # managers hear of new words, technicians of a manager's answer
             seen = -1
             while True:
                 now = wording.wait(seen)

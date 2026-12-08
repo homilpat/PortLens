@@ -96,3 +96,25 @@ def test_open_manager_screens_are_told_the_moment_the_waiting_list_changes(db):
     t.join(6)
     assert got and got[0] != seen                                       # woken by the new word, not by the timeout
     assert wording.wait(got[0], timeout=0) == got[0]                    # nothing new: the version stays
+
+
+def test_the_model_proposes_what_a_word_stands_for_and_the_technician_hears_the_managers_answer(db):
+    model = "PL-RTG16"
+    parts = wording.targets(db, model)["part"]
+    wording.note(db, model, "genny", "genny keeps dying on me", "tech")
+    asked = []
+    wording.explained(db, model, "What do you mean by 'genny'?", "the diesel generator set at the back",
+                      ask=lambda p: asked.append(p) or "2")
+    row = wording.pending(db, MANAGER)[0]
+    assert (row["guess_kind"], row["guess"]) == ("part", parts[1]) and "2. " + parts[1] in asked[0]
+    assert wording.known(db, model, "genny") == []                       # a proposal is not a link
+    assert wording.answered(db, "tech") == []
+    wording.approve(db, MANAGER, model, "genny", "part", parts[0])       # the manager chose another part
+    assert wording.answered(db, "tech") == [{"word": "genny", "means": parts[0]}]
+    assert wording.answered(db, "tech") == []                            # told once
+    wording.known(db, model, "the genny")
+    wording.known(db, model, "the genny again", counted=["genny"])       # same conversation: not counted twice
+    assert db.query("MATCH (w:Wording {text: 'genny'}) RETURN w.used AS n")[0]["n"] == 1
+    long = "the thing at the back that hums and smokes when she is cold and the driver always swears at"
+    wording.approve(db, MANAGER, model, long, "part", parts[0])          # no length limit on a wording
+    assert wording.known(db, model, "it is " + long + " again")[0]["means"] == parts[0]
