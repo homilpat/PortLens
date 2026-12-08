@@ -139,3 +139,47 @@ def test_parts_tools_consequences_and_inspections_from_the_manual_are_in_the_gra
     assert "Can lead to: " in seen[1] and "Hoist brake thruster not lifting" in seen[1] and "end of its stroke" in seen[1]
     assert ["cause", "Hoist brake lining worn", "cause", "Hoist brake thruster not lifting", "can lead to"] in t["path"]
     db.close()
+
+
+def test_shared_evidence_does_not_settle_a_cause_until_its_rivals_are_ruled_out_and_readings_show_how_they_split(tmp_path):
+    """Two causes share a weak reading; one has a tell-tale of its own. The shared one alone confirms neither."""
+    import copy
+    import json
+    from pathlib import Path
+    from core.graph import repository as repo
+    seed = copy.deepcopy(json.loads(Path("data/synthetic/seed.json").read_text(encoding="utf-8")))
+    causes = {c["name"]: c for f in seed["faults"] if f["model"] == "PL-STS40" for c in f["causes"]}
+    a, b = causes["lining_worn"], causes["thruster_failed"]
+    key = next(c["key"] for c in b["conditions"] if c["cell"] == "ABNORMAL")
+    shared = next(c for c in b["conditions"] if c["key"] == key)
+    a["conditions"] = [c for c in a["conditions"] if c["key"] != key] + [{**shared, "strength": "weak"}]
+    shared["strength"] = "weak"
+    own = next(c["key"] for c in a["conditions"] if c["cell"] == "ABNORMAL" and c["key"] != key)
+    db = repo.GraphDB(tmp_path / "shared.rl")
+    repo.ensure_schema(db)
+    repo.load_seed(db, seed)
+    value = shared["value"][0] if isinstance(shared["value"], list) else shared["value"]
+    seen = []
+
+    def policy(messages):
+        seen[:] = results(messages)
+        if not seen:
+            return [("list_manual_causes", {})]
+        if len(seen) == 1:
+            return [("check_readings", {})]
+        if len(seen) == 2:
+            return [("propose_cause", {"cause_number": number(messages, "Hoist brake lining worn"), "reason": "fits"})]
+        return [("ask_technician", {"question": "Is the lining thin?"})]
+    t = agent.run(db, "PL-STS40", {key: {"value": value, "status": "CONFIRMED"}}, "the brake is not right",
+                  llm=Scripted(policy=policy))
+    assert "Refused for now: the readings so far also fit Hoist brake thruster not lifting" in seen[2]
+    assert "tells them apart" in seen[2] and t["stage"] == "narrowing"
+    assert "abnormal fits" in seen[1] and "splits them fastest" in seen[1]
+    # its own tell-tale settles it
+    lining = next(c for c in a["conditions"] if c["key"] == own)
+    t = agent.run(db, "PL-STS40", {key: {"value": value, "status": "CONFIRMED"},
+                                   own: {"value": lining["value"] - 1, "status": "CONFIRMED"}}, "the brake is not right",
+                  llm=Scripted(policy=lambda m: [("list_manual_causes", {})] if not results(m) else [
+                      ("propose_cause", {"cause_number": number(m, "Hoist brake lining worn"), "reason": "thin lining"})]))
+    assert t["stage"] == "ready" and t["cause"]["title"] == "Hoist brake lining worn"
+    db.close()

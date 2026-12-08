@@ -43,6 +43,8 @@ How to work:
   connects to the code: its parts, causes and typical signs. If you see no connection, use recheck_fault_code
   and tell the technician why in one sentence ("You describe ..., but this code is about ..."), so they read
   the code on the display again. Do this before you ask for readings under a code that does not fit.
+- Play it like twenty questions: prefer the question or reading that splits the causes still possible into
+  groups over one that only tests your favourite. check_readings shows how each reading splits them.
 - Narrow down before you conclude. Ask the technician one short question at a time about things they can see,
   hear, smell or ask the crane operator. Never ask them to open or touch live equipment.
 - Prefer a reading that can be checked over an opinion. Request a reading when it would settle the matter.
@@ -93,7 +95,8 @@ class Session:
                         and key not in [r["key"] for r in self.open_readings]:
                     self.open_readings.append({"key": key, "label": reg[key]["label"], "unit": reg[key].get("unit"),
                                                "values": reg[key].get("values"), "check": self.evidence[e]["name"]})
-        self.outcome, self.trace, self.refused, self.looked, self.path = None, [], [], False, []
+        self.outcome, self.trace, self.refused, self.looked, self.path, self.seen = None, [], [], False, [], []
+        self.asked_first = []
 
     def checked(self, key):
         return self.observations.get(key, {}).get("status") in engine.CONFIRMED
@@ -106,8 +109,23 @@ class Session:
     def own_signs(self, cid):
         return [c for c in self.matrix[cid]["conditions"] if c["cell"] == "ABNORMAL"]
 
+    def backing(self, cid):
+        """This cause's own signs that a checked reading shows."""
+        return [c for c in self.own_signs(cid) if c["cond"] in self.scored[cid]["support"] and self.checked(c["key"])]
+
+    def supported(self, cid):
+        return bool(self.backing(cid))
+
+    def rivals(self, cid):
+        """Other causes, not ruled out, that the same checked readings also fit: shared evidence does not settle it."""
+        keys = {c["key"] for c in self.backing(cid)}
+        return [o for o in self.order if o != cid and not self.refuted(o)
+                and any(c["key"] in keys for c in self.backing(o))]
+
     def confirmed(self, cid):
-        return any(c["cond"] in self.scored[cid]["support"] and self.checked(c["key"]) for c in self.own_signs(cid))
+        """Settled by evidence: a tell-tale reading of its own, or shared readings once every rival is ruled out."""
+        mine = self.backing(cid)
+        return bool(mine) and (any(c.get("strength") == "strong" for c in mine) or not self.rivals(cid))
 
     def refuted(self, cid):
         # one checked strong sign that is absent is enough: a matching side sign must not outvote it
@@ -158,6 +176,8 @@ def build_tools(s):
 
     def line(cid, via=None, how=""):
         s.looked = True  # the model has seen at least one cause this turn
+        if cid not in s.seen:
+            s.seen.append(cid)
         if via:
             went(via, node(cid), how)
         m = s.matrix[cid]
@@ -165,7 +185,7 @@ def build_tools(s):
                 f"Typical signs: {m.get('signs') or 'not described'}"
                 + (" Source: added from site experience." if cid in s.field else "")
                 + (" A checked reading speaks against it." if s.refuted(cid) else
-                   " A checked reading supports it." if s.confirmed(cid) else ""))
+                   " A checked reading supports it." if s.supported(cid) else ""))
 
     parts = sorted({m["component"] for m in s.matrix.values() if m["component"]})
 
@@ -365,10 +385,21 @@ def build_tools(s):
         for i, cid in enumerate(s.order, 1):
             if s.refuted(cid):
                 lines.append(f"{i}. {s.matrix[cid]['title']}: ruled out by a checked reading")
-            elif s.confirmed(cid):
+            elif s.supported(cid):
                 lines.append(f"{i}. {s.matrix[cid]['title']}: supported by a checked reading")
-        lines.append("Readings you can request: " + ("; ".join(
-            f"{i}. {r['label']} ({r['check']})" for i, r in enumerate(s.open_readings, 1)) or "none left"))
+        # which reading splits what is still possible: the graph shows the lines, the agent chooses
+        live = [c for c in s.order if not s.refuted(c) and (c in s.seen or s.supported(c))]
+        lines.append(f"Causes you have looked at that are not ruled out: {len(live)}. Readings you can request "
+                     "(a reading that fits several of them, or must be normal for several, splits them fastest):")
+        rows = []
+        for i, r in enumerate(s.open_readings, 1):
+            fits = [c for c in live if any(x["key"] == r["key"] for x in s.own_signs(c))]
+            clear = [c for c in live if any(x["key"] == r["key"] and x["cell"] == "NORMAL" for x in s.matrix[c]["conditions"])]
+            rows.append((-min(len(fits) + len(clear), max(len(live) - len(fits), 1)) if fits or clear else 1, i,
+                         f"{i}. {r['label']} ({r['check']})" + (
+                             f": abnormal fits {len(fits)} of them ({', '.join(s.matrix[c]['title'] for c in fits[:3])})"
+                             if fits else "") + (f"; {len(clear)} of them need it normal" if clear else "")))
+        lines += [text for _, _, text in sorted(rows)[:25]] or ["none left"]
         return "\n".join(lines)
 
     @tool
@@ -436,13 +467,22 @@ def build_tools(s):
             went(node(cid), ("end", "Refused: a checked reading rules it out"), "proposed")
             return f"Refused: a checked reading rules out {title}. Choose another step."
         if not s.confirmed(cid):
-            n = next((i for i, r in enumerate(s.open_readings, 1)
-                      if r["key"] in {c["key"] for c in s.own_signs(cid)}), None)
+            rivals = s.rivals(cid)  # the readings so far fit these as well: one of their other readings splits them
+            wanted = {c["key"] for o in [cid] + rivals for c in s.own_signs(o)}
+            n = next((i for i, r in enumerate(s.open_readings, 1) if r["key"] in wanted), None)
+            if n and rivals:
+                s.trace.append(f"Proposed {title.lower()}; not accepted yet because the same readings fit other causes too.")
+                went(node(cid), ("end", "Not yet: the same readings fit other causes too"), "proposed")
+                return (f"Refused for now: the readings so far also fit {', '.join(s.matrix[o]['title'] for o in rivals[:3])}. "
+                        f"{s.open_readings[n - 1]['label']} tells them apart. Request reading {n} first.")
             if n:
                 s.trace.append(f"Proposed {title.lower()}; not accepted yet because a reading can confirm it first.")
                 went(node(cid), ("end", "Not yet: a reading can confirm it first"), "proposed")
-                return (f"Refused for now: {s.open_readings[n - 1]['label']} can confirm or rule out {title}. "
-                        f"Request reading {n} first.")
+                again = cid in s.asked_first  # the same proposal without the reading changes nothing
+                s.asked_first.append(cid)
+                return (("Refused again, nothing has changed: " if again else "Refused for now: ") +
+                        f"{s.open_readings[n - 1]['label']} can confirm or rule out {title}. "
+                        f"Request reading {n} first (request_reading); proposing it again will not help.")
             if not (s.text.strip() or s.history):
                 return "Refused: there is nothing yet that points to this cause. Ask the technician first."
         procs = s.db.query("MATCH (:Cause {id: $c})-[:HAS_PROCEDURE]->(p:Procedure) WHERE p.approval_status = "
@@ -465,7 +505,7 @@ def build_tools(s):
         keep the crane safe, call a senior technician and record what they find."""
         if done():
             return done()
-        backed = [s.matrix[c]["title"] for c in s.order if s.confirmed(c) and not s.refuted(c)]
+        backed = [s.matrix[c]["title"] for c in s.order if s.supported(c) and not s.refuted(c)]
         if backed:
             return f"Refused: a checked reading supports {backed[0]}. Look at it before giving up."
         if not s.looked:  # "nothing fits" is a claim about the manual; it needs a look at its causes first
@@ -523,7 +563,7 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
     try:
         prompt = vlm.fit(SYSTEM + "\n" + _conversation(s))  # refuse instead of cutting what the technician wrote
         if memory:
-            s.looked, s.path = True, memory["path"]
+            s.looked, s.path, s.seen = True, memory["path"], [c for c in memory.get("seen", []) if c in s.matrix]
             start = messages_from_dict(memory["messages"]) + [HumanMessage(
                 "The technician replied. This is the conversation now:\n" + prompt[len(SYSTEM) + 1:] +
                 "\nYou still have what you looked up above. related_causes and check_readings now reflect the new "
@@ -532,7 +572,7 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
             start = [SystemMessage(SYSTEM), HumanMessage(prompt[len(SYSTEM) + 1:])]
         end = g.compile().invoke({"messages": start},
                                  {"recursion_limit": 2 * MAX_STEPS + 1, "callbacks": callbacks or []})
-        kept = {"messages": messages_to_dict(end["messages"]), "path": s.path}
+        kept = {"messages": messages_to_dict(end["messages"]), "path": s.path, "seen": s.seen}
     except Exception as e:  # model down, timeout, step limit: the technician still gets an answer
         if type(e).__name__ == "DomainError":
             raise
@@ -540,7 +580,7 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
         s.outcome = None
     if not s.outcome:
         return fallback("The assistant could not finish, so the standard steps were used.")
-    backed = [s.item(c, "readings") for c in s.order if s.confirmed(c) and not s.refuted(c)]
+    backed = [s.item(c, "readings") for c in s.order if s.supported(c) and not s.refuted(c)]
     return {"suggestions": backed[:triage.MAX_SHOWN], "model": "ok", "ruled_out": s.refused, "trace": s.trace, "path": s.path,
             "memory": kept,
             "agent": True, **s.outcome}
