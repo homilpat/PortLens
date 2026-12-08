@@ -92,6 +92,7 @@
         </div>
         <button id="triBtn">Find the likely fault</button>
         <div id="triOut" hidden>
+          <p id="triAnswer" hidden></p>
           <p id="triHead"></p>
           <p id="triGuide"></p>
           <ul id="triNeeds"></ul>
@@ -99,6 +100,7 @@
           <pre id="triPage" hidden style="white-space:pre-wrap;max-height:22rem;overflow:auto"></pre>
           <div id="triAsk"><p id="triQ"></p><div id="triChoices"></div>
             <div id="triNum" hidden><input id="triNumVal"><button id="triNumBtn">Answer</button></div></div>
+          <div><input id="triOwnQ" placeholder="Ask the assistant something (why, is it safe, how is it connected)"><button id="triOwnBtn" class="secondary">Ask</button></div>
           <p class="note" id="triPossibleHead">Still possible:</p><ul id="triList"></ul>
           <button id="triOpen" hidden>Open an incident and record the repair</button>
           <p class="note">What I know so far:</p><ul id="triReadings"></ul>
@@ -402,6 +404,7 @@ $("triKey").onchange = () => {
 };
 function showTriage(r) {
   S.triage = r.refs; const v = r.view;
+  text("triAnswer", v.answer ? "Answer to your question: " + v.answer : ""); show("triAnswer", !!v.answer);
   text("triHead", v.headline + (v.note ? " " + v.note : ""));
   text("triGuide", v.guidance + (v.because.length ? ` (Based on: ${v.because.join(", ")}.)` : ""));
   fill("triNeeds", v.needs || []); show("triSource", !!v.source); show("triPage", false);
@@ -546,6 +549,10 @@ async function refreshManual() {
     return box;
   }));
 }
+$("triOwnBtn").onclick = () => {   // the technician's own question, at any time
+  const v = $("triOwnQ").value.trim(); if (!v) return; $("triOwnQ").value = "";
+  S.triHistory.push({ q: opts.own_question, a: v }); runTriage();
+};
 function answerFollowUp(answer) { S.triHistory.push({ q: S.triage.question.follow_up, a: answer }); runTriage(); }
 function answerTriage(value) {
   S.triAnswers = S.triAnswers.filter(x => x.key !== S.triage.question.key).concat([{ key: S.triage.question.key, value }]);

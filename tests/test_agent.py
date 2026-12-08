@@ -459,3 +459,42 @@ def test_words_the_first_read_is_unsure_about_are_put_in_front_of_the_agent(db):
     t = agent.run(db, "PL-CR01", {}, "the hoist brake smells hot", llm=Scripted(policy=policy),
                   read=lambda p: "Unsure: none\nPlain: the hoist brake smells hot")
     assert "not certain" not in got["prompt"]
+
+
+def test_the_technician_can_ask_a_question_of_their_own_and_the_diagnosis_goes_on(db):
+    """Their question is answered from what was looked up, shown apart from the diagnosis, and not counted."""
+    from core import presenter
+    seen = []
+
+    def policy(messages):
+        seen[:] = results(messages)
+        steps = [("answer_technician", {"answer": "Too early."}), ("list_manual_causes", {}),
+                 ("answer_technician", {"answer": "The brake reading shows whether the brake drags, which fits the smell."}),
+                 ("ask_technician", {"question": "Does the hoist shudder when it starts to lift?"})]
+        return [steps[len(seen)]]
+    words = "there is a strange smell near the hoist"
+    t = agent.run(db, "PL-CR01", {}, words, [{"q": agent.ASKS, "a": "why do you want the brake reading?"}],
+                  llm=Scripted(policy=policy))
+    assert seen[0].startswith("Refused: look the matter up")                 # no answer before looking
+    assert t["said"].startswith("The brake reading shows") and t["question"]["text"].endswith("lift?")
+    assert t["memory"]["turns"] == 0                                           # their own question is not counted
+    view = presenter.triage(t, {}, presenter.labels(db))
+    assert view["answer"] == t["said"] and "Answered the technician's question" in " ".join(view["steps"])
+    t = agent.run(db, "PL-CR01", {}, words, llm=Scripted(policy=lambda m: [
+        ("answer_technician", {"answer": "Nobody asked, but here is an answer anyway."})] if not results(m) else [
+        ("ask_technician", {"question": "Does the hoist shudder when it starts to lift?"})]))
+    assert not t["said"]                                                       # nothing asked: nothing answered
+
+
+def test_where_the_manual_has_nothing_the_assistant_may_give_its_own_reasoning_marked_as_such(db):
+    from core import presenter
+
+    def policy(messages):
+        return [("list_manual_causes", {})] if not results(messages) else [("not_in_manual", {
+            "reason": "No cause covers the seat heater.",
+            "hypothesis": "The seat heater is fed from the cabin supply {x}, so a tripped cabin breaker could be behind it."})]
+    t = agent.run(db, "PL-CR01", {}, "the heater in the operator's seat does not get warm", llm=Scripted(policy=policy))
+    assert t["stage"] == "unknown" and "{" not in t["hypothesis"]
+    view = presenter.triage(t, {}, presenter.labels(db))
+    assert "The assistant's own reasoning, not from the manual: The seat heater is fed" in view["guidance"]
+    assert "do not repair on it" in view["guidance"] and view["headline"].startswith("This does not match anything")

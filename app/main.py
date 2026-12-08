@@ -207,7 +207,7 @@ def create_app(store_path=None, seed_path=None):
         reg = obsmod.key_registry(db)
         keys = [{"key": k, "label": m["label"], "unit": m.get("unit"), "type": m["type"], "values": m.get("values")}
                 for k, m in sorted(reg.items(), key=lambda kv: kv[1]["label"])]
-        return {"view": {"assets": assets, "readings": keys}}
+        return {"view": {"assets": assets, "readings": keys, "own_question": triage_agent.ASKS}}
 
     @app.post("/api/incidents")
     def new_incident(body: NewIncident, a=Depends(actor)):

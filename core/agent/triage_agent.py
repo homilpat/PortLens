@@ -64,6 +64,7 @@ COMMON = {"when", "with", "that", "this", "from", "after", "then", "into", "over
 RECHECK = "Please read the fault code on the display again. Which code does it show?"
 EITHER = "Which one do you want to start with?"   # nothing is left that tells the causes apart: the person chooses
 NOT_THIS = "Tell me if it turns out not to be this."
+ASKS = "The technician asks you:"  # a question of their own, at any time; it does not use up a diagnosis question
 NEXT = "Tell me when you want the steps for the next one."  # more than one problem at the same time
 
 
@@ -108,6 +109,7 @@ class Session:
                                                "values": reg[key].get("values"), "check": self.evidence[e]["name"]})
         self.outcome, self.trace, self.refused, self.looked, self.path, self.seen = None, [], [], False, [], []
         self.asked_first = []
+        self.said = None  # the assistant's answer to a question the technician asked this turn
 
     def checked(self, key):
         return self.observations.get(key, {}).get("status") in engine.CONFIRMED
@@ -447,6 +449,24 @@ def build_tools(s):
         return s.finish("narrowing", question={"model": True, "text": q})
 
     @tool
+    def answer_technician(answer: str) -> str:
+        """Answer a question the technician asked you (why a reading is needed, whether it is safe to keep
+        running, how two things are connected, how this differs from a past case), in up to three short
+        sentences, from what you looked up in the graph: the manual, the links between causes, past verified
+        repairs. Look first, then answer. Say so plainly when the manual does not say. Never give repair steps of
+        your own. Does not end the turn: go on with the diagnosis afterwards."""
+        text = re.sub(r"[{}\[\]<>`]", "", " ".join(str(answer).split()))
+        if not (s.history and s.history[-1]["q"] == ASKS):
+            return "Refused: the technician has not asked you anything. Go on with the diagnosis."
+        if not s.looked:
+            return "Refused: look the matter up in the graph first, then answer from what you found."
+        if not 10 < len(text) <= 500:
+            return "Refused: answer in up to three short sentences."
+        s.said = text
+        s.trace.append("Answered the technician's question from what was looked up.")
+        return "The technician will see your answer. Now go on with the diagnosis."
+
+    @tool
     def recheck_fault_code(reason: str) -> str:
         """Ask the technician to read the fault code on the display again, when you see no connection between
         what they describe (or the readings) and what the graph links to the code that was given. Give your
@@ -565,9 +585,13 @@ def build_tools(s):
                                          f"Next: {also[0]['title']}. {NEXT}"}} if also else {}))
 
     @tool
-    def not_in_manual(reason: str) -> str:
+    def not_in_manual(reason: str, hypothesis: str = "") -> str:
         """Declare that the manual has no cause that fits this fault. Ends this turn; the technician is told to
-        keep the crane safe, call a senior technician and record what they find."""
+        keep the crane safe, call a senior technician and record what they find.
+        hypothesis (optional): your own reasoning about what could be behind it, in up to three short sentences,
+        built from what the graph does hold (a part that feeds another, a fault the manual says can lead to
+        another, a past incident). It is shown as your reasoning, not as the manual, and goes to the senior
+        technician as a lead. No repair steps."""
         if done():
             return done()
         backed = [s.matrix[c]["title"] for c in s.order if s.supported(c) and not s.refuted(c)]
@@ -575,12 +599,14 @@ def build_tools(s):
             return f"Refused: a checked reading supports {backed[0]}. Look at it before giving up."
         if not s.looked:  # "nothing fits" is a claim about the manual; it needs a look at its causes first
             return "Refused: you have not looked at any cause yet. Look at the causes that could fit the description first."
-        s.trace.append("Concluded that the manual does not cover this.")
-        return s.finish("unknown", question=None)
+        lead = re.sub(r"[{}\[\]<>`]", "", " ".join(str(hypothesis).split()))[:500]
+        s.trace.append("Concluded that the manual does not cover this." +
+                       (" Gave its own reasoning as a lead." if lead else ""))
+        return s.finish("unknown", question=None, hypothesis=lead or None)
 
     return [related_causes, list_parts, causes_for_part, list_manual_causes, cause_details, past_verified_repairs,
             symptoms_seen_before,
-            same_part_causes, linked_causes, check_readings, ask_technician, recheck_fault_code,
+            same_part_causes, linked_causes, check_readings, ask_technician, answer_technician, recheck_fault_code,
             request_reading, propose_cause, not_in_manual]
 
 
@@ -600,7 +626,8 @@ def _conversation(s):
              + (f" (read again by the technician; first given as {s.first_code})"
                 if s.rechecked and s.fault_code != s.first_code else
                 " (the technician read it again and it is the same)" if s.rechecked else "")]
-    lines += [f"You asked: {h['q']}\nTechnician answered: {h['a']}" for h in s.history]
+    lines += [f"{ASKS} {h['a']}" if h["q"] == ASKS else f"You asked: {h['q']}\nTechnician answered: {h['a']}"
+              for h in s.history]
     lines.append("Readings so far: " + ("; ".join(s.value(k) for k in s.observations) or "none"))
     return "\n".join(lines + _standing(s))
 
@@ -668,8 +695,9 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
     if not s.matrix:
         return fallback("Nothing is documented for this equipment.")
     tools = build_tools(s)
-    asked = (memory or {}).get("turns", len(s.history))
-    if asked >= MAX_QUESTIONS:  # enough questions: answer from what the graph holds now, never a guess
+    free = bool(s.history) and s.history[-1]["q"] == ASKS   # their own question: answered, and not counted
+    asked = (memory or {}).get("turns", sum(h["q"] != ASKS for h in s.history))
+    if asked >= MAX_QUESTIONS and not free:  # enough questions: answer from what the graph holds now, never a guess
         return _conclude(s, tools, memory)
     bound = llm.bind_tools(tools, parallel_tool_calls=False)
 
@@ -710,7 +738,7 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
             start = [SystemMessage(SYSTEM), HumanMessage(prompt[len(SYSTEM) + 1:])]
         end = g.compile().invoke({"messages": start},
                                  {"recursion_limit": 2 * MAX_STEPS + 1, "callbacks": callbacks or []})
-        kept = {"messages": messages_to_dict(end["messages"]), "path": s.path, "seen": s.seen, "turns": asked + 1}
+        kept = {"messages": messages_to_dict(end["messages"]), "path": s.path, "seen": s.seen, "turns": asked + (not free)}
     except Exception as e:  # model down, timeout, step limit: the technician still gets an answer
         if type(e).__name__ == "DomainError":
             raise
@@ -720,5 +748,5 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
         return fallback("The assistant could not finish, so the standard steps were used.")
     backed = [s.item(c, "readings") for c in s.order if s.supported(c) and not s.refuted(c)]
     return {"suggestions": backed[:triage.MAX_SHOWN], "model": "ok", "ruled_out": s.refused, "trace": s.trace, "path": s.path,
-            "memory": kept, "unsure": unsure,
+            "memory": kept, "unsure": unsure, "said": s.said,
             "agent": True, **s.outcome}

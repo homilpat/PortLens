@@ -261,6 +261,9 @@ def triage(t, observations, lab, read_note=None):
     if t.get("unexplained"):
         guidance += (" Not explained by this cause: " + "; ".join(t["unexplained"]) +
                      ". Something else may be wrong as well; keep looking after this repair.")
+    if t.get("hypothesis"):  # the assistant's own reasoning where the manual has nothing: a lead, never an instruction
+        guidance += (" The assistant's own reasoning, not from the manual: " + t["hypothesis"] +
+                     " Pass it to the senior technician as a lead; do not repair on it.")
     if t.get("code_given") and t["stage"] in ("ready", "likely"):
         guidance += (f" The fault code you gave ({t['code_given']}) does not usually go with this cause. Read the code "
                      "on the display again before you start; there may be a second problem.")
@@ -279,4 +282,4 @@ def triage(t, observations, lab, read_note=None):
     return {"headline": headline, "possible": possible if t["stage"] not in ("ready", "likely") else [],
             "question": question,
             "guidance": guidance, "because": because(t["cause"]) if t["stage"] in ("ready", "likely") else [],
-            "readings": readings, "note": " ".join(notes), "steps": t.get("trace") or [], "path": path(t.get("path"))}
+            "answer": t.get("said") or "", "readings": readings, "note": " ".join(notes), "steps": t.get("trace") or [], "path": path(t.get("path"))}
