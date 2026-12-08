@@ -19,7 +19,7 @@ Provenance, license, hash and publication permission for every source are in `da
 
 ## Synthetic crane manual (PL-STS40)
 
-`synthetic/manuals/SYN-STS40-v2.md` is a self-authored maintenance and troubleshooting manual for a fictional
+`synthetic/manuals/SYN-STS40-v3.md` is a self-authored maintenance and troubleshooting manual for a fictional
 ship-to-shore container crane: 31 fault codes, 105 causes, 16 periodic inspections, 76 pages, with parts, tools, typical times and the faults one cause can lead to. It was written from general crane engineering
 knowledge. Fault codes, limits and procedures are invented; nothing is copied from a manufacturer's manual, and it
 has not been reviewed by a crane maintenance engineer. Do not use it on real equipment.
@@ -36,7 +36,7 @@ Its logo (`docs/homil-logo.svg`) was made for this project. Equipment, people an
 
 ## Second synthetic manual (PL-RTG16)
 
-`synthetic/manuals/SYN-RTG16-v1.md` is a self-authored manual for a fictional rubber-tyred gantry yard crane:
+`synthetic/manuals/SYN-RTG16-v2.md` is a self-authored manual for a fictional rubber-tyred gantry yard crane:
 10 fault codes, 32 causes, 25 pages, built by `scripts/build_rtg_manual.py` with the same generator. Like the
 first manual it is invented and must not be used on real equipment.
 

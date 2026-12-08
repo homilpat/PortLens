@@ -2,7 +2,7 @@
 
 Self-authored from general crane engineering knowledge. Not manufacturer data; codes, values and procedures are
 fictional. Run from the repository root:  python scripts/build_sts_manual.py
-Writes data/synthetic/manuals/SYN-STS40-v2.md and replaces the PL-STS40 entries in data/synthetic/seed.json.
+Writes data/synthetic/manuals/SYN-STS40-v3.md and replaces the PL-STS40 entries in data/synthetic/seed.json.
 """
 import hashlib
 import json
@@ -10,7 +10,7 @@ import re
 import sys
 from pathlib import Path
 
-MODEL, MANUAL, VERSION = "PL-STS40", "SYN-STS40", "2"
+MODEL, MANUAL, VERSION = "PL-STS40", "SYN-STS40", "3"
 VARIANT, ASSETS = "ship-to-shore container crane", ["QC-01", "QC-02"]
 PERMIT = "Work permit issued"
 LOTO = "Crane isolated, locked out and tagged"
@@ -127,23 +127,56 @@ KEYS = [
          "follow_position"),
     enum("sts_boom_limit_state", "Boom up and down limit switches", ["follow_position", "up_not_made", "down_not_made"],
          "follow_position"),
+    # Readings added with version 3. Most of them are abnormal for several causes: they sort the suspects into
+    # groups, and a second reading then tells the causes of one group apart.
+    enum("sts_fault_moment", "When the fault or warning comes",
+         ["no_pattern", "at_once_on_command", "when_lowering", "after_heavy_lifts", "hot_afternoons", "at_same_place",
+          "with_trolley_travel", "with_gantry_travel", "first_thing_in_shift"], "no_pattern"),
+    enum("sts_fault_onset", "What happened before the fault first appeared",
+         ["nothing_known", "rain_or_washing", "supply_dip_or_outage", "part_changed", "other_work_nearby",
+          "knock_or_hard_landing", "strong_wind"], "nothing_known"),
+    enum("sts_fault_course", "How the trouble has developed", ["not_known", "sudden", "grew_slowly"], "not_known"),
+    enum("sts_signal_dropout", "Signals dropping out together",
+         ["none", "group_from_one_place", "several_unrelated"], "none"),
+    enum("sts_hoist_motor_current", "Hoist motor current for the load carried", ["normal", "high"], "normal"),
+    enum("sts_hoist_duty_state", "Hoist lifts in the last hour against the duty rating",
+         ["within_rating", "above_rating"], "within_rating"),
+    enum("sts_dc_bus_state", "Hoist drive DC bus voltage", ["normal", "low", "high"], "normal"),
+    enum("sts_hoist_brake_temp", "Hoist brake disc temperature", ["normal", "hot"], "normal"),
+    enum("sts_spreader_pump_state", "Spreader hydraulic pump", ["cycles_normally", "runs_all_the_time"],
+         "cycles_normally"),
+    enum("sts_landing_pin_by_eye", "Landing pins by eye", ["free", "dirty_or_bent"], "free"),
+    enum("sts_spreader_landing_contact", "How the spreader meets the container", ["flat", "one_end_first"], "flat"),
+    enum("sts_trolley_stop_accuracy", "Where the trolley stops against the commanded position",
+         ["on_target", "overshoots", "wrong_place"], "on_target"),
+    enum("sts_gantry_permit", "Gantry travel permission", ["allowed", "refused"], "allowed"),
+    enum("sts_trolley_on_boom_permit", "Trolley travel onto the boom", ["allowed", "refused"], "allowed"),
+    enum("sts_gantry_motor_current", "Gantry drive current, side against side", ["even", "one_side_high"], "even"),
+    enum("sts_mh_temp_state", "Machinery house air temperature", ["normal", "high"], "normal"),
+    enum("sts_eroom_temp_state", "Electrical and transformer room air temperature", ["normal", "high"], "normal"),
+    enum("sts_bearing_grease_state", "Fresh grease at the bearing seals",
+         ["fresh_collar", "dry_everywhere", "dry_at_one_point"], "fresh_collar"),
+    enum("sts_gearbox_plug_record", "Hoist gearbox magnetic plug at the last oil check", ["clean", "metal_flakes"],
+         "clean"),
 ]
 
 EVIDENCE = [
     ("sts_drive_screen", "Drive status screen in the crane monitoring system", "monitoring_screen", 0.1, 0.7,
-     ["hoist_encoder_state", "trolley_encoder_state", "hoist_motor_temp_c", "thermistor_state", "brake_supply"]),
+     ["hoist_encoder_state", "trolley_encoder_state", "hoist_motor_temp_c", "thermistor_state", "brake_supply",
+      "sts_hoist_motor_current", "sts_hoist_duty_state"]),
     ("sts_load_screen", "Load and spreader screen in the crane monitoring system", "monitoring_screen", 0.1, 0.7,
      ["hoist_load_t", "load_cell_state", "landed_signal", "twistlock_feedback", "telescope_signal", "spreader_link",
       "spreader_hyd_pressure_bar"]),
     ("sts_safety_screen", "Safety and interlock screen in the crane monitoring system", "monitoring_screen", 0.1, 0.7,
      ["slack_rope_switch", "rail_clamp_state", "gantry_skew_state", "boom_latch_signal", "estop_chain", "wind_speed_ms",
-      "network_state", "remote_io_power"]),
+      "network_state", "remote_io_power", "sts_gantry_permit", "sts_trolley_on_boom_permit"]),
     ("sts_brake_walkround", "Hoist brake inspection from the machinery house walkway", "external_visual", 0.4, 0.5,
-     ["brake_thruster_state", "brake_lining_mm"]),
+     ["brake_thruster_state", "brake_lining_mm", "sts_hoist_brake_temp"]),
     ("sts_rope_walkround", "Rope, sheave and drum inspection", "external_visual", 0.5, 0.5,
      ["rope_condition", "rope_seating", "spreader_level", "boom_rope_state", "trolley_rope_tension"]),
     ("sts_spreader_walkround", "Spreader inspection on the ground", "external_visual", 0.4, 0.5,
-     ["twistlock_movement", "spreader_oil_level", "telescope_motion", "valve_coil_state"]),
+     ["twistlock_movement", "spreader_oil_level", "telescope_motion", "valve_coil_state",
+      "sts_spreader_pump_state", "sts_landing_pin_by_eye"]),
     ("sts_trolley_walkround", "Trolley, festoon and rail inspection", "external_visual", 0.5, 0.5,
      ["festoon_condition", "trolley_wheel_condition", "motor_blower_state"]),
     ("sts_gantry_walkround", "Gantry, cable reel and quay-level inspection", "external_visual", 0.4, 0.5,
@@ -151,34 +184,42 @@ EVIDENCE = [
       "anemometer_state", "boom_latch_by_eye"]),
     ("sts_power_screen", "Power supply screen in the crane monitoring system", "monitoring_screen", 0.1, 0.7,
      ["sts_hv_supply_state", "sts_transformer_temp_c", "sts_ups_state", "sts_control_24v", "sts_dc_precharge_state",
-      "sts_brake_resistor_state"]),
+      "sts_brake_resistor_state", "sts_dc_bus_state"]),
     ("sts_system_screen", "Control system and cabin screen in the crane monitoring system", "monitoring_screen", 0.1, 0.7,
      ["sts_plc_state", "sts_io_module_state", "sts_joystick_state", "sts_seat_switch", "sts_cabin_level_state",
       "sts_fire_panel_state"]),
     ("sts_motion_screen", "Limits and positions screen in the crane monitoring system", "monitoring_screen", 0.1, 0.7,
      ["sts_hoist_limit_state", "sts_hoist_position_sync", "sts_trolley_limit_state", "sts_boom_limit_state",
       "sts_boom_encoder_state", "sts_storm_pin_state", "sts_gantry_motor_state", "sts_snag_state", "sts_snag_pressure_bar",
-      "sts_tls_position_signal", "sts_gearbox_oil_temp_c", "sts_lube_pump_state"]),
+      "sts_tls_position_signal", "sts_gearbox_oil_temp_c", "sts_lube_pump_state", "sts_gantry_motor_current"]),
     ("sts_machinery_walkround", "Machinery house and electrical room inspection from the walkways", "external_visual",
      0.5, 0.5,
      ["sts_hoist_drive_cooling", "sts_trolley_brake_state", "sts_trolley_coupling_state", "sts_boom_brake_state",
       "sts_gearbox_oil_level", "sts_gearbox_vibration", "sts_gearbox_oil_condition", "sts_motor_coupling_state",
       "sts_drum_coupling_wear", "sts_coupling_alignment", "sts_mh_fan_state", "sts_mh_filter_state",
-      "sts_eroom_aircon_state", "sts_transformer_fan_state", "sts_lube_reservoir", "sts_lube_line_state"]),
+      "sts_eroom_aircon_state", "sts_transformer_fan_state", "sts_lube_reservoir", "sts_lube_line_state",
+      "sts_mh_temp_state", "sts_eroom_temp_state", "sts_bearing_grease_state", "sts_gearbox_plug_record"]),
     ("sts_structure_walkround", "Structure, elevator, lighting and backreach inspection", "external_visual", 0.5, 0.5,
      ["sts_aviation_light_state", "sts_floodlight_state", "sts_elevator_door_state", "sts_elevator_safety_state",
       "sts_elevator_cable_state", "sts_tls_cylinder_state", "sts_snag_cylinder_state", "sts_gantry_wheel_state"]),
+    ("sts_operator_account", "Operator's account and the fault history list", "digital_record", 0.1, 0.7,
+     ["sts_fault_moment", "sts_fault_onset", "sts_fault_course", "sts_signal_dropout",
+      "sts_trolley_stop_accuracy", "sts_spreader_landing_contact"]),
 ]
 
 
 def cause(name, title, part, freq, abnormal, normal, signs, proc, steps, pre, parts=None, tools=None, minutes=None,
           verify=None, leads_to=None):
-    """abnormal: [(key, op, value)] ; normal: [key] ; leads_to: [(name of another cause of this model, why)].
+    """abnormal: [(key, op, value)] or [(key, op, value, "weak")] ; normal: [key] ; leads_to: [(name of another
+    cause of this model, why)].
+
+    A reading that only this cause shows is strong (the default). A reading that other causes show too is "weak":
+    it supports the cause but does not settle it.
 
     parts, tools, minutes (typical job time), verify (checks after the repair) and leads_to are optional and are
     written only when given."""
-    conds = [{"key": k, "cell": "ABNORMAL", "op": op, "value": v, "strength": "strong", "exclusive": False}
-             for k, op, v in abnormal] + [{"key": k, "cell": "NORMAL"} for k in normal]
+    conds = [{"key": a[0], "cell": "ABNORMAL", "op": a[1], "value": a[2], "strength": (*a, "strong")[3],
+              "exclusive": False} for a in abnormal] + [{"key": k, "cell": "NORMAL"} for k in normal]
     extra = {"parts": parts, "tools": tools, "minutes": minutes, "verify": verify,
              "leads_to": leads_to and [{"cause": c, "why": why} for c, why in leads_to]}
     return {"name": name, "title": title, "frequency": freq, "conditions": conds, "component": part, "signs": signs,
@@ -189,9 +230,12 @@ def cause(name, title, part, freq, abnormal, normal, signs, proc, steps, pre, pa
 FAULTS = [
     ("HB01", "Hoist brake fault", [
         cause("thruster_failed", "Hoist brake thruster not lifting", "Hoist brake", "occasional",
-              [("brake_thruster_state", "in", ["no_stroke", "leaking", "partial_stroke"])], ["brake_supply", "brake_lining_mm"],
-              "The hoist will not start or stops straight after starting; one brake stays closed while the other opens; oil "
-              "under the thruster or a hot smell from the brake disc.",
+              [("brake_thruster_state", "in", ["no_stroke", "leaking", "partial_stroke"]),
+               ("sts_fault_moment", "eq", "at_once_on_command", "weak"),
+               ("sts_hoist_brake_temp", "eq", "hot", "weak"), ("sts_hoist_motor_current", "eq", "high", "weak")],
+              ["brake_supply", "brake_lining_mm"],
+              "One brake stays closed while the other opens; oil under the thruster; the hoist trips at once on a "
+              "command; a hot smell from the brake disc.",
               "Replace the hoist brake thruster",
               ["Confirm the brake holds the load with the spreader landed", "Disconnect and remove the thruster",
                "Fit the replacement and set the stroke to the mark on the brake arm",
@@ -205,8 +249,8 @@ FAULTS = [
               leads_to=[("lining_worn", "A brake that only partly opens drags on the disc and wears the lining quickly.")]),
         cause("brake_switch_misadjusted", "Hoist brake limit switch out of adjustment", "Hoist brake", "common",
               [("brake_status", "eq", "mismatch")], ["brake_thruster_state", "brake_supply", "brake_lining_mm"],
-              "The brake opens and closes normally by eye, but the fault comes and goes, often after a hard stop or after "
-              "the lining was changed.",
+              "The brake opens and closes normally by eye; the fault comes and goes; it began after a repair on that "
+              "assembly; it often follows a hard stop.",
               "Adjust the hoist brake limit switch",
               ["Watch the brake open and confirm full stroke by eye", "Reset the switch cam so it changes state at full stroke",
                "Tighten and mark the cam", "Cycle the brake ten times and confirm the signal follows every time"],
@@ -217,9 +261,11 @@ FAULTS = [
               verify=["The brake-open signal follows the brake on ten cycles in a row",
                       "No hoist brake fault in the fault history after one hour of work"]),
         cause("lining_worn", "Hoist brake lining worn", "Hoist brake", "occasional",
-              [("brake_lining_mm", "lt", 5)], ["brake_supply"],
-              "Longer stopping distance when lowering; the load creeps after stopping; brake wear warning; scoring or blue "
-              "marks on the disc.",
+              [("brake_lining_mm", "lt", 5), ("sts_hoist_brake_temp", "eq", "hot", "weak"),
+               ("sts_fault_moment", "eq", "when_lowering", "weak"),
+               ("sts_fault_course", "eq", "grew_slowly", "weak")], ["brake_supply"],
+              "The load runs on and creeps after stopping; it shows mostly when lowering; brake wear warning; scoring "
+              "or blue marks on the disc.",
               "Replace the hoist brake linings",
               ["Measure both linings and the disc", "Replace the linings as a pair", "Bed in with light stops as the brake maker describes",
                "Reset the wear switch and record the new thickness"], [PERMIT, LOTO, GROUND],
@@ -231,9 +277,10 @@ FAULTS = [
                       "The brake holds a rated test load for five minutes with no creep"],
               leads_to=[("brake_switch_misadjusted", "As the lining wears, the brake stroke grows and the switch cam no longer changes state at full stroke.")]),
         cause("brake_supply_lost", "Hoist brake supply missing", "Hoist brake", "rare",
-              [("brake_supply", "eq", "absent")], ["brake_lining_mm"],
-              "Both hoist brakes stay closed; no click from the brake contactor when a hoist command is given; happens "
-              "suddenly, not gradually.",
+              [("brake_supply", "eq", "absent"), ("sts_fault_moment", "eq", "at_once_on_command", "weak"),
+               ("sts_fault_course", "eq", "sudden", "weak")], ["brake_lining_mm", "sts_hoist_brake_temp"],
+              "Both hoist brakes stay closed; no click from the brake when the motion is commanded; the hoist trips "
+              "at once on a command; it happens suddenly, not gradually.",
               "Restore the hoist brake supply",
               ["Check the brake supply breaker and fuse", "Check the brake contactor pulls in on command",
                "Replace the failed part", "Test release without load"], [PERMIT, LOTO, GROUND],
@@ -245,9 +292,9 @@ FAULTS = [
     ]),
     ("HL02", "Hoist overload", [
         cause("overweight_container", "Container heavier than the rated load", "Hoist load path", "common",
-              [("hoist_load_t", "gt", 65)], ["load_cell_state"],
-              "Trips as the container leaves the ground or the ship; the same container trips every time; other containers "
-              "lift normally.",
+              [("hoist_load_t", "gt", 65), ("sts_hoist_motor_current", "eq", "high", "weak")], ["load_cell_state"],
+              "Trips as the container leaves the ground or the ship; the same container trips every time; other "
+              "containers lift normally.",
               "Set the overweight container aside",
               ["Land the container", "Report the measured weight to the control room", "Do not lift it again with this crane mode",
                "Continue with the next container and confirm normal readings"], [GROUND],
@@ -255,9 +302,9 @@ FAULTS = [
               minutes=15,
               verify=["The next container lifts with a load reading below 65 t"]),
         cause("load_cell_drift", "Load cell reading drifting", "Load cell", "occasional",
-              [("load_cell_state", "eq", "drifting")], [],
-              "The empty spreader does not read close to its own weight; the reading changes with temperature or after rain; "
-              "overload trips on containers known to be light.",
+              [("load_cell_state", "eq", "drifting"), ("sts_fault_onset", "eq", "rain_or_washing", "weak")], [],
+              "The empty spreader does not read close to its own weight; the reading changes with temperature or "
+              "after rain; overload trips on containers known to be light.",
               "Recalibrate the load cells",
               ["Hang the empty spreader free and note each load cell", "Zero and calibrate with the test weight",
                "Replace a cell that will not hold calibration", "Lift a container of known weight to confirm"], [PERMIT, WIND],
@@ -267,9 +314,9 @@ FAULTS = [
               verify=["The empty spreader reads within 0.5 t of its marked weight",
                       "The test weight reads within 1 % on a lift"]),
         cause("load_cell_cable", "Load cell cable or connector damaged", "Load cell", "occasional",
-              [("load_cell_state", "eq", "no_signal")], [],
-              "The load reading drops to nothing or jumps to full scale; worse when the trolley moves; one corner reads "
-              "nothing.",
+              [("load_cell_state", "eq", "no_signal"), ("sts_fault_moment", "eq", "with_trolley_travel", "weak")], [],
+              "The load reading drops to nothing or jumps to full scale; worse when the trolley moves; one corner "
+              "reads nothing.",
               "Repair the load cell cable",
               ["Find the corner with no signal", "Inspect the cable and plug for crushing and water", "Replace the cable or plug",
                "Check zero and lift a container of known weight"], [PERMIT, LOTO, HEIGHT],
@@ -281,9 +328,10 @@ FAULTS = [
     ]),
     ("HS03", "Hoist speed feedback fault", [
         cause("hoist_encoder_coupling", "Hoist encoder coupling loose", "Hoist encoder", "occasional",
-              [("hoist_encoder_state", "eq", "jumping")], ["hoist_motor_temp_c"],
-              "The hoist jerks or hunts at steady speed; trips more often when lowering fast; a ticking sound from the motor "
-              "non-drive end.",
+              [("hoist_encoder_state", "eq", "jumping"), ("sts_fault_moment", "eq", "when_lowering", "weak")],
+              ["hoist_motor_temp_c"],
+              "The hoist jerks or hunts at steady speed; it shows mostly when lowering; a ticking sound from the "
+              "motor non-drive end.",
               "Re-fit the hoist encoder coupling",
               ["Remove the encoder cover", "Check the coupling and its grub screws", "Replace a worn coupling and tighten to the mark",
                "Run the hoist slowly up and down and confirm a steady speed reading"], [PERMIT, LOTO, GROUND],
@@ -294,9 +342,10 @@ FAULTS = [
                       "Encoder shaft run-out below 0.05 mm"],
               leads_to=[("hoist_position_ref_lost", "A slipping coupling puts the encoder position out of step with the geared limit switch.")]),
         cause("hoist_encoder_supply", "Hoist encoder cable or supply failed", "Hoist encoder", "rare",
-              [("hoist_encoder_state", "eq", "no_signal")], [],
-              "The hoist will not move at all and trips at once on a command; started after rain, washing or work in the "
-              "machinery house.",
+              [("hoist_encoder_state", "eq", "no_signal"), ("sts_fault_moment", "eq", "at_once_on_command", "weak"),
+               ("sts_fault_onset", "eq", "rain_or_washing", "weak")], [],
+              "The hoist will not move at all; the hoist trips at once on a command; it started after rain or "
+              "washing; work in the machinery house can disturb the cable in the same way.",
               "Repair the hoist encoder connection",
               ["Check the encoder plug for water and bent pins", "Check the supply at the drive terminal",
                "Replace the cable or the encoder", "Run the hoist slowly and confirm the speed reading"], [PERMIT, LOTO, GROUND],
@@ -308,9 +357,10 @@ FAULTS = [
     ]),
     ("HM04", "Hoist motor overtemperature", [
         cause("blower_stopped", "Hoist motor blower not running", "Hoist motor", "occasional",
-              [("motor_blower_state", "eq", "stopped")], ["thermistor_state"],
-              "The motor is hot to stand near; no air from the blower outlet; trips after a run of heavy lifts and clears "
-              "after a wait.",
+              [("motor_blower_state", "eq", "stopped"), ("hoist_motor_temp_c", "gt", 120, "weak"),
+               ("sts_fault_moment", "eq", "after_heavy_lifts", "weak")], ["thermistor_state"],
+              "The blower is still and silent; the motor is hot to stand near; no air moves at the outlet; it trips "
+              "after a run of heavy lifts and clears after a wait.",
               "Restore the hoist motor blower",
               ["Check the blower breaker and overload", "Check the blower turns freely by hand", "Replace the blower motor if seized",
                "Run the hoist and confirm the winding temperature falls"], [PERMIT, LOTO, GROUND],
@@ -321,8 +371,10 @@ FAULTS = [
                       "Blower current within the plate value on all three phases",
                       "Winding temperature falls below 120 C and keeps falling at rest"]),
         cause("blower_airflow_weak", "Hoist motor blower filter blocked", "Hoist motor", "common",
-              [("motor_blower_state", "eq", "weak_airflow")], ["thermistor_state"],
-              "The blower runs but little air comes out; dust or salt crust on the inlet; trips on hot afternoons.",
+              [("motor_blower_state", "eq", "weak_airflow"), ("hoist_motor_temp_c", "gt", 120, "weak"),
+               ("sts_fault_moment", "eq", "hot_afternoons", "weak")], ["thermistor_state"],
+              "The blower runs but little air comes out; the inlet filter is caked with dust and salt; it comes on "
+              "hot afternoons.",
               "Clean the hoist motor blower filter",
               ["Remove the inlet filter", "Clean or replace it", "Clear the air path of dust",
                "Run the hoist and confirm the winding temperature falls"], [PERMIT, LOTO],
@@ -333,8 +385,8 @@ FAULTS = [
                       "Winding temperature stays below 120 C through twenty lifts"]),
         cause("thermistor_fault", "Hoist motor thermistor circuit open", "Hoist motor", "rare",
               [("thermistor_state", "in", ["open_circuit", "short_circuit"])], ["motor_blower_state"],
-              "The fault appears with a cold motor, even at the start of a shift; the temperature reading is fixed or "
-              "impossible.",
+              "The fault appears with a cold motor, even at the start of a shift; the reading on the screen does not "
+              "move; the temperature shown is impossible for a cold motor.",
               "Repair the hoist motor thermistor circuit",
               ["Measure the thermistor at the motor terminal box", "Check the cable to the drive", "Repair the cable or switch to the spare thermistor",
                "Confirm a plausible temperature reading"], [PERMIT, LOTO, GROUND],
@@ -344,9 +396,10 @@ FAULTS = [
               verify=["A cold motor reads close to the machinery house temperature",
                       "The reading rises smoothly during ten lifts"]),
         cause("hoist_duty_heavy", "Hoist worked beyond its duty cycle", "Hoist motor", "occasional",
-              [("hoist_motor_temp_c", "gt", 120)], ["motor_blower_state", "thermistor_state"],
-              "A long run of heavy containers without pause; the blower is running and clean; temperature falls normally "
-              "when the crane rests.",
+              [("sts_hoist_duty_state", "eq", "above_rating"), ("hoist_motor_temp_c", "gt", 120, "weak"),
+               ("sts_fault_moment", "eq", "after_heavy_lifts", "weak")], ["motor_blower_state", "thermistor_state"],
+              "A long run of heavy containers without pause; the motor is hot to stand near; it trips after a run of "
+              "heavy lifts and clears after a wait; the blower is running and clean.",
               "Let the hoist motor cool and review the work plan",
               ["Park the spreader and let the blower run", "Wait until the winding temperature is back in the normal range",
                "Tell the control room about the heavy sequence", "Resume and watch the temperature"], [GROUND],
@@ -356,8 +409,10 @@ FAULTS = [
     ]),
     ("RP05", "Hoist rope fault", [
         cause("slack_rope_on_landing", "Rope went slack on landing", "Hoist rope", "common",
-              [("slack_rope_switch", "eq", "tripped")], ["rope_condition", "rope_seating"],
-              "Happens when landing on a container or the quay; the ropes hang loose for a moment; nothing looks damaged.",
+              [("slack_rope_switch", "eq", "tripped"), ("sts_fault_onset", "eq", "knock_or_hard_landing", "weak")],
+              ["rope_condition", "rope_seating"],
+              "Happens when landing on a container or the quay; the ropes hang loose for a moment; nothing looks "
+              "damaged; it follows a knock or a hard landing.",
               "Reset after a slack rope trip",
               ["Raise slowly until all four ropes carry load", "Walk the rope path and confirm every rope is in its groove",
                "Reset the trip", "Make one slow lift and landing to confirm"], [WIND],
@@ -367,9 +422,10 @@ FAULTS = [
                       "Every rope lies in its groove on the sheaves and on the drum"],
               leads_to=[("rope_off_sheave", "A slack rope can jump out of its sheave groove or cross on the drum.")]),
         cause("rope_off_sheave", "Rope out of its sheave groove or crossed on the drum", "Hoist rope", "rare",
-              [("rope_seating", "in", ["off_groove", "crossed_on_drum"])], [],
-              "A scraping or banging sound from the trolley or the drum; the spreader hangs unevenly; often follows a slack "
-              "rope event.",
+              [("rope_seating", "in", ["off_groove", "crossed_on_drum"]), ("spreader_level", "eq", "tilted", "weak"),
+               ("sts_fault_onset", "eq", "knock_or_hard_landing", "weak")], [],
+              "A scraping or banging sound from the trolley or the drum; the empty spreader hangs tilted; it often "
+              "follows a slack rope event.",
               "Re-seat the hoist rope",
               ["Stop all hoist motion", "Take the load off the rope with the spreader landed", "Guide the rope back into the groove with the proper tools",
                "Inspect the rope where it ran off and discard it if damaged", "Run the full hoist path slowly"],
@@ -383,8 +439,8 @@ FAULTS = [
               leads_to=[("rope_broken_wires", "A rope that ran on a sheave rim or under a crossed turn is crushed and breaks wires.")]),
         cause("rope_broken_wires", "Hoist rope past its discard limit", "Hoist rope", "occasional",
               [("rope_condition", "in", ["broken_wires", "kinked", "corroded"])], [],
-              "Broken wires that catch a rag; a kink or flat spot; rust between strands; a rope that has lost diameter near "
-              "the drum crossover.",
+              "Broken wires that catch a rag; a kink or flat spot; rust between strands; a rope that has lost "
+              "diameter near the drum crossover.",
               "Replace the hoist rope",
               ["Take the crane out of service", "Measure and record the damage against the discard criteria in the rope standard",
                "Replace the rope with the specified construction and length", "Check the rope ends and clamps",
@@ -396,9 +452,10 @@ FAULTS = [
                       "At least three turns stay on the drum with the spreader at its lowest point",
                       "The spreader hangs level after the run-in lifts"]),
         cause("rope_length_uneven", "Hoist ropes unequal in length", "Hoist rope", "occasional",
-              [("spreader_level", "eq", "tilted")], ["rope_condition", "rope_seating"],
-              "The empty spreader hangs tilted; twistlocks reach one end of the container first; worse after a new rope was "
-              "fitted.",
+              [("sts_spreader_landing_contact", "eq", "one_end_first"), ("spreader_level", "eq", "tilted", "weak"),
+               ("sts_fault_onset", "eq", "part_changed", "weak")], ["rope_condition", "rope_seating"],
+              "The empty spreader hangs tilted; twistlocks reach one end of the container first; it began after rope "
+              "work.",
               "Level the spreader by rope adjustment",
               ["Hang the empty spreader free in calm wind", "Measure the height of each corner", "Adjust the rope anchors or trim cylinders",
                "Repeat until the corners are level"], [PERMIT, WIND, HEIGHT],
@@ -411,9 +468,10 @@ FAULTS = [
     ]),
     ("SP06", "Twistlock fault", [
         cause("landing_pin_stuck", "Landing pin or its sensor stuck", "Spreader landing pin", "common",
-              [("landed_signal", "in", ["partial", "none"])], ["spreader_link", "spreader_hyd_pressure_bar"],
-              "The spreader sits flat on the container but the locks will not turn; one landed light stays off; dirt, ice or "
-              "a bent pin at one corner.",
+              [("sts_landing_pin_by_eye", "eq", "dirty_or_bent"),
+               ("landed_signal", "in", ["partial", "none"], "weak")], ["spreader_link", "spreader_hyd_pressure_bar"],
+              "The spreader sits flat on the container but the locks will not turn; one landed light stays off; dirt, "
+              "ice or a bent pin at one corner.",
               "Free the landing pin and reset its sensor",
               ["Find the corner without a landed signal", "Clean the pin and check it moves freely", "Set the sensor gap and tighten it",
                "Land on a container and confirm all four signals"], [PERMIT, LOTO, GROUND],
@@ -423,8 +481,10 @@ FAULTS = [
               verify=["Sensor gap about 3 mm",
                       "All four landed signals come on and go off together on three landings"]),
         cause("twistlock_sensor_moved", "Twistlock position sensor out of place", "Spreader twistlock", "common",
-              [("twistlock_feedback", "eq", "one_differs")], ["twistlock_movement", "spreader_hyd_pressure_bar", "spreader_link"],
-              "All four locks turn by eye, but one lock light disagrees; the fault follows knocks on the spreader corner.",
+              [("twistlock_feedback", "eq", "one_differs"),
+               ("sts_fault_onset", "eq", "knock_or_hard_landing", "weak")],
+              ["twistlock_movement", "spreader_hyd_pressure_bar", "spreader_link"],
+              "All four locks turn by eye, but one lock light disagrees; it follows a knock or a hard landing.",
               "Reset the twistlock position sensor",
               ["Find the corner whose signal disagrees", "Check the sensor bracket and target", "Set the gap and lock the bracket",
                "Lock and unlock ten times on a container and confirm the signals"], [PERMIT, LOTO, GROUND],
@@ -435,7 +495,8 @@ FAULTS = [
                       "Locked and unlocked signals agree on all four corners for ten cycles"]),
         cause("twistlock_jammed", "Twistlock mechanically jammed", "Spreader twistlock", "occasional",
               [("twistlock_movement", "in", ["stiff", "jammed"])], ["spreader_hyd_pressure_bar"],
-              "One lock turns slowly or not at all; grinding at one corner; damage or a bent lock after a hard landing.",
+              "One lock turns slowly or not at all; grinding at one corner; a bent or damaged lock; it follows a "
+              "knock or a hard landing.",
               "Replace the jammed twistlock",
               ["Never force or cut a lock under load", "Land the spreader on stands", "Remove the twistlock and its linkage",
                "Fit a replacement of the same hand and grease it", "Lock and unlock ten times and confirm the signals"],
@@ -447,9 +508,11 @@ FAULTS = [
                       "Locked and unlocked signals agree for ten cycles",
                       "The new twistlock head passes the wear gauge"]),
         cause("spreader_pressure_low", "Spreader hydraulic pressure low", "Spreader hydraulic unit", "occasional",
-              [("spreader_hyd_pressure_bar", "lt", 110)], ["spreader_oil_level", "spreader_link"],
-              "All spreader functions are slow, not just the locks; the pump sounds strained or runs all the time; worse when "
-              "cold.",
+              [("sts_spreader_pump_state", "eq", "runs_all_the_time"),
+               ("spreader_hyd_pressure_bar", "lt", 110, "weak"),
+               ("sts_fault_moment", "eq", "first_thing_in_shift", "weak")], ["spreader_oil_level", "spreader_link"],
+              "All spreader functions are slow, not just the locks; the pump sounds strained and never cuts out; it "
+              "is worst at the start of a shift.",
               "Restore spreader hydraulic pressure",
               ["Check the pump runs and its coupling is sound", "Check the relief valve setting against the plate",
                "Replace the pump or reset the relief valve", "Confirm pressure and cycle every spreader function"],
@@ -460,9 +523,10 @@ FAULTS = [
               verify=["Pressure holds at or above 110 bar while a function is operated",
                       "The pump stops when pressure is reached and does not run all the time"]),
         cause("spreader_oil_low", "Spreader hydraulic oil low or leaking", "Spreader hydraulic unit", "occasional",
-              [("spreader_oil_level", "eq", "low")], ["spreader_link"],
-              "Oil on the container roof or the quay; functions fade during the shift; the pump sounds like it is sucking "
-              "air.",
+              [("spreader_oil_level", "eq", "low"), ("spreader_hyd_pressure_bar", "lt", 110, "weak")],
+              ["spreader_link"],
+              "Oil on the container roof or the quay; all spreader functions are slow, not just the locks; the "
+              "trouble grows during the shift; the pump sounds like it is sucking air.",
               "Find the leak and refill the spreader hydraulic oil",
               ["Find the leaking hose, fitting or cylinder", "Replace it and clean up the spilled oil",
                "Refill with the specified oil to the mark", "Bleed and cycle every spreader function"], [PERMIT, LOTO, GROUND],
@@ -475,9 +539,13 @@ FAULTS = [
                       "No fresh oil at the repaired joint after twenty cycles"],
               leads_to=[("spreader_pressure_low", "With little oil the pump draws air and cannot hold pressure.")]),
         cause("spreader_cable_fault", "Spreader cable or connector fault", "Spreader cable", "occasional",
-              [("spreader_link", "in", ["intermittent", "lost"])], [],
-              "Several spreader signals drop together; the fault comes and goes with trolley travel or hoisting; the "
-              "connector is wet or its latch is loose.",
+              [("spreader_link", "in", ["intermittent", "lost"]),
+               ("landed_signal", "in", ["partial", "none"], "weak"),
+               ("sts_fault_moment", "eq", "with_trolley_travel", "weak"),
+               ("sts_fault_onset", "eq", "rain_or_washing", "weak"),
+               ("sts_signal_dropout", "eq", "group_from_one_place", "weak")], [],
+              "Several signals drop out at the same moment; worse when the trolley moves; it started after rain or "
+              "washing; the connector is wet or its latch is loose.",
               "Repair the spreader cable connection",
               ["Inspect the spreader plug and socket for water and burnt pins", "Inspect the cable where it enters the basket",
                "Dry, repair or replace the plug or cable", "Confirm all spreader signals with the spreader hanging and landed"],
@@ -500,8 +568,10 @@ FAULTS = [
               minutes=40,
               verify=["Sensor gap about 3 mm", "Each size position is signalled on three size changes"]),
         cause("telescope_binding", "Telescope beams binding on worn slide pads", "Spreader telescope", "occasional",
-              [("telescope_motion", "in", ["jerky", "stuck"])], ["spreader_hyd_pressure_bar"],
-              "The beams move in jerks or one side lags; squealing while telescoping; shiny wear marks on the beams.",
+              [("telescope_motion", "in", ["jerky", "stuck"]), ("sts_fault_course", "eq", "grew_slowly", "weak")],
+              ["spreader_hyd_pressure_bar"],
+              "The beams move in jerks or one side lags; squealing while telescoping; shiny wear marks on the beams; "
+              "it has grown worse slowly over weeks.",
               "Replace the telescope slide pads",
               ["Support the spreader on stands", "Measure the slide pad clearance", "Replace worn pads and shim to the clearance on the plate",
                "Grease and change size three times"], [PERMIT, LOTO, GROUND],
@@ -525,9 +595,10 @@ FAULTS = [
     ]),
     ("TR08", "Trolley travel fault", [
         cause("trolley_rope_slack", "Trolley rope tension lost", "Trolley rope", "occasional",
-              [("trolley_rope_tension", "eq", "slack")], ["trolley_encoder_state"],
-              "The trolley starts with a jolt or overshoots; the rope sags on the boom; the tensioner is at the end of its "
-              "travel.",
+              [("trolley_rope_tension", "eq", "slack"), ("sts_trolley_stop_accuracy", "eq", "overshoots", "weak"),
+               ("sts_fault_course", "eq", "grew_slowly", "weak")], ["trolley_encoder_state"],
+              "The trolley starts with a jolt; the trolley runs on past its stopping point; the rope sags on the boom "
+              "and the tensioner is at the end of its travel; it has grown worse slowly over weeks.",
               "Re-tension the trolley rope",
               ["Park the trolley at the tensioning position", "Tension to the mark on the tensioner", "Inspect the rope ends and the tensioner cylinder",
                "Travel the full length slowly both ways"], [PERMIT, LOTO, BOOM, HEIGHT],
@@ -537,9 +608,10 @@ FAULTS = [
               verify=["Tensioner at its mid-stroke mark",
                       "The trolley starts and stops without a jolt over the full length"]),
         cause("trolley_encoder", "Trolley position signal unstable", "Trolley encoder", "occasional",
-              [("trolley_encoder_state", "in", ["jumping", "no_signal"])], ["trolley_rope_tension"],
-              "The trolley stops short or over the wrong lane; the position on the screen jumps; slowdown comes too early or "
-              "too late.",
+              [("trolley_encoder_state", "in", ["jumping", "no_signal"]),
+               ("sts_trolley_stop_accuracy", "eq", "wrong_place")], ["trolley_rope_tension"],
+              "The trolley stops short or over the wrong lane; the figure on the screen jumps while the motion itself "
+              "is smooth; slowdown comes in the wrong place.",
               "Repair the trolley position feedback",
               ["Check the encoder wheel or coupling for slip", "Check the cable and plug", "Replace the faulty part",
                "Re-reference the position and travel the full length"], [PERMIT, LOTO, BOOM],
@@ -549,8 +621,10 @@ FAULTS = [
               verify=["Trolley position within 20 mm of the parking mark",
                       "Slowdown starts at the same place on three passes"]),
         cause("festoon_snag", "Festoon cable snagged or damaged", "Festoon", "occasional",
-              [("festoon_condition", "in", ["snagged", "damaged"])], [],
-              "A carrier is stuck or off its track; loops hang unevenly; trips come at the same trolley position.",
+              [("festoon_condition", "in", ["snagged", "damaged"]),
+               ("sts_fault_moment", "eq", "at_same_place", "weak"), ("sts_fault_onset", "eq", "strong_wind", "weak")],
+              ["trolley_wheel_condition"],
+              "A carrier is stuck or off its track; loops hang unevenly; it happens at the same place every time.",
               "Free and repair the festoon",
               ["Stop trolley travel", "Free the stuck carrier and check its wheels", "Replace damaged cable or carriers",
                "Travel the full length slowly and watch the loops"], [PERMIT, LOTO, BOOM, HEIGHT],
@@ -560,8 +634,10 @@ FAULTS = [
               verify=["All carriers roll freely and the loops hang evenly", "No trip over three full trolley passes"],
               leads_to=[("network_connector", "A snagged festoon pulls on the network cable and loosens its plugs at the trolley.")]),
         cause("trolley_wheel_rail", "Trolley wheel flange wear or rail joint step", "Trolley wheels", "rare",
-              [("trolley_wheel_condition", "in", ["flange_wear", "rail_joint_step"])], ["trolley_rope_tension"],
-              "A bang or a knock at the same place on every pass; metal dust on the rail; the trolley crabs to one side.",
+              [("trolley_wheel_condition", "in", ["flange_wear", "rail_joint_step"]),
+               ("sts_fault_moment", "eq", "at_same_place", "weak")], ["trolley_rope_tension"],
+              "A bang or a knock under the trolley; it happens at the same place every time; metal dust on the rail; "
+              "the trolley crabs to one side.",
               "Correct the trolley rail joint or replace the wheel",
               ["Mark the place where the knock occurs", "Measure the rail joint step and the wheel flange", "Grind or shim the joint, or replace the wheel",
                "Travel the full length and listen"], [PERMIT, LOTO, BOOM, HEIGHT],
@@ -575,8 +651,10 @@ FAULTS = [
     ]),
     ("GA09", "Gantry travel fault", [
         cause("gantry_skew", "Gantry legs out of step", "Gantry drive", "occasional",
-              [("gantry_skew_state", "eq", "skewed")], ["rail_clamp_state", "gantry_brake_state"],
-              "One side arrives before the other; wheel flanges squeal on the rail; trips after a long travel.",
+              [("gantry_skew_state", "eq", "skewed"), ("sts_gantry_motor_current", "eq", "one_side_high", "weak")],
+              ["rail_clamp_state", "gantry_brake_state"],
+              "One side arrives before the other; wheel flanges squeal on the rail; trips after a long travel; high "
+              "current on one gantry drive.",
               "Square the gantry and check the drives",
               ["Travel slowly to the squaring marks", "Square the crane with the skew correction mode",
                "Compare motor currents left and right", "Inspect the lagging side's brakes and drives"], [PERMIT, WIND],
@@ -585,8 +663,10 @@ FAULTS = [
               verify=["Skew shows aligned at the squaring marks",
                       "Motor currents on the two sides within 10 % of each other"]),
         cause("rail_clamp_not_released", "Rail clamp not released", "Rail clamp", "common",
-              [("rail_clamp_state", "in", ["clamped", "mismatch"])], [],
-              "The gantry will not start; one clamp is still on the rail by eye; common after high wind or a power dip.",
+              [("rail_clamp_state", "in", ["clamped", "mismatch"]), ("sts_gantry_permit", "eq", "refused", "weak")],
+              [],
+              "The gantry will not start; one clamp is still on the rail by eye; it follows strong wind; a power dip "
+              "can also leave a clamp on.",
               "Release and check the rail clamp",
               ["Check the clamp hydraulic unit and its oil", "Release the clamp and watch the jaws clear the rail",
                "Reset the clamp limit switch if the jaws are clear", "Travel a short distance each way"], [PERMIT, WIND],
@@ -597,7 +677,8 @@ FAULTS = [
                       "The clamps set again when travel stops"],
               leads_to=[("gantry_motor_tripped", "Driving against a clamped rail overloads the gantry motors on that side.")]),
         cause("gantry_brake_dragging", "Gantry wheel brake dragging", "Gantry brake", "occasional",
-              [("gantry_brake_state", "eq", "dragging")], ["rail_clamp_state"],
+              [("gantry_brake_state", "eq", "dragging"), ("sts_gantry_motor_current", "eq", "one_side_high", "weak")],
+              ["rail_clamp_state"],
               "One bogie is hot or smells; the crane pulls to one side; high current on one gantry drive.",
               "Free the dragging gantry brake",
               ["Find the hot bogie", "Check the brake air gap and release", "Adjust or replace the brake",
@@ -610,8 +691,8 @@ FAULTS = [
               leads_to=[("gantry_skew", "A dragging brake holds one leg back.")]),
         cause("anticollision_dirty", "Anti-collision sensor dirty or out of line", "Anti-collision sensor", "common",
               [("anticollision_sensor", "in", ["dirty", "misaligned"])], ["rail_clamp_state"],
-              "The gantry slows or stops with nothing in the way; worse in rain, fog or low sun; fine after the lens is "
-              "wiped.",
+              "The gantry slows or stops with nothing in the way; worse in rain, fog or low sun; fine after the lens "
+              "is wiped.",
               "Clean and align the anti-collision sensor",
               ["Clean the lens with a soft cloth", "Check the bracket for knocks", "Align to the target on the neighbouring crane",
                "Approach the neighbour slowly and confirm the slowdown and stop distances"], [PERMIT],
@@ -623,8 +704,8 @@ FAULTS = [
     ("CR10", "Cable reel fault", [
         cause("reel_tension", "Cable reel tension wrong", "Cable reel", "occasional",
               [("cable_reel_tension", "in", ["slack", "over_tension"])], ["cable_guide_state"],
-              "Cable lies loose on the quay or is pulled tight at the guide; the reel lags or races when the gantry changes "
-              "direction.",
+              "Cable lies loose on the quay or is pulled tight at the guide; the reel lags or races when the gantry "
+              "changes direction.",
               "Reset the cable reel tension",
               ["Check the reel drive and its torque setting", "Check the dancer or tension arm moves freely",
                "Set the tension to the mark", "Travel both ways past the feed point and watch the cable"], [PERMIT, LOTO],
@@ -634,8 +715,11 @@ FAULTS = [
               verify=["The cable neither lies loose nor lifts off the quay at the feed point",
                       "The reel follows both travel directions without lag"]),
         cause("slipring_worn", "Cable reel slip rings worn", "Cable reel slip ring", "rare",
-              [("slipring_condition", "in", ["worn", "arcing_marks"])], [],
-              "Brief power or signal drops while the gantry travels; a burnt smell or black dust in the slip ring housing.",
+              [("slipring_condition", "in", ["worn", "arcing_marks"]),
+               ("sts_fault_moment", "eq", "with_gantry_travel"),
+               ("sts_signal_dropout", "eq", "several_unrelated", "weak")], [],
+              "Several signals drop out at the same moment; it happens only while the gantry travels; a burnt smell "
+              "or black dust in the slip ring housing.",
               "Service the cable reel slip rings",
               ["Open the housing only after isolation at the quay feed", "Inspect rings and brushes", "Replace brushes and clean or replace rings",
                "Travel both ways and watch the supply voltage"], [PERMIT, "Quay feeder isolated, earthed and locked out", HEIGHT],
@@ -659,8 +743,8 @@ FAULTS = [
     ("WD11", "Wind alarm", [
         cause("high_wind", "Wind above the working limit", "Site conditions", "common",
               [("wind_speed_ms", "gt", 20)], ["anemometer_state"],
-              "Gusts can be felt and seen; neighbouring cranes alarm at the same time; the spreader swings without trolley "
-              "motion.",
+              "Gusts can be felt and seen; neighbouring cranes alarm at the same time; the spreader swings without "
+              "trolley motion.",
               "Secure the crane for wind",
               ["Land the container and raise the spreader", "Park at the tie-down position", "Set rail clamps, storm pins and tie-downs",
                "Wait for the control room to clear work"], [],
@@ -671,8 +755,8 @@ FAULTS = [
                         ("rail_clamp_not_released", "Clamps set hard for a storm do not always all release afterwards.")]),
         cause("anemometer_frozen", "Anemometer not turning", "Anemometer", "occasional",
               [("anemometer_state", "eq", "frozen")], [],
-              "The wind reading stays the same for minutes; the cups are still while flags are moving; ice, salt or a worn "
-              "bearing.",
+              "The reading on the screen does not move; the cups are still while flags are moving; ice, salt or a "
+              "worn bearing.",
               "Replace the anemometer",
               ["Compare with the neighbouring crane's reading", "Work under the site rule for a missing wind reading",
                "Replace the anemometer head", "Confirm the reading follows the neighbour's"], [PERMIT, HEIGHT, WIND],
@@ -681,8 +765,9 @@ FAULTS = [
               minutes=60,
               verify=["Reading within 2 m/s of the neighbouring crane"]),
         cause("anemometer_cable", "Anemometer signal lost", "Anemometer", "rare",
-              [("anemometer_state", "eq", "no_signal")], [],
-              "The reading shows nothing or a fixed alarm value; started after lightning, rain or work on the boom tip.",
+              [("anemometer_state", "eq", "no_signal"), ("sts_fault_onset", "eq", "other_work_nearby", "weak")], [],
+              "The reading on the screen does not move; it shows nothing or a fixed alarm value; it started after "
+              "other work was done nearby.",
               "Repair the anemometer signal",
               ["Check the junction box for water", "Check the cable along the boom", "Repair the cable or replace the transmitter",
                "Confirm the reading follows the neighbour's"], [PERMIT, HEIGHT, WIND],
@@ -693,9 +778,10 @@ FAULTS = [
     ]),
     ("BM12", "Boom latch fault", [
         cause("boom_latch_switch", "Boom latch limit switch not made", "Boom latch", "common",
-              [("boom_latch_signal", "eq", "mismatch")], ["boom_latch_by_eye", "boom_rope_state"],
-              "The latch is fully in by eye but the crane will not allow trolley travel; the fault follows boom raising and "
-              "lowering.",
+              [("boom_latch_signal", "eq", "mismatch"), ("sts_trolley_on_boom_permit", "eq", "refused", "weak")],
+              ["boom_latch_by_eye", "boom_rope_state", "sts_boom_limit_state"],
+              "The latch is fully in by eye; trolley travel onto the boom is refused; the fault comes and goes; it "
+              "follows boom raising and lowering.",
               "Adjust the boom latch limit switch",
               ["Confirm the latch is fully engaged by eye", "Reset the switch so it is made with the latch home",
                "Lock the adjustment", "Raise and lower the boom once and confirm the signal"], [PERMIT, LOTO, HEIGHT],
@@ -704,8 +790,10 @@ FAULTS = [
               minutes=45,
               verify=["The latch signal shows latched with the hook home and unlatched when it is lifted"]),
         cause("boom_latch_not_home", "Boom latch not fully engaged", "Boom latch", "rare",
-              [("boom_latch_by_eye", "eq", "not_engaged")], [],
-              "The latch hook has not dropped over the pin; the boom moved in wind; dirt or lack of grease on the latch.",
+              [("boom_latch_by_eye", "eq", "not_engaged"), ("sts_trolley_on_boom_permit", "eq", "refused", "weak"),
+               ("sts_fault_onset", "eq", "strong_wind", "weak")], [],
+              "The latch hook has not dropped over the pin; trolley travel onto the boom is refused; it follows "
+              "strong wind; dirt or lack of grease on the latch.",
               "Engage and service the boom latch",
               ["Keep the trolley off the boom", "Raise the boom slightly and lower it onto the latch", "Clean and grease the latch",
                "Confirm full engagement by eye and by signal"], [PERMIT, HEIGHT, WIND],
@@ -726,9 +814,10 @@ FAULTS = [
     ]),
     ("CM13", "Control and safety chain fault", [
         cause("network_connector", "Control network connector loose", "Control network", "common",
-              [("network_state", "eq", "intermittent")], ["remote_io_power"],
-              "Several unrelated faults appear and clear together; worse when the trolley or boom moves; a station blinks "
-              "on the network screen.",
+              [("network_state", "eq", "intermittent"), ("sts_signal_dropout", "eq", "several_unrelated", "weak")],
+              ["remote_io_power", "sts_control_24v"],
+              "Several unrelated faults appear and clear together; several signals drop out at the same moment; worse "
+              "when the trolley moves; a station blinks on the network screen.",
               "Re-seat the control network connector",
               ["Find the station that drops out", "Check its plug, shield clamp and terminator", "Replace a damaged plug or cable",
                "Watch the network screen through a full work cycle"], [PERMIT, LOTO],
@@ -737,8 +826,10 @@ FAULTS = [
               minutes=60,
               verify=["No station drops out on the network screen through a full work cycle"]),
         cause("remote_io_dead", "Remote I/O station without power", "Remote I/O station", "occasional",
-              [("remote_io_power", "eq", "off")], [],
-              "A whole group of signals is missing at once, for example everything on the trolley; no lights on the station.",
+              [("remote_io_power", "eq", "off"), ("sts_signal_dropout", "eq", "group_from_one_place", "weak"),
+               ("sts_fault_course", "eq", "sudden", "weak")], [],
+              "A whole group of signals is missing at once, for example everything on the trolley; no lights on the "
+              "station.",
               "Restore the remote I/O station supply",
               ["Check the station breaker and supply unit", "Check for water in the cabinet", "Replace the failed supply unit",
                "Confirm all signals of that station"], [PERMIT, LOTO],
@@ -748,7 +839,8 @@ FAULTS = [
               verify=["Station supply between 23 and 25 V", "All signals of the station are back"]),
         cause("estop_open", "Emergency stop pressed or its chain open", "Emergency stop chain", "common",
               [("estop_chain", "eq", "open")], ["remote_io_power"],
-              "Nothing moves and control power will not come on; someone pressed a stop button, or a cable was pulled.",
+              "Nothing moves and control power will not come on; someone pressed a stop button, or a cable was "
+              "pulled.",
               "Find and reset the open emergency stop",
               ["Ask on the radio who pressed a stop and why", "Find the open point on the safety screen",
                "Remove the reason for the stop before resetting", "Reset and test the button that was used"], [],
@@ -759,9 +851,10 @@ FAULTS = [
     ]),
     ("HD14", "Main hoist drive fault", [
         cause("hoist_drive_cooling_blocked", "Hoist drive cabinet fan stopped or filter blocked", "Hoist drive", "common",
-              [("sts_hoist_drive_cooling", "in", ["fan_stopped", "filter_blocked"])], ["sts_dc_precharge_state"],
-              "The drive trips on heat after several heavy lifts and resets after a wait; the cabinet door is warm; the "
-              "filter mat is grey with dust or no fan can be heard.",
+              [("sts_hoist_drive_cooling", "in", ["fan_stopped", "filter_blocked"]),
+               ("sts_fault_moment", "eq", "after_heavy_lifts", "weak")], ["sts_dc_precharge_state"],
+              "It trips after a run of heavy lifts and clears after a wait; the cabinet door is warm; the filter mat "
+              "is grey with dust or no fan can be heard.",
               "Restore the hoist drive cabinet cooling",
               ["Switch the drive off and wait the discharge time on the cabinet label",
                "Replace the filter mats in the door and the roof outlet", "Spin each fan by hand and replace one that is stiff or noisy",
@@ -772,9 +865,10 @@ FAULTS = [
               verify=["Air can be felt at the roof outlet with the door closed",
                       "Drive heat sink temperature stays below 70 C through twenty lifts"]),
         cause("brake_resistor_open", "Hoist braking resistor open circuit", "Hoist braking resistor", "rare",
-              [("sts_brake_resistor_state", "in", ["open_circuit", "overheated"])], ["sts_dc_precharge_state"],
-              "The drive trips on high DC bus voltage while lowering a heavy container, never while lifting; a burnt smell "
-              "or discoloured elements at the resistor bank on the machinery house roof.",
+              [("sts_brake_resistor_state", "in", ["open_circuit", "overheated"]), ("sts_dc_bus_state", "eq", "high"),
+               ("sts_fault_moment", "eq", "when_lowering", "weak")], ["sts_dc_precharge_state"],
+              "The drive trips on high DC bus voltage with a heavy container, never while lifting; it shows mostly "
+              "when lowering; a burnt smell or discoloured elements at the resistor bank on the machinery house roof.",
               "Replace the damaged braking resistor elements",
               ["Switch the drive off and wait the discharge time on the cabinet label", "Prove the DC bus dead at the test points",
                "Measure each resistor element and compare with the value on its plate", "Replace open or discoloured elements and burnt links",
@@ -785,9 +879,10 @@ FAULTS = [
               verify=["Resistance of the whole bank within 10 % of the plate value",
                       "DC bus voltage stays below its trip level while a heavy container is lowered at full speed"]),
         cause("dc_precharge_timeout", "Hoist drive pre-charge not completing", "Hoist drive", "rare",
-              [("sts_dc_precharge_state", "eq", "times_out")], ["sts_hoist_drive_cooling"],
+              [("sts_dc_precharge_state", "eq", "times_out"), ("sts_dc_bus_state", "eq", "low", "weak"),
+               ("sts_fault_onset", "eq", "supply_dip_or_outage", "weak")], ["sts_hoist_drive_cooling"],
               "The drive will not become ready after control power is switched on; the main contactor never pulls in; "
-              "common after a long shutdown or a supply dip.",
+              "it began after a supply dip or an outage; a long shutdown can do the same.",
               "Repair the hoist drive pre-charge circuit",
               ["Switch the drive off and wait the discharge time on the cabinet label", "Check the pre-charge fuses and resistors",
                "Check the pre-charge contactor moves freely and its auxiliary contact changes over",
@@ -800,9 +895,10 @@ FAULTS = [
     ]),
     ("TD15", "Trolley drive and brake fault", [
         cause("trolley_brake_not_releasing", "Trolley brake not releasing", "Trolley brake", "occasional",
-              [("sts_trolley_brake_state", "eq", "not_releasing")], ["sts_trolley_coupling_state"],
-              "The trolley motor hums and trips on overload without moving, or moves with a hot smell; no click from the "
-              "brake when travel is commanded.",
+              [("sts_trolley_brake_state", "eq", "not_releasing"),
+               ("sts_fault_moment", "eq", "at_once_on_command", "weak")], ["sts_trolley_coupling_state"],
+              "The motor hums and trips on overload without moving; no click from the brake when the motion is "
+              "commanded; a hot smell from the brake disc; the trolley can be forced to crawl a short way.",
               "Restore the trolley brake release",
               ["Measure the coil and the rectifier output with the brake commanded open", "Replace the rectifier or the coil that has failed",
                "Set the air gap to 0.4 mm with the feeler gauge", "Travel the full length slowly both ways"],
@@ -812,9 +908,11 @@ FAULTS = [
                       "Brake housing no more than warm after ten full passes"],
               leads_to=[("trolley_brake_lining_worn", "Driving through a closed brake burns the lining away.")]),
         cause("trolley_brake_lining_worn", "Trolley brake lining worn", "Trolley brake", "occasional",
-              [("sts_trolley_brake_state", "eq", "lining_worn")], ["sts_trolley_coupling_state"],
-              "The trolley runs on past its stopping point and the operator has to correct; the container swings more at "
-              "the end of travel; the wear mark on the brake is reached.",
+              [("sts_trolley_brake_state", "eq", "lining_worn"),
+               ("sts_trolley_stop_accuracy", "eq", "overshoots", "weak"),
+               ("sts_fault_course", "eq", "grew_slowly", "weak")], ["sts_trolley_coupling_state"],
+              "The trolley runs on past its stopping point; the container swings more at the end of travel; the wear "
+              "mark on the brake is reached; it has grown worse slowly over weeks.",
               "Replace the trolley brake friction disc",
               ["Park the trolley and chock its wheels", "Remove the brake cover and measure the friction disc",
                "Replace the disc if it is thinner than 8 mm", "Set the air gap to 0.4 mm",
@@ -826,7 +924,7 @@ FAULTS = [
               leads_to=[("trolley_limit_struck", "With a longer stopping distance the trolley overruns and strikes the end limit switch.")]),
         cause("trolley_coupling_worn", "Trolley drive coupling worn", "Trolley drive", "occasional",
               [("sts_trolley_coupling_state", "in", ["backlash", "element_broken"])], [],
-              "A clunk each time the trolley starts or reverses; rubber dust under the coupling guard; the trolley "
+              "A clunk each time the motion starts or reverses; rubber crumbs under the coupling guard; the trolley "
               "shudders at low speed.",
               "Replace the trolley drive coupling element",
               ["Remove the coupling guard", "Mark both halves and check the play by hand", "Replace the elastic element and any hub with worn claws",
@@ -839,9 +937,10 @@ FAULTS = [
     ]),
     ("BH16", "Boom hoist drive and brake fault", [
         cause("boom_brake_not_releasing", "Boom hoist emergency brake not releasing", "Boom hoist brake", "occasional",
-              [("sts_boom_brake_state", "eq", "not_releasing")], ["sts_boom_encoder_state"],
-              "The boom will not leave its rest or its latch; the boom motor trips on overload at once; the calipers on the "
-              "drum flange stay closed.",
+              [("sts_boom_brake_state", "eq", "not_releasing"),
+               ("sts_fault_moment", "eq", "at_once_on_command", "weak")], ["sts_boom_encoder_state"],
+              "The boom will not leave its rest or its latch; the motor hums and trips on overload without moving; "
+              "the calipers on the drum flange stay closed.",
               "Restore the boom hoist emergency brake release",
               ["Check the oil level and the pressure of the brake hydraulic unit", "Check the release valve operates on command",
                "Replace a failed valve coil or top up and bleed the unit", "Release and apply the brake five times with the boom latched"],
@@ -865,8 +964,8 @@ FAULTS = [
               leads_to=[("boom_limit_not_made", "A boom that sinks off its upper position leaves the boom-up limit switch.")]),
         cause("boom_angle_signal", "Boom angle signal unstable", "Boom angle encoder", "occasional",
               [("sts_boom_encoder_state", "in", ["jumping", "no_signal"])], [],
-              "The boom angle on the screen jumps or freezes while the boom moves smoothly; the boom slows down too early "
-              "or stops before its rest.",
+              "The figure on the screen jumps while the motion itself is smooth; slowdown comes in the wrong place; "
+              "the boom stops before its rest.",
               "Repair the boom angle encoder",
               ["Check the encoder coupling at the boom hinge", "Check the plug and the cable in the hinge loop",
                "Replace the worn or wet part", "Set the angle to zero with the boom on its rest and raise it once fully"],
@@ -878,9 +977,10 @@ FAULTS = [
     ]),
     ("GD17", "Gantry drive and storm anchor fault", [
         cause("storm_pin_not_raised", "Storm pin not raised", "Storm pin", "common",
-              [("sts_storm_pin_state", "eq", "lowered")], ["sts_gantry_motor_state"],
-              "Gantry travel is refused after a storm stand-by or a shift change; one pin still sits in its quay socket; "
-              "the pin lever is in the down position.",
+              [("sts_storm_pin_state", "eq", "lowered"), ("sts_gantry_permit", "eq", "refused", "weak")],
+              ["sts_gantry_motor_state"],
+              "The gantry will not start; it shows after a storm stand-by or a shift change; one pin still sits in "
+              "its quay socket; the pin lever is in the down position.",
               "Raise and secure the storm pin",
               ["Walk both sides and find the pin that is down", "Clean sand and rust from the socket and the pin",
                "Raise the pin and fit its keeper", "Grease the pin and check the pin-up switch is made"],
@@ -888,9 +988,10 @@ FAULTS = [
               parts=["Pin keeper and chain"], tools=["Grease gun", "Wire brush", "Lever bar"], minutes=30,
               verify=["All storm pins show raised", "Each pin moves freely by hand over its full stroke"]),
         cause("storm_pin_switch", "Storm pin limit switch not made", "Storm pin", "occasional",
-              [("sts_storm_pin_state", "eq", "mismatch")], ["sts_gantry_motor_state"],
-              "Every pin is up and kept by eye, but the screen shows one neither up nor down; worse after quay washing or "
-              "a knock from a vehicle.",
+              [("sts_storm_pin_state", "eq", "mismatch"), ("sts_gantry_permit", "eq", "refused", "weak"),
+               ("sts_fault_onset", "eq", "rain_or_washing", "weak")], ["sts_gantry_motor_state"],
+              "The gantry will not start; every pin is up and kept by eye, but the screen shows one neither up nor "
+              "down; it started after rain or washing; a knock from a vehicle can do the same.",
               "Adjust or replace the storm pin limit switch",
               ["Confirm by eye that the pin is fully up and kept", "Check the switch lever, its roller and the cable gland",
                "Set the switch so it changes over in the last 10 mm of pin travel", "Replace a switch with water inside",
@@ -899,7 +1000,8 @@ FAULTS = [
               parts=["Limit switch with roller lever", "Cable gland"], tools=["Small spanners", "Multimeter", "Paint marker"], minutes=45,
               verify=["The signal follows the pin on three lower and raise cycles", "Switch housing dry and its gland tight"]),
         cause("gantry_motor_tripped", "One gantry motor not driving", "Gantry drive", "occasional",
-              [("sts_gantry_motor_state", "eq", "one_not_driving")], ["sts_storm_pin_state"],
+              [("sts_gantry_motor_state", "eq", "one_not_driving"),
+               ("sts_gantry_motor_current", "eq", "one_side_high", "weak")], ["sts_storm_pin_state"],
               "The crane travels slowly and the other motors on that corner run hot; one motor fan is still while its "
               "neighbours spin; a motor protection switch is out in the gantry cabinet.",
               "Find and restore the gantry motor that is not driving",
@@ -914,8 +1016,8 @@ FAULTS = [
               leads_to=[("gantry_skew", "A leg driven by fewer motors falls behind the other leg.")]),
         cause("gantry_wheel_worn", "Gantry wheel flange worn or flat-spotted", "Gantry wheels", "rare",
               [("sts_gantry_wheel_state", "in", ["flange_wear", "flat_spot"])], [],
-              "A steady thump that speeds up with travel speed; bright metal flakes along the quay rail; one wheel flange "
-              "looks sharp or thin.",
+              "A steady thump that speeds up with travel speed; bright metal flakes along the quay rail; one wheel "
+              "flange looks sharp or thin.",
               "Replace the worn gantry wheel",
               ["Measure the flange thickness and the tread diameter of every wheel in the bogie", "Jack the bogie at the marked points and support it",
                "Change the wheel with its bearings as an assembly", "Check the new wheel sits square to the rail",
@@ -929,9 +1031,10 @@ FAULTS = [
     ]),
     ("HV18", "High-voltage supply and transformer fault", [
         cause("hv_feeder_tripped", "Quay feeder tripped or main switch open", "High-voltage supply", "occasional",
-              [("sts_hv_supply_state", "eq", "absent")], ["sts_transformer_temp_c"],
-              "The whole crane goes dark at once and only the battery-backed lights and screens stay on; the neighbouring "
-              "cranes may still be working.",
+              [("sts_hv_supply_state", "eq", "absent"), ("sts_dc_bus_state", "eq", "low", "weak"),
+               ("sts_fault_course", "eq", "sudden", "weak")], ["sts_transformer_temp_c"],
+              "The whole crane goes dark at once and only the battery-backed lights and screens stay on; the "
+              "neighbouring cranes may still be working.",
               "Restore the high-voltage supply with the substation",
               ["Tell the control room and ask the substation for the reason of the trip", "Do not re-close before the reason is known",
                "Walk the trailing cable from the quay pit to the reel and look for damage",
@@ -941,7 +1044,8 @@ FAULTS = [
               verify=["High-voltage supply shows present on all three phases", "No protection relay flag left unexplained in the substation log"],
               leads_to=[("ups_on_battery", "With no supply the UPS carries the control system until its battery is empty.")]),
         cause("hv_phase_missing", "One high-voltage phase missing", "High-voltage supply", "rare",
-              [("sts_hv_supply_state", "eq", "phase_missing")], ["sts_transformer_temp_c"],
+              [("sts_hv_supply_state", "eq", "phase_missing"), ("sts_dc_bus_state", "eq", "low", "weak"),
+               ("sts_fault_course", "eq", "sudden", "weak")], ["sts_transformer_temp_c"],
               "Motors growl and several drives trip on supply faults together; lights are dim or uneven; the phase "
               "voltages on the power screen are far apart.",
               "Find and replace the blown high-voltage fuse",
@@ -954,9 +1058,11 @@ FAULTS = [
               verify=["The three phase voltages within 2 % of each other", "Insulation of the cable and transformer primary above 100 megohm",
                       "All drives become ready without a supply fault"]),
         cause("transformer_overheating", "Main transformer overheating", "Main transformer", "occasional",
-              [("sts_transformer_temp_c", "gt", 100)], ["sts_transformer_fan_state", "sts_hv_supply_state"],
-              "A temperature warning in the afternoon or during a run of heavy lifts; the transformer room feels hot although "
-              "its fan runs; the cooling ducts are furred with dust.",
+              [("sts_transformer_temp_c", "gt", 100), ("sts_eroom_temp_state", "eq", "high", "weak"),
+               ("sts_fault_moment", "eq", "hot_afternoons", "weak")],
+              ["sts_transformer_fan_state", "sts_hv_supply_state"],
+              "A transformer temperature warning; it comes on hot afternoons; the room stays hot although its fan "
+              "runs; the cooling ducts are furred with dust.",
               "Clean the transformer and reduce its load until it cools",
               ["Ask the control room to slow the work until the temperature falls", "Isolate, test dead and earth the transformer",
                "Vacuum the windings and the cooling ducts from top to bottom", "Check every connection for heat marks and tighten to the plate torque",
@@ -967,8 +1073,9 @@ FAULTS = [
               minutes=240,
               verify=["Transformer temperature settles below 90 C in normal work", "No connection more than 10 C hotter than its neighbours"]),
         cause("transformer_fan_stopped", "Transformer room fan stopped", "Main transformer", "occasional",
-              [("sts_transformer_fan_state", "eq", "stopped")], ["sts_hv_supply_state"],
-              "The transformer room is quiet and still; no air moves at the outlet grille; the fan thermostat calls for "
+              [("sts_transformer_fan_state", "eq", "stopped"), ("sts_eroom_temp_state", "eq", "high", "weak")],
+              ["sts_hv_supply_state"],
+              "The transformer room is quiet and still; no air moves at the outlet; the fan thermostat calls for "
               "cooling but nothing starts.",
               "Restore the transformer room fan",
               ["Check the fan breaker and its thermostat setting, 35 C", "Spin the fan by hand and listen to the bearings",
@@ -981,8 +1088,8 @@ FAULTS = [
     ("LV19", "Low-voltage and control power fault", [
         cause("ups_on_battery", "UPS running on battery", "Control system UPS", "occasional",
               [("sts_ups_state", "eq", "on_battery")], ["sts_control_24v"],
-              "The UPS beeps every few seconds; a battery symbol on the cabin screen; the mains input light on the UPS is "
-              "off while the crane supply is on.",
+              "The UPS beeps every few seconds; a battery symbol on the cabin screen; the mains input light on the "
+              "UPS is off while the crane supply is on.",
               "Restore the UPS input supply",
               ["Note the remaining battery time on the UPS display", "Check the UPS input breaker and the socket or terminals feeding it",
                "Reset the breaker once; if it trips again, measure the input for a short circuit", "Confirm the UPS returns to mains and starts charging"],
@@ -992,8 +1099,8 @@ FAULTS = [
               leads_to=[("plc_stopped", "When the battery runs out the PLC loses power and can stay in stop when power returns.")]),
         cause("ups_battery_end", "UPS battery at the end of its life", "Control system UPS", "occasional",
               [("sts_ups_state", "eq", "battery_fault")], ["sts_control_24v"],
-              "The control system restarts at every short supply dip; the UPS shows a battery warning; the battery case "
-              "is swollen or more than four years old.",
+              "The control system restarts at every short supply dip; the UPS shows a battery warning; the battery "
+              "case is swollen or more than four years old.",
               "Replace the UPS battery set",
               ["Put the UPS in bypass as its label describes", "Disconnect and lift out the old battery set",
                "Fit the new set, same voltage and capacity, and write the date on it", "Return the UPS from bypass and run its battery test"],
@@ -1001,9 +1108,10 @@ FAULTS = [
               parts=["UPS battery set"], tools=["Insulated spanners", "Multimeter", "Battery lifting strap"], minutes=60,
               verify=["The UPS battery test passes", "The control system stays up when the UPS input is switched off for one minute"]),
         cause("control_24v_weak", "24 V control supply weak or overloaded", "24 V control supply", "occasional",
-              [("sts_control_24v", "lt", 22)], ["sts_ups_state"],
-              "Relays chatter and sensors flicker when a large valve or contactor pulls in; signals come and go in several "
-              "cabinets; the supply unit is hot or its output light blinks.",
+              [("sts_control_24v", "lt", 22), ("sts_signal_dropout", "eq", "several_unrelated", "weak")],
+              ["sts_ups_state"],
+              "Relays chatter and sensors flicker when a large valve or contactor pulls in; signals come and go in "
+              "several cabinets; the supply unit is hot or its output light blinks.",
               "Find the overload and restore the 24 V supply",
               ["Measure the 24 V at the supply unit and at the furthest cabinet", "Measure the load current against the unit rating",
                "Switch the feeder breakers off one at a time to find a circuit that drags the voltage down",
@@ -1016,9 +1124,10 @@ FAULTS = [
     ]),
     ("PL20", "PLC and I/O module fault", [
         cause("plc_stopped", "PLC in stop after a power loss", "Crane PLC", "rare",
-              [("sts_plc_state", "eq", "stop")], ["sts_io_module_state"],
+              [("sts_plc_state", "eq", "stop"), ("sts_fault_onset", "eq", "supply_dip_or_outage", "weak")],
+              ["sts_io_module_state"],
               "Every motion is refused and the screens show old values; the stop light on the PLC is lit; it began "
-              "when power returned after an outage.",
+              "after a supply dip or an outage.",
               "Restart the PLC and find why it stopped",
               ["Read and write down the entry in the PLC diagnostic buffer", "Check the 24 V at the PLC and the memory card is seated",
                "Set the mode switch to run", "If it will not run, reload the released program from the crane's backup card",
@@ -1030,8 +1139,8 @@ FAULTS = [
                       "Emergency stop and hoist upper limit tested and working"]),
         cause("plc_module_fault", "PLC module failed", "Crane PLC", "rare",
               [("sts_plc_state", "eq", "module_fault")], ["sts_io_module_state"],
-              "A red fault light on one module in the main rack; the PLC stops again within seconds of each restart; "
-              "started after lightning or water in the cabinet.",
+              "One module shows a red fault light; the PLC stops again within seconds of each restart; started after "
+              "lightning or water in the cabinet.",
               "Replace the failed PLC module",
               ["Read which slot is reported in the diagnostic buffer", "Switch off the rack supply",
                "Replace the module with the same type and move the front connector across", "Switch on and let the PLC load the module settings",
@@ -1041,9 +1150,11 @@ FAULTS = [
               minutes=90,
               verify=["No fault light on any module in the rack", "The diagnostic buffer shows no new entry after one hour of work"]),
         cause("io_module_failed", "Remote I/O module failed or unplugged", "Remote I/O module", "occasional",
-              [("sts_io_module_state", "in", ["channel_fault", "module_missing"])], ["remote_io_power"],
-              "A handful of signals from one place are wrong while the rest of that station works; one module shows a red "
-              "light; a sensor cable was changed or pinched shortly before.",
+              [("sts_io_module_state", "in", ["channel_fault", "module_missing"]),
+               ("sts_signal_dropout", "eq", "group_from_one_place", "weak"),
+               ("sts_fault_onset", "eq", "part_changed", "weak")], ["remote_io_power"],
+              "A handful of signals from one place are wrong while the rest of that station works; one module shows a "
+              "red fault light; a sensor cable was changed or pinched shortly before.",
               "Replace the remote I/O module or clear the shorted channel",
               ["Find the module and channel on the diagnostic screen", "Unplug the field cable of that channel and see if the fault clears",
                "Repair a shorted sensor cable, or replace the module", "Press the module fully onto its base until it clicks",
@@ -1054,9 +1165,10 @@ FAULTS = [
     ]),
     ("OC21", "Operator cabin control fault", [
         cause("joystick_offset", "Joystick signal offset at rest", "Operator joystick", "occasional",
-              [("sts_joystick_state", "eq", "offset")], ["sts_seat_switch"],
+              [("sts_joystick_state", "eq", "offset"), ("sts_fault_course", "eq", "grew_slowly", "weak")],
+              ["sts_seat_switch"],
               "A motion creeps with hands off the lever, or will not start because the lever is not seen at zero; the "
-              "lever feels loose or does not spring back to the centre.",
+              "lever feels loose or does not spring back to the centre; it has grown worse slowly over weeks.",
               "Replace or re-centre the joystick",
               ["Watch the raw lever value on the diagnostic screen with hands off", "Check the return spring and the centre detent",
                "Replace the joystick unit if the value at rest is more than 2 % from zero", "Run the zero-setting routine on the screen",
@@ -1076,8 +1188,8 @@ FAULTS = [
               verify=["The lever value follows the lever smoothly with the seat at both ends of its travel"]),
         cause("seat_switch_open", "Seat switch not made", "Operator seat", "common",
               [("sts_seat_switch", "eq", "not_made")], ["sts_joystick_state"],
-              "The levers work only when the operator sits heavily or leans back; motions cut out on a bump; common with "
-              "a light operator or a new seat cushion.",
+              "The levers work only when the operator sits heavily or leans back; motions cut out on a bump; common "
+              "with a light operator or a new seat cushion.",
               "Adjust or replace the seat switch",
               ["Lift the seat cushion and inspect the switch and its plug", "Adjust the switch so it is made with a 40 kg weight on the seat",
                "Replace a switch that sticks or a plug with green contacts", "Never bridge the switch"],
@@ -1087,8 +1199,8 @@ FAULTS = [
                       "All motions stop within the set delay when the operator stands up"]),
         cause("cabin_level_fault", "Cabin levelling out of position", "Operator cabin", "rare",
               [("sts_cabin_level_state", "in", ["tilted", "not_responding"])], [],
-              "The cabin floor slopes or the cabin rocks when the trolley brakes; the levelling pump runs without effect; "
-              "oil below a cabin suspension cylinder.",
+              "The cabin floor slopes or the cabin rocks when the trolley brakes; the levelling pump runs without "
+              "effect; an oil streak below a cylinder.",
               "Repair the cabin levelling",
               ["Park the trolley and keep people out from under the cabin", "Check the oil level of the levelling unit and look for leaks",
                "Replace a leaking cylinder or hose and top up", "Level the cabin with the manual buttons and check the level sensor zero"],
@@ -1100,8 +1212,8 @@ FAULTS = [
     ("LT22", "Lighting and aviation light fault", [
         cause("aviation_lamp_failed", "Aviation warning lamp failed", "Aviation warning lights", "occasional",
               [("sts_aviation_light_state", "eq", "one_out")], [],
-              "One red light on the boom tip or the top frame is dark at night while the others are lit; a lamp monitor "
-              "message on the screen.",
+              "One red light on the boom tip or the top frame is dark at night while the others are lit; a lamp "
+              "monitor message on the screen.",
               "Replace the aviation warning lamp",
               ["Report the dark light to the control room as the site rule requires", "Isolate the lighting circuit",
                "Replace the lamp unit and its seal", "Cover the light sensor to switch the lights on and count them from the quay"],
@@ -1109,9 +1221,10 @@ FAULTS = [
               parts=["Aviation lamp unit", "Lens seal"], tools=["Small spanners", "Multimeter", "Tool lanyards"], minutes=90,
               verify=["Every aviation light is lit with the light sensor covered", "The lamp monitor message has cleared"]),
         cause("aviation_circuit_dead", "Aviation light circuit without supply", "Aviation warning lights", "rare",
-              [("sts_aviation_light_state", "eq", "all_out")], [],
+              [("sts_aviation_light_state", "eq", "all_out"), ("sts_fault_onset", "eq", "other_work_nearby", "weak")],
+              [],
               "No red light anywhere on the crane after dusk; the floodlights still work; the light sensor window is "
-              "painted over, dirty or cracked.",
+              "painted over, dirty or cracked; it started after other work was done nearby.",
               "Restore the aviation light circuit",
               ["Report it to the control room as the site rule requires", "Check the circuit breaker and the earth leakage switch",
                "Clean the light sensor and cover it: the lights must come on", "Replace the sensor or the contactor that does not switch"],
@@ -1121,7 +1234,7 @@ FAULTS = [
         cause("floodlight_failed", "Floodlight or its driver failed", "Floodlights", "common",
               [("sts_floodlight_state", "in", ["some_out", "flickering"])], [],
               "A dark patch on the ship or the quay at night; one fitting flickers or glows weakly; water inside a "
-              "fitting after rain.",
+              "fitting; it started after rain or washing.",
               "Replace the floodlight or its driver",
               ["Note which fittings are dark from the quay", "Isolate the lighting circuit", "Replace the driver, or the whole fitting if water got in",
                "Seal the cable entry and aim the fitting at its mark"],
@@ -1131,9 +1244,10 @@ FAULTS = [
     ]),
     ("LB23", "Lubrication system fault", [
         cause("grease_reservoir_empty", "Grease reservoir empty", "Central lubrication", "common",
-              [("sts_lube_reservoir", "eq", "empty")], ["sts_lube_pump_state"],
+              [("sts_lube_reservoir", "eq", "empty"), ("sts_bearing_grease_state", "eq", "dry_everywhere", "weak")],
+              ["sts_lube_pump_state"],
               "A low-level message that has been acknowledged for days; the follower plate sits at the bottom of the "
-              "reservoir; bearings and couplings look dry at their seals.",
+              "reservoir; no fresh grease collar at the bearings.",
               "Refill the grease reservoir and bleed the pump",
               ["Fill through the filler nipple with the grease on the reservoir label, never by opening the lid",
                "Open the bleed screw until grease comes without air", "Start an extra lubrication cycle",
@@ -1143,9 +1257,10 @@ FAULTS = [
               verify=["Reservoir level at the upper mark", "The cycle indicator pin on the last distributor moves during the extra cycle"],
               leads_to=[("drum_coupling_worn", "A drum coupling that runs without grease wears to its limit quickly.")]),
         cause("grease_pump_not_cycling", "Grease pump not cycling", "Central lubrication", "occasional",
-              [("sts_lube_pump_state", "eq", "not_cycling")], ["sts_lube_reservoir"],
-              "A lubrication cycle message on the screen; the reservoir level has not dropped for weeks; no fresh grease "
-              "collar at the wheel and sheave bearings.",
+              [("sts_lube_pump_state", "eq", "not_cycling"),
+               ("sts_bearing_grease_state", "eq", "dry_everywhere", "weak")], ["sts_lube_reservoir"],
+              "A lubrication cycle message on the screen; the reservoir level has not dropped for weeks; no fresh "
+              "grease collar at the bearings.",
               "Restore the grease pump",
               ["Check the pump breaker and the timer setting: 4 minutes every 2 running hours", "Start a cycle by hand and listen to the motor",
                "Check the pressure at the pump outlet reaches 150 bar", "Replace a pump element or motor that does not build pressure"],
@@ -1154,9 +1269,10 @@ FAULTS = [
               verify=["Outlet pressure reaches 150 bar within one cycle", "The cycle switch on the main distributor reports a full cycle"],
               leads_to=[("gantry_wheel_worn", "Wheel flanges and bearings that get no grease wear fast.")]),
         cause("grease_line_blocked", "Grease line blocked or broken", "Central lubrication", "occasional",
-              [("sts_lube_line_state", "in", ["blocked", "broken_line"])], ["sts_lube_reservoir"],
-              "Grease drips from a pipe or lies in a heap on a walkway; the pump relief valve spits grease; one bearing "
-              "is dry while its neighbours are fed.",
+              [("sts_lube_line_state", "in", ["blocked", "broken_line"]),
+               ("sts_bearing_grease_state", "eq", "dry_at_one_point")], ["sts_lube_reservoir"],
+              "Grease drips from a pipe or lies in a heap on a walkway; the pump relief valve spits grease; one "
+              "bearing is dry while its neighbours are fed.",
               "Repair the grease line or distributor",
               ["Follow the line from the dry point back to its distributor", "Replace a crushed, broken or rubbed-through line",
                "Loosen the outlets of a blocked distributor one by one to find the outlet that will not pass grease",
@@ -1169,8 +1285,8 @@ FAULTS = [
     ("GB24", "Hoist gearbox fault", [
         cause("gearbox_oil_low", "Gearbox oil low or leaking at a seal", "Hoist gearbox", "occasional",
               [("sts_gearbox_oil_level", "eq", "low")], ["sts_gearbox_oil_condition"],
-              "Oil on the gearbox feet or in the drip tray; the sight glass shows air; a wet streak under the input or "
-              "output shaft seal.",
+              "Oil on the gearbox feet or in the drip tray; the sight glass shows air; a wet streak under the input "
+              "or output shaft seal.",
               "Stop the leak and top up the gearbox oil",
               ["Clean the gearbox and find the highest wet point", "Clear the breather: a blocked breather pushes oil past the seals",
                "Replace the leaking seal or tighten the leaking cover to its torque", "Top up to the middle of the sight glass with the oil on the plate",
@@ -1194,9 +1310,12 @@ FAULTS = [
               verify=["Oil temperature settles below 75 C in normal work", "Oil leaving the cooler at least 8 C cooler than oil entering it"],
               leads_to=[("gearbox_oil_degraded", "Oil that has been overheated turns dark and loses its film strength.")]),
         cause("gearbox_bearing_wear", "Gearbox bearing or gear wear", "Hoist gearbox", "rare",
-              [("sts_gearbox_vibration", "in", ["raised", "knocking"])], ["sts_gearbox_oil_level"],
-              "A rumble or a regular knock that follows hoist speed; the walkway trembles near the gearbox; bright "
-              "flakes on the magnetic drain plug.",
+              [("sts_gearbox_plug_record", "eq", "metal_flakes"),
+               ("sts_gearbox_vibration", "in", ["raised", "knocking"], "weak"),
+               ("sts_hoist_motor_current", "eq", "high", "weak")],
+              ["sts_gearbox_oil_level", "sts_coupling_alignment"],
+              "The noise or vibration grows with hoist speed; a rumble or a regular knock; the walkway trembles near "
+              "the gearbox; bright flakes on the magnetic drain plug.",
               "Inspect the gearbox and plan its repair",
               ["Take the crane out of heavy work until the gearbox is inspected", "Measure vibration at each bearing housing and record it",
                "Pull the magnetic plug and take an oil sample", "Open the inspection cover and look at the tooth flanks",
@@ -1208,8 +1327,8 @@ FAULTS = [
                       "No knock at any hoist speed, with and without load"]),
         cause("gearbox_oil_degraded", "Gearbox oil contaminated or degraded", "Hoist gearbox", "occasional",
               [("sts_gearbox_oil_condition", "in", ["milky", "dark_burnt"])], ["sts_gearbox_oil_level"],
-              "The oil in the sight glass is cloudy like milk or dark with a burnt smell; foam on the oil; water drops "
-              "inside the filler cap.",
+              "The oil in the sight glass is cloudy like milk or dark with a burnt smell; foam on the oil; water "
+              "drops inside the filler cap.",
               "Change the gearbox oil and stop the water getting in",
               ["Drain the oil warm into a marked container", "Find how water entered: breather, cover seal or a leaking cooler",
                "Flush with a small quantity of new oil and drain again", "Fit a new filter and breather and fill to the middle of the sight glass",
@@ -1223,8 +1342,8 @@ FAULTS = [
     ("CG25", "Hoist coupling fault", [
         cause("motor_coupling_worn", "Hoist motor coupling element worn", "Hoist motor coupling", "occasional",
               [("sts_motor_coupling_state", "in", ["backlash", "element_broken"])], ["sts_coupling_alignment"],
-              "A clack when the hoist starts or changes direction; rubber crumbs or red dust inside the coupling guard; "
-              "the brake disc on the coupling wobbles slightly.",
+              "A clunk each time the motion starts or reverses; rubber crumbs under the coupling guard; red dust "
+              "inside the guard; the brake disc on the coupling wobbles slightly.",
               "Replace the hoist motor coupling element",
               ["Remove the coupling guard", "Turn one half against the other by hand and measure the play",
                "Slide the motor back on its base and replace the elastic element", "Re-align the motor and tighten the base bolts to 400 Nm",
@@ -1247,9 +1366,10 @@ FAULTS = [
               tools=["Drum support stands", "Hydraulic puller", "Torque wrench 200–800 Nm", "Grease gun"], minutes=720,
               verify=["Wear pointer at the zero mark", "Fresh grease shows at the seal all round", "A rated test load is lifted and held without noise"]),
         cause("coupling_misaligned", "Hoist motor and gearbox out of line", "Hoist motor coupling", "rare",
-              [("sts_coupling_alignment", "eq", "misaligned")], [],
-              "Vibration that grows with hoist speed; the coupling runs warm; loose or cracked paint at the motor base "
-              "bolts; it began after a motor change.",
+              [("sts_coupling_alignment", "eq", "misaligned"), ("sts_gearbox_vibration", "eq", "raised", "weak"),
+               ("sts_fault_onset", "eq", "part_changed", "weak")], [],
+              "The noise or vibration grows with hoist speed; the coupling runs warm; loose or cracked paint at the "
+              "motor base bolts; it began after a repair on that assembly.",
               "Re-align the hoist motor to the gearbox",
               ["Loosen the motor base bolts", "Measure the offset and the angle with dial gauges or a laser tool",
                "Shim and move the motor until both are within 0.1 mm", "Tighten the base bolts to 400 Nm in a cross pattern and measure again",
@@ -1263,9 +1383,10 @@ FAULTS = [
     ]),
     ("MV26", "Machinery house ventilation and air conditioning fault", [
         cause("mh_fan_stopped", "Machinery house ventilation fan stopped", "Machinery house ventilation", "occasional",
-              [("sts_mh_fan_state", "eq", "stopped")], ["sts_mh_filter_state"],
-              "The machinery house is hot and stuffy; the roof fan is silent on a warm day; a room temperature warning "
-              "on the screen.",
+              [("sts_mh_fan_state", "eq", "stopped"), ("sts_mh_temp_state", "eq", "high", "weak")],
+              ["sts_mh_filter_state"],
+              "The machinery house is hot and stuffy; the roof fan is silent on a warm day; a room temperature "
+              "warning on the screen.",
               "Restore the machinery house fan",
               ["Check the fan breaker and overload relay", "Check the room thermostat is set to 30 C", "Turn the fan by hand and check the belt, if fitted",
                "Replace the motor, belt or thermostat", "Run the fan and feel the draught at the inlet louvres"],
@@ -1274,9 +1395,10 @@ FAULTS = [
               verify=["The fan starts when the thermostat is turned down", "Room temperature within 10 C of the outside air after one hour"],
               leads_to=[("gearbox_oil_hot", "In a house without air changes the gearbox cannot shed its heat.")]),
         cause("mh_filter_blocked", "Machinery house inlet filters blocked", "Machinery house ventilation", "common",
-              [("sts_mh_filter_state", "eq", "blocked")], ["sts_mh_fan_state"],
-              "The fan runs but the house stays warm; the doors are hard to open because the fan pulls a vacuum; the "
-              "filter panels are caked with salt and dust.",
+              [("sts_mh_filter_state", "eq", "blocked"), ("sts_mh_temp_state", "eq", "high", "weak")],
+              ["sts_mh_fan_state"],
+              "The machinery house is hot and stuffy; the room stays hot although its fan runs; the doors are hard to "
+              "open because the fan pulls a vacuum; the inlet filter is caked with dust and salt.",
               "Change the machinery house inlet filters",
               ["Remove the filter panels one bay at a time", "Fit new panels with the air-flow arrow pointing inwards",
                "Wash the louvres and clear the drain holes", "Write the date on the panel frames"],
@@ -1284,9 +1406,11 @@ FAULTS = [
               parts=["Inlet filter panels"], tools=["Vacuum cleaner", "Water hose", "Dust mask"], minutes=60,
               verify=["The doors open without effort with the fan running", "Room temperature within 10 C of the outside air after one hour"]),
         cause("eroom_aircon_failed", "Electrical room air conditioner not cooling", "Electrical room air conditioner", "occasional",
-              [("sts_eroom_aircon_state", "in", ["not_cooling", "water_leak"])], [],
+              [("sts_eroom_aircon_state", "in", ["not_cooling", "water_leak"]),
+               ("sts_eroom_temp_state", "eq", "high", "weak"), ("sts_fault_moment", "eq", "hot_afternoons", "weak")],
+              [],
               "The electrical room is warm and damp; water on the floor under the indoor unit; several drives warn of "
-              "high cabinet temperature on the same afternoon.",
+              "high cabinet temperature; it comes on hot afternoons.",
               "Restore the electrical room air conditioner",
               ["Open the room door for air and tell the control room the drives may need reduced work", "Clean the indoor filter and the outdoor coil",
                "Clear the condensate drain and its trap", "Have a certified refrigeration technician check the gas charge and compressor",
@@ -1302,8 +1426,8 @@ FAULTS = [
     ("FD27", "Fire detection fault", [
         cause("fire_alarm_raised", "Fire alarm raised on the crane", "Fire detection", "rare",
               [("sts_fire_panel_state", "eq", "alarm")], [],
-              "Sounders and beacons are running; the panel names a zone in the machinery house or the electrical room; "
-              "smoke or a hot smell may be present.",
+              "Sounders and beacons are running; the panel names a zone in the machinery house or the electrical "
+              "room; smoke or a hot smell may be present.",
               "Respond to the fire alarm",
               ["Treat every alarm as real: stop work, land the load if it is safe, and leave by the marked route",
                "Call the control room and give the zone shown on the panel", "Do not use the elevator and do not open the door of the zone",
@@ -1313,8 +1437,8 @@ FAULTS = [
               verify=["Panel back to normal with the cause written in the crane log", "Any discharged extinguisher replaced before work resumes"]),
         cause("smoke_detector_dirty", "Smoke detector dirty or failed", "Fire detection", "occasional",
               [("sts_fire_panel_state", "eq", "detector_fault")], [],
-              "A fault light and a slow beep at the panel, with no alarm; one detector is named on the display; grinding, "
-              "welding or sweeping was done nearby.",
+              "The fire panel beeps but no alarm sounds; a fault light and one detector named on the display; it "
+              "started after other work was done nearby; grinding, welding or sweeping leaves dust in the detector.",
               "Clean or replace the smoke detector",
               ["Tell the control room the zone is under maintenance", "Twist the named detector off its base",
                "Replace it with the same type; clean detectors only as their maker allows", "Test it with test smoke and watch the panel",
@@ -1323,9 +1447,10 @@ FAULTS = [
               parts=["Smoke detector of the same type"], tools=["Detector test smoke", "Detector removal pole"], minutes=30,
               verify=["The panel shows the alarm from the new detector within 30 seconds of the test smoke", "No fault light after the test is reset"]),
         cause("fire_panel_supply", "Fire panel supply or battery fault", "Fire detection", "rare",
-              [("sts_fire_panel_state", "eq", "supply_fault")], [],
-              "The power light on the panel is amber; the panel beeps after every supply interruption; the standby "
-              "batteries carry a date more than four years old.",
+              [("sts_fire_panel_state", "eq", "supply_fault"),
+               ("sts_fault_onset", "eq", "supply_dip_or_outage", "weak")], [],
+              "The power light on the panel is amber; the fire panel beeps but no alarm sounds; it beeps after every "
+              "supply interruption; the standby batteries carry a date more than four years old.",
               "Restore the fire panel supply",
               ["Check the panel feeder breaker and fuse", "Measure the charger output: 27 to 28 V", "Replace both standby batteries together and date them",
                "Switch the feeder off for one minute and confirm the panel keeps running"],
@@ -1336,8 +1461,8 @@ FAULTS = [
     ("EL28", "Elevator fault", [
         cause("elevator_door_lock", "Elevator landing door lock not made", "Elevator", "common",
               [("sts_elevator_door_state", "eq", "not_locked")], ["sts_elevator_safety_state"],
-              "The car will not leave a landing; a door looks shut but can be rattled; grit in the door track or a bent "
-              "lock keeper.",
+              "The car will not leave a landing; a door looks shut but can be rattled; grit in the door track or a "
+              "bent lock keeper.",
               "Clean and adjust the landing door lock",
               ["Put the elevator in inspection mode", "Clean the door track and the lock keeper", "Adjust the keeper so the lock bolt enters by at least 7 mm",
                "Check the lock contact opens before the door can be pulled open", "Open and close every landing door three times"],
@@ -1346,8 +1471,8 @@ FAULTS = [
               verify=["The car cannot start with any landing door unlocked", "The lock bolt enters by at least 7 mm on every landing"]),
         cause("elevator_safety_tripped", "Elevator safety gear tripped", "Elevator", "rare",
               [("sts_elevator_safety_state", "eq", "tripped")], ["sts_elevator_cable_state"],
-              "The car is stuck between landings and will not move either way; it happened with a jolt on the way down; "
-              "the overspeed device shows its red flag.",
+              "The car is stuck between landings and will not move either way; it happened with a jolt on the way "
+              "down; the overspeed device shows its red flag.",
               "Release the passengers and have the safety gear reset",
               ["Speak to anyone in the car and call the control room", "Bring passengers out only by the rescue procedure posted at the machine",
                "Keep the elevator locked off until the authorised elevator technician has examined rack, pinion and safety gear",
@@ -1357,9 +1482,9 @@ FAULTS = [
               verify=["Examination and reset entered in the elevator log", "A drop test with the test load passes",
                       "A full empty run up and down without noise or jolt"]),
         cause("elevator_cable_snagged", "Elevator trailing cable snagged", "Elevator", "occasional",
-              [("sts_elevator_cable_state", "eq", "snagged")], [],
-              "The car stops at the same height each time; the trailing cable hangs outside its basket or guides; "
-              "worse in strong wind.",
+              [("sts_elevator_cable_state", "eq", "snagged"), ("sts_fault_onset", "eq", "strong_wind", "weak")], [],
+              "It happens at the same place every time; the trailing cable hangs outside its basket or guides; it "
+              "follows strong wind.",
               "Free and secure the elevator trailing cable",
               ["Lock the elevator off", "Free the cable and inspect its sheath over the full length", "Replace a cable with a cut or crushed sheath",
                "Straighten or replace bent cable guides", "Run the full height slowly and watch the cable from the leg platform"],
@@ -1369,9 +1494,10 @@ FAULTS = [
     ]),
     ("TL29", "Trim, list and skew system fault", [
         cause("tls_cylinder_drifting", "Trim, list and skew cylinder leaking and drifting", "Trim, list and skew system", "occasional",
-              [("sts_tls_cylinder_state", "eq", "drifting")], ["sts_tls_position_signal"],
-              "The spreader slowly tilts or turns by itself and the operator corrects it again and again; oil on the "
-              "backreach girder below the cylinders; the pump starts every few minutes.",
+              [("sts_tls_cylinder_state", "eq", "drifting"), ("spreader_level", "eq", "tilted", "weak")],
+              ["sts_tls_position_signal"],
+              "The spreader slowly tilts or turns by itself and the operator corrects it again and again; an oil "
+              "streak below a cylinder; the pump runs far more often than it used to.",
               "Reseal or replace the drifting cylinder",
               ["Bring all cylinders to mid-stroke and mark the rods", "After ten minutes see which rod has moved",
                "Take the rope load off that cylinder and lock it mechanically", "Replace the cylinder or its seals and holding valve",
@@ -1384,8 +1510,8 @@ FAULTS = [
               leads_to=[("rope_length_uneven", "A cylinder that creeps changes the rope length at one corner and the spreader hangs tilted.")]),
         cause("tls_valve_stuck", "Trim, list and skew valve not switching", "Trim, list and skew system", "occasional",
               [("sts_tls_cylinder_state", "eq", "not_moving")], ["sts_tls_position_signal"],
-              "One of trim, list or skew does not answer the cabin switch while the other two work; the spreader cannot "
-              "be squared to a ship that lies tilted.",
+              "One of trim, list or skew does not answer the cabin switch while the other two work; the spreader "
+              "cannot be squared to a ship that lies tilted.",
               "Replace the valve or coil of the function that does not move",
               ["Operate the function and listen for the valve", "Measure the coil and check its plug lamp", "Push the manual override: if the cylinder moves, the fault is electrical",
                "Replace the coil, or the valve if the override does nothing", "Operate all three functions to both ends"],
@@ -1393,9 +1519,10 @@ FAULTS = [
               parts=["Directional valve", "Valve coil"], tools=["Multimeter", "Hex key set", "Drip tray and absorbent pads"], minutes=90,
               verify=["Trim, list and skew each reach both ends of their range", "Each returns to the zero mark on the home command"]),
         cause("tls_position_sensor", "Trim, list and skew position sensor out of range", "Trim, list and skew system", "occasional",
-              [("sts_tls_position_signal", "eq", "out_of_range")], ["sts_tls_cylinder_state"],
+              [("sts_tls_position_signal", "eq", "out_of_range"), ("sts_fault_onset", "eq", "part_changed", "weak")],
+              ["sts_tls_cylinder_state"],
               "The home command leaves the spreader visibly out of square; the screen shows a cylinder position that "
-              "cannot be true; the fault came after a cylinder or sensor was changed.",
+              "cannot be true; it began after a repair on that assembly.",
               "Replace and zero the cylinder position sensor",
               ["Compare each rod position by steel rule with the value on the screen", "Check the sensor cable and plug of the one that disagrees",
                "Replace the sensor", "Set all cylinders to their mid-stroke marks and store the zero", "Hang the empty spreader and check it is level"],
@@ -1419,9 +1546,10 @@ FAULTS = [
               leads_to=[("rope_broken_wires", "The shock load of a snag can break wires and deform the rope."),
                         ("snag_cylinder_not_home", "After a release the cylinders stay out until they are reset.")]),
         cause("snag_pressure_low", "Snag protection accumulator pressure low", "Snag protection", "occasional",
-              [("sts_snag_pressure_bar", "lt", 180)], ["sts_snag_state"],
-              "Snag protection reports not ready at the start of a shift; the pressure falls overnight; the charging "
-              "pump runs long or often.",
+              [("sts_snag_pressure_bar", "lt", 180), ("sts_fault_moment", "eq", "first_thing_in_shift", "weak")],
+              ["sts_snag_state"],
+              "Snag protection reports not ready; it is worst at the start of a shift; the pressure falls overnight; "
+              "the pump runs far more often than it used to.",
               "Restore the snag protection pressure",
               ["Check the oil level and look for leaks at the cylinders and the valve block", "Check the gas pre-charge of each accumulator: 120 bar with the oil side empty",
                "Have a trained person recharge with nitrogen only, or replace the accumulator bladder", "Start the pump and time the charge to 200 bar",
@@ -1431,7 +1559,8 @@ FAULTS = [
               tools=["Nitrogen charging set with gauge", "Pressure gauge 0–400 bar", "Spanner set"], minutes=150,
               verify=["Oil pressure reaches 200 bar and the pump stops", "Pressure falls by less than 5 bar in thirty minutes with the pump off"]),
         cause("snag_cylinder_not_home", "Snag cylinder not at its home position", "Snag protection", "occasional",
-              [("sts_snag_cylinder_state", "in", ["extended", "mismatch"])], ["sts_snag_pressure_bar"],
+              [("sts_snag_cylinder_state", "in", ["extended", "mismatch"]),
+               ("spreader_level", "eq", "tilted", "weak")], ["sts_snag_pressure_bar"],
               "The hoist is limited to slow speed; one corner of the spreader hangs low; a cylinder rod behind the "
               "machinery house shows more bright metal than the others.",
               "Return the snag cylinders to home",
@@ -1444,9 +1573,10 @@ FAULTS = [
     ]),
     ("LS31", "Travel limit fault", [
         cause("hoist_limit_stuck", "Hoist end limit switch stuck or its striker moved", "Hoist limit switches", "occasional",
-              [("sts_hoist_limit_state", "in", ["upper_stuck", "lower_stuck"])], ["sts_hoist_position_sync"],
+              [("sts_hoist_limit_state", "in", ["upper_stuck", "lower_stuck"]),
+               ("sts_fault_onset", "eq", "strong_wind", "weak")], ["sts_hoist_position_sync"],
               "The hoist refuses one direction although the spreader is far from the end; the limit shows made on the "
-              "screen all the time; a weight-operated switch hangs on a twisted chain.",
+              "screen all the time; a weight-operated switch hangs on a twisted chain; it follows strong wind.",
               "Free or replace the hoist end limit switch",
               ["Find which limit is shown as made", "Check its lever, weight, chain or striker for a jam",
                "Replace a switch that does not spring back", "Set the upper limit to stop the headblock 2 m below the trolley frame",
@@ -1456,9 +1586,9 @@ FAULTS = [
               verify=["The hoist stops 2 m below the trolley frame at slow speed and still clear of it at full speed",
                       "Both limits show clear in mid-travel"]),
         cause("hoist_position_ref_lost", "Hoist position out of step with the geared limit switch", "Hoist limit switches", "occasional",
-              [("sts_hoist_position_sync", "eq", "offset")], ["sts_hoist_limit_state"],
-              "Slowdown before the upper or lower end comes at the wrong height; a position comparison message; it began "
-              "after rope work or an encoder change.",
+              [("sts_hoist_position_sync", "eq", "offset"), ("sts_fault_onset", "eq", "part_changed", "weak")],
+              ["sts_hoist_limit_state"],
+              "Slowdown comes in the wrong place; a position comparison message; it began after rope work.",
               "Re-reference the hoist position",
               ["Land the empty spreader on the quay at the reference mark", "Check the geared limit switch drive coupling or chain is tight",
                "Store the reference height on the maintenance screen", "Reset the cams of the geared limit switch to their marks",
@@ -1478,9 +1608,10 @@ FAULTS = [
               parts=["Limit switch with roller lever", "Striker plate"], tools=["Measuring tape", "Spanner set", "Paint marker"], minutes=90,
               verify=["From full speed the trolley stops at least 0.5 m before the buffer", "The limit shows clear everywhere between the ends"]),
         cause("boom_limit_not_made", "Boom up or down limit switch not made", "Boom limit switches", "occasional",
-              [("sts_boom_limit_state", "in", ["up_not_made", "down_not_made"])], ["sts_boom_encoder_state"],
-              "The boom reaches its end but the drive keeps pushing until it times out; trolley travel onto the boom is "
-              "refused although the boom is down; the switch target at the hinge is bent.",
+              [("sts_boom_limit_state", "in", ["up_not_made", "down_not_made"]),
+               ("sts_trolley_on_boom_permit", "eq", "refused", "weak")], ["sts_boom_encoder_state"],
+              "The boom reaches its end but the drive keeps pushing until it times out; trolley travel onto the boom "
+              "is refused; the switch target at the hinge is bent.",
               "Adjust the boom end limit switch",
               ["Bring the boom to the end concerned and confirm the position by eye", "Check the switch, its target and its cable at the hinge",
                "Set the gap to 4 mm and lock the bracket", "Raise and lower the boom once fully"],
@@ -1502,6 +1633,10 @@ the monitoring screens and walk-round checks; one section per fault code; period
 Version 2 adds the drives, power supply, control system, cabin, lighting, lubrication, gearbox, couplings,
 ventilation, fire detection, elevator, trim/list/skew, snag protection and travel limits. It also adds, for every
 cause, the parts and tools, the typical time, the checks after the repair and the faults it can lead to.
+
+Version 3 makes the causes overlap the way they do on a real crane. One symptom or one reading now belongs to
+several causes, also under different fault codes, and a cause is pinned down by two or three pieces of evidence
+taken together. The typical signs repeat the same sentence wherever causes present alike.
 
 <!-- page 2 -->
 ## Page 2 — Safety rules that come before every procedure
@@ -1531,7 +1666,9 @@ cause, the parts and tools, the typical time, the checks after the repair and th
 Each fault code has its own section. A section lists the possible causes. For every cause it gives:
 
 - **Typical signs.** What the operator or the technician usually notices.
-- **Confirmed by.** The reading that tells this cause apart from the others under the same code.
+- **Evidence.** The readings that point to this cause. A reading marked "also seen with other causes" supports
+  the cause but does not settle it: it sorts the suspects into a group. The unmarked reading, or the combination
+  of the marked ones, tells this cause apart from the rest of the group.
 - **Procedure.** The safety checks to make before starting, and the steps. Reference values such as clearances,
   torques and pressures are written into the steps.
 - **Parts and tools.** What to bring up the crane, so the job is not interrupted by a second climb.
@@ -1539,7 +1676,7 @@ Each fault code has its own section. A section lists the possible causes. For ev
 - **After the repair, confirm.** The checks to make before the crane goes back to work.
 - **Can lead to.** Other faults that this one causes if it is left alone. Look for them while you are there.
 
-Confirm the cause with the reading before starting the steps. If nothing fits, record what you saw and what you
+Confirm the cause with its evidence before starting the steps. If nothing fits, record what you saw and what you
 did; the records manager decides whether it is added to the manual. The periodic inspections near the end of the
 manual name the faults each inspection helps to prevent.
 
@@ -1601,6 +1738,10 @@ electrical room or the maintenance office, without opening any equipment.
 - **Control system and cabin screen.** PLC and module health, joystick and seat signals, cabin levelling, fire panel.
 - **Limits and positions screen.** End limits of hoist, trolley and boom, storm pins, snag protection, and the
   gearbox and lubrication monitors.
+
+Before any climb, ask the operator when the fault comes, what happened before it first appeared and how it has
+developed, and read the fault history list. These answers are shared by several causes and sort the suspects into
+groups, so they are asked first.
 
 A walk-round check is made by eye, ear and hand from the walkways, with guards closed and nothing opened. Each
 walk-round covers one area, so that one climb answers several questions: the hoist brakes; the ropes, sheaves and
@@ -1773,7 +1914,8 @@ def build(data=None):
             confirm = "; ".join(
                 f"{labels[x['key']]['label']} {x['op']} "
                 + (" or ".join(str(v).replace("_", " ") for v in x["value"]) if isinstance(x["value"], list)
-                   else str(x["value"]).replace("_", " ")) for x in ab)
+                   else str(x["value"]).replace("_", " "))
+                + (" (also seen with other causes)" if x["strength"] == "weak" else "") for x in ab)
             more = ""
             if c.get("parts") or c.get("tools"):
                 more += ("\n\n**Parts and tools.** Parts: " + ("; ".join(c.get("parts", [])) or "none needed")
@@ -1785,7 +1927,7 @@ def build(data=None):
             if c.get("leads_to"):
                 more += "\n\n**Can lead to.**\n\n" + "\n".join(
                     f"- {known[x['cause']]}: {x['why']}" for x in c["leads_to"])
-            md.append(f"\n### {c['title']}\n\n**Typical signs.** {c['signs']}\n\n**Confirmed by.** {confirm}\n\n"
+            md.append(f"\n### {c['title']}\n\n**Typical signs.** {c['signs']}\n\n**Evidence.** {confirm}\n\n"
                       f"**Procedure: {c['procedure']['title']}**\n\nBefore you start: "
                       + ("; ".join(c["procedure"]["preconditions"]) or "no special precondition") + ".\n\n"
                       + "\n".join(f"{n}. {s}" for n, s in enumerate(c["procedure"]["steps"], 1)) + more)

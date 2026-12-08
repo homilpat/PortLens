@@ -53,7 +53,8 @@ def test_fixed_steps_diagnose_each_cause_from_its_own_reading(db, model, manual,
     """Every cause, given its own abnormal reading, is found and guided with its own manual procedure."""
     matrix = repo.model_matrix(db, model)
     for cid, m in matrix.items():
-        c = next(x for x in m["conditions"] if x["cell"] == "ABNORMAL")
+        # its own reading: the strong one. A weak reading is shared with other causes and cannot name one alone.
+        c = next(x for x in m["conditions"] if x["cell"] == "ABNORMAL" and x["strength"] == "strong")
         value = c["value"][0] if isinstance(c["value"], list) else \
             c["value"] + (10 if c["op"] == "gt" else -10) if isinstance(c["value"], (int, float)) else c["value"]
         t = triage.triage(db, model, {c["key"]: {"value": value, "status": "CONFIRMED"}})
@@ -61,6 +62,31 @@ def test_fixed_steps_diagnose_each_cause_from_its_own_reading(db, model, manual,
         assert m["title"] in [s["title"] for s in t["suggestions"]], m["title"]
         if t["stage"] == "ready":
             assert t["cause"]["title"] == m["title"] and t["guidance"]["text"]
+
+
+@BOTH
+def test_causes_share_readings_and_all_of_a_causes_readings_still_single_it_out(db, model, manual, n_codes, n_causes):
+    """Readings overlap between causes (weak), yet a cause's whole set of readings names that cause and no neighbour."""
+    def value(c):
+        return c["value"][0] if isinstance(c["value"], list) else \
+            c["value"] + (10 if c["op"] == "gt" else -10) if isinstance(c["value"], (int, float)) else c["value"]
+
+    def meets(a, b):  # the same reading value is abnormal for both
+        both = [set(x["value"]) if isinstance(x["value"], list) else {x["value"]} for x in (a, b)]
+        return a["key"] == b["key"] and (a["op"] == b["op"] if a["op"] not in ("eq", "in") or b["op"] not in ("eq", "in")
+                                         else bool(both[0] & both[1]))
+    matrix = repo.model_matrix(db, model)
+    own = {cid: [c for c in m["conditions"] if c["cell"] == "ABNORMAL"] for cid, m in matrix.items()}
+    with_shared = 0
+    for cid, m in matrix.items():
+        for c in own[cid]:
+            shared = any(meets(c, x) for other in own if other != cid for x in own[other])
+            assert c["strength"] == ("weak" if shared else "strong"), (m["title"], c["key"])
+        with_shared += any(c["strength"] == "weak" for c in own[cid])
+        assert not {c["key"] for c in own[cid]} & {c["key"] for c in m["conditions"] if c["cell"] == "NORMAL"}
+        t = triage.triage(db, model, {c["key"]: {"value": value(c), "status": "CONFIRMED"} for c in own[cid]})
+        assert t["stage"] == "ready" and t["cause"]["title"] == m["title"], (m["title"], t["stage"])
+    assert with_shared * 2 >= n_causes
 
 
 def test_consequence_links_and_inspections_name_causes_of_their_own_model():

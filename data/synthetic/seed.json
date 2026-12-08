@@ -1584,6 +1584,289 @@
       ]
     },
     {
+      "key": "sts_fault_moment",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "no_pattern",
+      "margin": null,
+      "label": "When the fault or warning comes",
+      "aliases": [],
+      "values": [
+        "no_pattern",
+        "at_once_on_command",
+        "when_lowering",
+        "after_heavy_lifts",
+        "hot_afternoons",
+        "at_same_place",
+        "with_trolley_travel",
+        "with_gantry_travel",
+        "first_thing_in_shift"
+      ]
+    },
+    {
+      "key": "sts_fault_onset",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "nothing_known",
+      "margin": null,
+      "label": "What happened before the fault first appeared",
+      "aliases": [],
+      "values": [
+        "nothing_known",
+        "rain_or_washing",
+        "supply_dip_or_outage",
+        "part_changed",
+        "other_work_nearby",
+        "knock_or_hard_landing",
+        "strong_wind"
+      ]
+    },
+    {
+      "key": "sts_fault_course",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "not_known",
+      "margin": null,
+      "label": "How the trouble has developed",
+      "aliases": [],
+      "values": [
+        "not_known",
+        "sudden",
+        "grew_slowly"
+      ]
+    },
+    {
+      "key": "sts_signal_dropout",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "none",
+      "margin": null,
+      "label": "Signals dropping out together",
+      "aliases": [],
+      "values": [
+        "none",
+        "group_from_one_place",
+        "several_unrelated"
+      ]
+    },
+    {
+      "key": "sts_hoist_motor_current",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "normal",
+      "margin": null,
+      "label": "Hoist motor current for the load carried",
+      "aliases": [],
+      "values": [
+        "normal",
+        "high"
+      ]
+    },
+    {
+      "key": "sts_hoist_duty_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "within_rating",
+      "margin": null,
+      "label": "Hoist lifts in the last hour against the duty rating",
+      "aliases": [],
+      "values": [
+        "within_rating",
+        "above_rating"
+      ]
+    },
+    {
+      "key": "sts_dc_bus_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "normal",
+      "margin": null,
+      "label": "Hoist drive DC bus voltage",
+      "aliases": [],
+      "values": [
+        "normal",
+        "low",
+        "high"
+      ]
+    },
+    {
+      "key": "sts_hoist_brake_temp",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "normal",
+      "margin": null,
+      "label": "Hoist brake disc temperature",
+      "aliases": [],
+      "values": [
+        "normal",
+        "hot"
+      ]
+    },
+    {
+      "key": "sts_spreader_pump_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "cycles_normally",
+      "margin": null,
+      "label": "Spreader hydraulic pump",
+      "aliases": [],
+      "values": [
+        "cycles_normally",
+        "runs_all_the_time"
+      ]
+    },
+    {
+      "key": "sts_landing_pin_by_eye",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "free",
+      "margin": null,
+      "label": "Landing pins by eye",
+      "aliases": [],
+      "values": [
+        "free",
+        "dirty_or_bent"
+      ]
+    },
+    {
+      "key": "sts_spreader_landing_contact",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "flat",
+      "margin": null,
+      "label": "How the spreader meets the container",
+      "aliases": [],
+      "values": [
+        "flat",
+        "one_end_first"
+      ]
+    },
+    {
+      "key": "sts_trolley_stop_accuracy",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "on_target",
+      "margin": null,
+      "label": "Where the trolley stops against the commanded position",
+      "aliases": [],
+      "values": [
+        "on_target",
+        "overshoots",
+        "wrong_place"
+      ]
+    },
+    {
+      "key": "sts_gantry_permit",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "allowed",
+      "margin": null,
+      "label": "Gantry travel permission",
+      "aliases": [],
+      "values": [
+        "allowed",
+        "refused"
+      ]
+    },
+    {
+      "key": "sts_trolley_on_boom_permit",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "allowed",
+      "margin": null,
+      "label": "Trolley travel onto the boom",
+      "aliases": [],
+      "values": [
+        "allowed",
+        "refused"
+      ]
+    },
+    {
+      "key": "sts_gantry_motor_current",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "even",
+      "margin": null,
+      "label": "Gantry drive current, side against side",
+      "aliases": [],
+      "values": [
+        "even",
+        "one_side_high"
+      ]
+    },
+    {
+      "key": "sts_mh_temp_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "normal",
+      "margin": null,
+      "label": "Machinery house air temperature",
+      "aliases": [],
+      "values": [
+        "normal",
+        "high"
+      ]
+    },
+    {
+      "key": "sts_eroom_temp_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "normal",
+      "margin": null,
+      "label": "Electrical and transformer room air temperature",
+      "aliases": [],
+      "values": [
+        "normal",
+        "high"
+      ]
+    },
+    {
+      "key": "sts_bearing_grease_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "fresh_collar",
+      "margin": null,
+      "label": "Fresh grease at the bearing seals",
+      "aliases": [],
+      "values": [
+        "fresh_collar",
+        "dry_everywhere",
+        "dry_at_one_point"
+      ]
+    },
+    {
+      "key": "sts_gearbox_plug_record",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "clean",
+      "margin": null,
+      "label": "Hoist gearbox magnetic plug at the last oil check",
+      "aliases": [],
+      "values": [
+        "clean",
+        "metal_flakes"
+      ]
+    },
+    {
       "key": "rtg_fuel_level_pct",
       "type": "number",
       "unit": "%",
@@ -2001,6 +2284,168 @@
         "valid",
         "lost"
       ]
+    },
+    {
+      "key": "rtg_fault_moment",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "no_pattern",
+      "margin": null,
+      "label": "When the fault or warning comes",
+      "aliases": [],
+      "values": [
+        "no_pattern",
+        "hot_days_or_long_work",
+        "at_same_place",
+        "cold_morning"
+      ]
+    },
+    {
+      "key": "rtg_fault_onset",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "nothing_known",
+      "margin": null,
+      "label": "What happened before the fault first appeared",
+      "aliases": [],
+      "values": [
+        "nothing_known",
+        "rain_or_washing",
+        "power_cut_or_quick_restart",
+        "change_or_repair",
+        "knock_or_hard_landing"
+      ]
+    },
+    {
+      "key": "rtg_fault_course",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "not_known",
+      "margin": null,
+      "label": "How the trouble has developed",
+      "aliases": [],
+      "values": [
+        "not_known",
+        "sudden",
+        "grew_slowly"
+      ]
+    },
+    {
+      "key": "rtg_engine_under_load",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "holds_speed",
+      "margin": null,
+      "label": "Engine under a heavy lift",
+      "aliases": [],
+      "values": [
+        "holds_speed",
+        "loses_power"
+      ]
+    },
+    {
+      "key": "rtg_engine_run_time",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "as_usual",
+      "margin": null,
+      "label": "How much the engine runs",
+      "aliases": [],
+      "values": [
+        "as_usual",
+        "far_more_than_before"
+      ]
+    },
+    {
+      "key": "rtg_hoist_speed_limit",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "follows_lever",
+      "margin": null,
+      "label": "Hoist speed against the lever",
+      "aliases": [],
+      "values": [
+        "follows_lever",
+        "held_slow_by_the_crane"
+      ]
+    },
+    {
+      "key": "rtg_gantry_permit",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "allowed",
+      "margin": null,
+      "label": "Gantry travel after a wheel turn",
+      "aliases": [],
+      "values": [
+        "allowed",
+        "refused"
+      ]
+    },
+    {
+      "key": "rtg_gantry_tracking",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "straight",
+      "margin": null,
+      "label": "How the crane tracks when travelling",
+      "aliases": [],
+      "values": [
+        "straight",
+        "off_to_one_side",
+        "wanders"
+      ]
+    },
+    {
+      "key": "rtg_gantry_ride",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "smooth",
+      "margin": null,
+      "label": "How the gantry moves",
+      "aliases": [],
+      "values": [
+        "smooth",
+        "jerks",
+        "thumps"
+      ]
+    },
+    {
+      "key": "rtg_swing_decay",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "settles_quickly",
+      "margin": null,
+      "label": "Spreader swing after the trolley stops",
+      "aliases": [],
+      "values": [
+        "settles_quickly",
+        "keeps_swinging"
+      ]
+    },
+    {
+      "key": "rtg_landing_bracket_by_eye",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "straight_and_free",
+      "margin": null,
+      "label": "Landing sensor bracket and pin by eye",
+      "aliases": [],
+      "values": [
+        "straight_and_free",
+        "bent_or_seized"
+      ]
     }
   ],
   "evidence_types": [
@@ -2108,7 +2553,9 @@
         "trolley_encoder_state",
         "hoist_motor_temp_c",
         "thermistor_state",
-        "brake_supply"
+        "brake_supply",
+        "sts_hoist_motor_current",
+        "sts_hoist_duty_state"
       ]
     },
     {
@@ -2143,7 +2590,9 @@
         "estop_chain",
         "wind_speed_ms",
         "network_state",
-        "remote_io_power"
+        "remote_io_power",
+        "sts_gantry_permit",
+        "sts_trolley_on_boom_permit"
       ]
     },
     {
@@ -2155,7 +2604,8 @@
       "allowed": true,
       "provides": [
         "brake_thruster_state",
-        "brake_lining_mm"
+        "brake_lining_mm",
+        "sts_hoist_brake_temp"
       ]
     },
     {
@@ -2184,7 +2634,9 @@
         "twistlock_movement",
         "spreader_oil_level",
         "telescope_motion",
-        "valve_coil_state"
+        "valve_coil_state",
+        "sts_spreader_pump_state",
+        "sts_landing_pin_by_eye"
       ]
     },
     {
@@ -2230,7 +2682,8 @@
         "sts_ups_state",
         "sts_control_24v",
         "sts_dc_precharge_state",
-        "sts_brake_resistor_state"
+        "sts_brake_resistor_state",
+        "sts_dc_bus_state"
       ]
     },
     {
@@ -2268,7 +2721,8 @@
         "sts_snag_pressure_bar",
         "sts_tls_position_signal",
         "sts_gearbox_oil_temp_c",
-        "sts_lube_pump_state"
+        "sts_lube_pump_state",
+        "sts_gantry_motor_current"
       ]
     },
     {
@@ -2294,7 +2748,11 @@
         "sts_eroom_aircon_state",
         "sts_transformer_fan_state",
         "sts_lube_reservoir",
-        "sts_lube_line_state"
+        "sts_lube_line_state",
+        "sts_mh_temp_state",
+        "sts_eroom_temp_state",
+        "sts_bearing_grease_state",
+        "sts_gearbox_plug_record"
       ]
     },
     {
@@ -2316,6 +2774,22 @@
       ]
     },
     {
+      "id": "sts_operator_account",
+      "name": "Operator's account and the fault history list",
+      "category": "digital_record",
+      "cost": 0.1,
+      "r": 0.7,
+      "allowed": true,
+      "provides": [
+        "sts_fault_moment",
+        "sts_fault_onset",
+        "sts_fault_course",
+        "sts_signal_dropout",
+        "sts_trolley_stop_accuracy",
+        "sts_spreader_landing_contact"
+      ]
+    },
+    {
       "id": "rtg_power_screen",
       "name": "Engine, battery and DC bus screen in the yard crane monitoring system",
       "category": "monitoring_screen",
@@ -2328,7 +2802,8 @@
         "rtg_cell_balance_state",
         "rtg_pack_contactor_state",
         "rtg_dc_precharge_state",
-        "rtg_brake_resistor_state"
+        "rtg_brake_resistor_state",
+        "rtg_engine_run_time"
       ]
     },
     {
@@ -2343,7 +2818,8 @@
         "rtg_turn_hyd_pressure_bar",
         "rtg_guide_signal",
         "rtg_gantry_encoder_state",
-        "rtg_sway_sensor_state"
+        "rtg_sway_sensor_state",
+        "rtg_gantry_permit"
       ]
     },
     {
@@ -2356,7 +2832,8 @@
       "provides": [
         "rtg_row_flag_switch",
         "rtg_bay_position_state",
-        "rtg_hoist_height_ref"
+        "rtg_hoist_height_ref",
+        "rtg_hoist_speed_limit"
       ]
     },
     {
@@ -2400,7 +2877,25 @@
         "rtg_trolley_cable_chain",
         "rtg_antisway_rope_state",
         "rtg_antisway_damper_state",
-        "rtg_stack_laser_state"
+        "rtg_stack_laser_state",
+        "rtg_landing_bracket_by_eye"
+      ]
+    },
+    {
+      "id": "rtg_operator_account",
+      "name": "Operator's account and the fault history list",
+      "category": "digital_record",
+      "cost": 0.1,
+      "r": 0.7,
+      "allowed": true,
+      "provides": [
+        "rtg_fault_moment",
+        "rtg_fault_onset",
+        "rtg_fault_course",
+        "rtg_engine_under_load",
+        "rtg_gantry_tracking",
+        "rtg_gantry_ride",
+        "rtg_swing_decay"
       ]
     }
   ],
@@ -2423,25 +2918,25 @@
     },
     {
       "id": "SYN-STS40",
-      "version": "2",
+      "version": "3",
       "applies_to": [
         "PL-STS40"
       ],
       "effective_date": "2026-12-08",
-      "source": "data/synthetic/manuals/SYN-STS40-v2.md",
+      "source": "data/synthetic/manuals/SYN-STS40-v3.md",
       "pages": 76,
-      "sha256": "7e36f5b3470854b6d6a90c23b075a57d8fab82dcf7f1ed789903205fd515a086"
+      "sha256": "f8f442f83c46fb6c9a5b95163d40436e7e8f5a00c57ace8ba6384fbf3f11d48f"
     },
     {
       "id": "SYN-RTG16",
-      "version": "1",
+      "version": "2",
       "applies_to": [
         "PL-RTG16"
       ],
       "effective_date": "2026-12-08",
-      "source": "data/synthetic/manuals/SYN-RTG16-v1.md",
+      "source": "data/synthetic/manuals/SYN-RTG16-v2.md",
       "pages": 25,
-      "sha256": "04fbc2f7022d2050677a95b4445833ead5ede7536e51aadfa0174c7f09c81d63"
+      "sha256": "c94597456fe14324d8eb6a7c5dccbd8a996b5d6b2abe68aff47f0b110b51201c"
     }
   ],
   "faults": [
@@ -3014,6 +3509,30 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "at_once_on_command",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_hoist_brake_temp",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "hot",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_hoist_motor_current",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "high",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "brake_supply",
               "cell": "NORMAL"
             },
@@ -3023,7 +3542,7 @@
             }
           ],
           "component": "Hoist brake",
-          "signs": "The hoist will not start or stops straight after starting; one brake stays closed while the other opens; oil under the thruster or a hot smell from the brake disc.",
+          "signs": "One brake stays closed while the other opens; oil under the thruster; the hoist trips at once on a command; a hot smell from the brake disc.",
           "procedure": {
             "title": "Replace the hoist brake thruster",
             "steps": [
@@ -3086,7 +3605,7 @@
             }
           ],
           "component": "Hoist brake",
-          "signs": "The brake opens and closes normally by eye, but the fault comes and goes, often after a hard stop or after the lining was changed.",
+          "signs": "The brake opens and closes normally by eye; the fault comes and goes; it began after a repair on that assembly; it often follows a hard stop.",
           "procedure": {
             "title": "Adjust the hoist brake limit switch",
             "steps": [
@@ -3129,12 +3648,36 @@
               "exclusive": false
             },
             {
+              "key": "sts_hoist_brake_temp",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "hot",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "when_lowering",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_course",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "grew_slowly",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "brake_supply",
               "cell": "NORMAL"
             }
           ],
           "component": "Hoist brake",
-          "signs": "Longer stopping distance when lowering; the load creeps after stopping; brake wear warning; scoring or blue marks on the disc.",
+          "signs": "The load runs on and creeps after stopping; it shows mostly when lowering; brake wear warning; scoring or blue marks on the disc.",
           "procedure": {
             "title": "Replace the hoist brake linings",
             "steps": [
@@ -3185,12 +3728,32 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "at_once_on_command",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_course",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "sudden",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "brake_lining_mm",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "sts_hoist_brake_temp",
               "cell": "NORMAL"
             }
           ],
           "component": "Hoist brake",
-          "signs": "Both hoist brakes stay closed; no click from the brake contactor when a hoist command is given; happens suddenly, not gradually.",
+          "signs": "Both hoist brakes stay closed; no click from the brake when the motion is commanded; the hoist trips at once on a command; it happens suddenly, not gradually.",
           "procedure": {
             "title": "Restore the hoist brake supply",
             "steps": [
@@ -3242,6 +3805,14 @@
               "exclusive": false
             },
             {
+              "key": "sts_hoist_motor_current",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "high",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "load_cell_state",
               "cell": "NORMAL"
             }
@@ -3279,6 +3850,14 @@
               "op": "eq",
               "value": "drifting",
               "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "rain_or_washing",
+              "strength": "weak",
               "exclusive": false
             }
           ],
@@ -3321,6 +3900,14 @@
               "op": "eq",
               "value": "no_signal",
               "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "with_trolley_travel",
+              "strength": "weak",
               "exclusive": false
             }
           ],
@@ -3378,12 +3965,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "when_lowering",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "hoist_motor_temp_c",
               "cell": "NORMAL"
             }
           ],
           "component": "Hoist encoder",
-          "signs": "The hoist jerks or hunts at steady speed; trips more often when lowering fast; a ticking sound from the motor non-drive end.",
+          "signs": "The hoist jerks or hunts at steady speed; it shows mostly when lowering; a ticking sound from the motor non-drive end.",
           "procedure": {
             "title": "Re-fit the hoist encoder coupling",
             "steps": [
@@ -3431,10 +4026,26 @@
               "value": "no_signal",
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "at_once_on_command",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "rain_or_washing",
+              "strength": "weak",
+              "exclusive": false
             }
           ],
           "component": "Hoist encoder",
-          "signs": "The hoist will not move at all and trips at once on a command; started after rain, washing or work in the machinery house.",
+          "signs": "The hoist will not move at all; the hoist trips at once on a command; it started after rain or washing; work in the machinery house can disturb the cable in the same way.",
           "procedure": {
             "title": "Repair the hoist encoder connection",
             "steps": [
@@ -3486,12 +4097,28 @@
               "exclusive": false
             },
             {
+              "key": "hoist_motor_temp_c",
+              "cell": "ABNORMAL",
+              "op": "gt",
+              "value": 120,
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "after_heavy_lifts",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "thermistor_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Hoist motor",
-          "signs": "The motor is hot to stand near; no air from the blower outlet; trips after a run of heavy lifts and clears after a wait.",
+          "signs": "The blower is still and silent; the motor is hot to stand near; no air moves at the outlet; it trips after a run of heavy lifts and clears after a wait.",
           "procedure": {
             "title": "Restore the hoist motor blower",
             "steps": [
@@ -3536,12 +4163,28 @@
               "exclusive": false
             },
             {
+              "key": "hoist_motor_temp_c",
+              "cell": "ABNORMAL",
+              "op": "gt",
+              "value": 120,
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "hot_afternoons",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "thermistor_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Hoist motor",
-          "signs": "The blower runs but little air comes out; dust or salt crust on the inlet; trips on hot afternoons.",
+          "signs": "The blower runs but little air comes out; the inlet filter is caked with dust and salt; it comes on hot afternoons.",
           "procedure": {
             "title": "Clean the hoist motor blower filter",
             "steps": [
@@ -3590,7 +4233,7 @@
             }
           ],
           "component": "Hoist motor",
-          "signs": "The fault appears with a cold motor, even at the start of a shift; the temperature reading is fixed or impossible.",
+          "signs": "The fault appears with a cold motor, even at the start of a shift; the reading on the screen does not move; the temperature shown is impossible for a cold motor.",
           "procedure": {
             "title": "Repair the hoist motor thermistor circuit",
             "steps": [
@@ -3625,11 +4268,27 @@
           "frequency": "occasional",
           "conditions": [
             {
+              "key": "sts_hoist_duty_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "above_rating",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
               "key": "hoist_motor_temp_c",
               "cell": "ABNORMAL",
               "op": "gt",
               "value": 120,
-              "strength": "strong",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "after_heavy_lifts",
+              "strength": "weak",
               "exclusive": false
             },
             {
@@ -3642,7 +4301,7 @@
             }
           ],
           "component": "Hoist motor",
-          "signs": "A long run of heavy containers without pause; the blower is running and clean; temperature falls normally when the crane rests.",
+          "signs": "A long run of heavy containers without pause; the motor is hot to stand near; it trips after a run of heavy lifts and clears after a wait; the blower is running and clean.",
           "procedure": {
             "title": "Let the hoist motor cool and review the work plan",
             "steps": [
@@ -3686,6 +4345,14 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "knock_or_hard_landing",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rope_condition",
               "cell": "NORMAL"
             },
@@ -3695,7 +4362,7 @@
             }
           ],
           "component": "Hoist rope",
-          "signs": "Happens when landing on a container or the quay; the ropes hang loose for a moment; nothing looks damaged.",
+          "signs": "Happens when landing on a container or the quay; the ropes hang loose for a moment; nothing looks damaged; it follows a knock or a hard landing.",
           "procedure": {
             "title": "Reset after a slack rope trip",
             "steps": [
@@ -3739,10 +4406,26 @@
               ],
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "spreader_level",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "tilted",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "knock_or_hard_landing",
+              "strength": "weak",
+              "exclusive": false
             }
           ],
           "component": "Hoist rope",
-          "signs": "A scraping or banging sound from the trolley or the drum; the spreader hangs unevenly; often follows a slack rope event.",
+          "signs": "A scraping or banging sound from the trolley or the drum; the empty spreader hangs tilted; it often follows a slack rope event.",
           "procedure": {
             "title": "Re-seat the hoist rope",
             "steps": [
@@ -3838,11 +4521,27 @@
           "frequency": "occasional",
           "conditions": [
             {
+              "key": "sts_spreader_landing_contact",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "one_end_first",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
               "key": "spreader_level",
               "cell": "ABNORMAL",
               "op": "eq",
               "value": "tilted",
-              "strength": "strong",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "part_changed",
+              "strength": "weak",
               "exclusive": false
             },
             {
@@ -3855,7 +4554,7 @@
             }
           ],
           "component": "Hoist rope",
-          "signs": "The empty spreader hangs tilted; twistlocks reach one end of the container first; worse after a new rope was fitted.",
+          "signs": "The empty spreader hangs tilted; twistlocks reach one end of the container first; it began after rope work.",
           "procedure": {
             "title": "Level the spreader by rope adjustment",
             "steps": [
@@ -3905,6 +4604,14 @@
           "frequency": "common",
           "conditions": [
             {
+              "key": "sts_landing_pin_by_eye",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "dirty_or_bent",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
               "key": "landed_signal",
               "cell": "ABNORMAL",
               "op": "in",
@@ -3912,7 +4619,7 @@
                 "partial",
                 "none"
               ],
-              "strength": "strong",
+              "strength": "weak",
               "exclusive": false
             },
             {
@@ -3969,6 +4676,14 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "knock_or_hard_landing",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "twistlock_movement",
               "cell": "NORMAL"
             },
@@ -3982,7 +4697,7 @@
             }
           ],
           "component": "Spreader twistlock",
-          "signs": "All four locks turn by eye, but one lock light disagrees; the fault follows knocks on the spreader corner.",
+          "signs": "All four locks turn by eye, but one lock light disagrees; it follows a knock or a hard landing.",
           "procedure": {
             "title": "Reset the twistlock position sensor",
             "steps": [
@@ -4034,7 +4749,7 @@
             }
           ],
           "component": "Spreader twistlock",
-          "signs": "One lock turns slowly or not at all; grinding at one corner; damage or a bent lock after a hard landing.",
+          "signs": "One lock turns slowly or not at all; grinding at one corner; a bent or damaged lock; it follows a knock or a hard landing.",
           "procedure": {
             "title": "Replace the jammed twistlock",
             "steps": [
@@ -4073,11 +4788,27 @@
           "frequency": "occasional",
           "conditions": [
             {
+              "key": "sts_spreader_pump_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "runs_all_the_time",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
               "key": "spreader_hyd_pressure_bar",
               "cell": "ABNORMAL",
               "op": "lt",
               "value": 110,
-              "strength": "strong",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "first_thing_in_shift",
+              "strength": "weak",
               "exclusive": false
             },
             {
@@ -4090,7 +4821,7 @@
             }
           ],
           "component": "Spreader hydraulic unit",
-          "signs": "All spreader functions are slow, not just the locks; the pump sounds strained or runs all the time; worse when cold.",
+          "signs": "All spreader functions are slow, not just the locks; the pump sounds strained and never cuts out; it is worst at the start of a shift.",
           "procedure": {
             "title": "Restore spreader hydraulic pressure",
             "steps": [
@@ -4133,12 +4864,20 @@
               "exclusive": false
             },
             {
+              "key": "spreader_hyd_pressure_bar",
+              "cell": "ABNORMAL",
+              "op": "lt",
+              "value": 110,
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "spreader_link",
               "cell": "NORMAL"
             }
           ],
           "component": "Spreader hydraulic unit",
-          "signs": "Oil on the container roof or the quay; functions fade during the shift; the pump sounds like it is sucking air.",
+          "signs": "Oil on the container roof or the quay; all spreader functions are slow, not just the locks; the trouble grows during the shift; the pump sounds like it is sucking air.",
           "procedure": {
             "title": "Find the leak and refill the spreader hydraulic oil",
             "steps": [
@@ -4190,10 +4929,45 @@
               ],
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "landed_signal",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "partial",
+                "none"
+              ],
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "with_trolley_travel",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "rain_or_washing",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_signal_dropout",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "group_from_one_place",
+              "strength": "weak",
+              "exclusive": false
             }
           ],
           "component": "Spreader cable",
-          "signs": "Several spreader signals drop together; the fault comes and goes with trolley travel or hoisting; the connector is wet or its latch is loose.",
+          "signs": "Several signals drop out at the same moment; worse when the trolley moves; it started after rain or washing; the connector is wet or its latch is loose.",
           "procedure": {
             "title": "Repair the spreader cable connection",
             "steps": [
@@ -4304,12 +5078,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_course",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "grew_slowly",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "spreader_hyd_pressure_bar",
               "cell": "NORMAL"
             }
           ],
           "component": "Spreader telescope",
-          "signs": "The beams move in jerks or one side lags; squealing while telescoping; shiny wear marks on the beams.",
+          "signs": "The beams move in jerks or one side lags; squealing while telescoping; shiny wear marks on the beams; it has grown worse slowly over weeks.",
           "procedure": {
             "title": "Replace the telescope slide pads",
             "steps": [
@@ -4420,12 +5202,28 @@
               "exclusive": false
             },
             {
+              "key": "sts_trolley_stop_accuracy",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "overshoots",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_course",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "grew_slowly",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "trolley_encoder_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Trolley rope",
-          "signs": "The trolley starts with a jolt or overshoots; the rope sags on the boom; the tensioner is at the end of its travel.",
+          "signs": "The trolley starts with a jolt; the trolley runs on past its stopping point; the rope sags on the boom and the tensioner is at the end of its travel; it has grown worse slowly over weeks.",
           "procedure": {
             "title": "Re-tension the trolley rope",
             "steps": [
@@ -4471,12 +5269,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_trolley_stop_accuracy",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "wrong_place",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
               "key": "trolley_rope_tension",
               "cell": "NORMAL"
             }
           ],
           "component": "Trolley encoder",
-          "signs": "The trolley stops short or over the wrong lane; the position on the screen jumps; slowdown comes too early or too late.",
+          "signs": "The trolley stops short or over the wrong lane; the figure on the screen jumps while the motion itself is smooth; slowdown comes in the wrong place.",
           "procedure": {
             "title": "Repair the trolley position feedback",
             "steps": [
@@ -4521,10 +5327,30 @@
               ],
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "at_same_place",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "strong_wind",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "trolley_wheel_condition",
+              "cell": "NORMAL"
             }
           ],
           "component": "Festoon",
-          "signs": "A carrier is stuck or off its track; loops hang unevenly; trips come at the same trolley position.",
+          "signs": "A carrier is stuck or off its track; loops hang unevenly; it happens at the same place every time.",
           "procedure": {
             "title": "Free and repair the festoon",
             "steps": [
@@ -4578,12 +5404,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "at_same_place",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "trolley_rope_tension",
               "cell": "NORMAL"
             }
           ],
           "component": "Trolley wheels",
-          "signs": "A bang or a knock at the same place on every pass; metal dust on the rail; the trolley crabs to one side.",
+          "signs": "A bang or a knock under the trolley; it happens at the same place every time; metal dust on the rail; the trolley crabs to one side.",
           "procedure": {
             "title": "Correct the trolley rail joint or replace the wheel",
             "steps": [
@@ -4645,6 +5479,14 @@
               "exclusive": false
             },
             {
+              "key": "sts_gantry_motor_current",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "one_side_high",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rail_clamp_state",
               "cell": "NORMAL"
             },
@@ -4654,7 +5496,7 @@
             }
           ],
           "component": "Gantry drive",
-          "signs": "One side arrives before the other; wheel flanges squeal on the rail; trips after a long travel.",
+          "signs": "One side arrives before the other; wheel flanges squeal on the rail; trips after a long travel; high current on one gantry drive.",
           "procedure": {
             "title": "Square the gantry and check the drives",
             "steps": [
@@ -4693,10 +5535,18 @@
               ],
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "sts_gantry_permit",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "refused",
+              "strength": "weak",
+              "exclusive": false
             }
           ],
           "component": "Rail clamp",
-          "signs": "The gantry will not start; one clamp is still on the rail by eye; common after high wind or a power dip.",
+          "signs": "The gantry will not start; one clamp is still on the rail by eye; it follows strong wind; a power dip can also leave a clamp on.",
           "procedure": {
             "title": "Release and check the rail clamp",
             "steps": [
@@ -4741,6 +5591,14 @@
               "op": "eq",
               "value": "dragging",
               "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_gantry_motor_current",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "one_side_high",
+              "strength": "weak",
               "exclusive": false
             },
             {
@@ -4905,10 +5763,26 @@
               ],
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "with_gantry_travel",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_signal_dropout",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "several_unrelated",
+              "strength": "weak",
+              "exclusive": false
             }
           ],
           "component": "Cable reel slip ring",
-          "signs": "Brief power or signal drops while the gantry travels; a burnt smell or black dust in the slip ring housing.",
+          "signs": "Several signals drop out at the same moment; it happens only while the gantry travels; a burnt smell or black dust in the slip ring housing.",
           "procedure": {
             "title": "Service the cable reel slip rings",
             "steps": [
@@ -5064,7 +5938,7 @@
             }
           ],
           "component": "Anemometer",
-          "signs": "The wind reading stays the same for minutes; the cups are still while flags are moving; ice, salt or a worn bearing.",
+          "signs": "The reading on the screen does not move; the cups are still while flags are moving; ice, salt or a worn bearing.",
           "procedure": {
             "title": "Replace the anemometer",
             "steps": [
@@ -5103,10 +5977,18 @@
               "value": "no_signal",
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "other_work_nearby",
+              "strength": "weak",
+              "exclusive": false
             }
           ],
           "component": "Anemometer",
-          "signs": "The reading shows nothing or a fixed alarm value; started after lightning, rain or work on the boom tip.",
+          "signs": "The reading on the screen does not move; it shows nothing or a fixed alarm value; it started after other work was done nearby.",
           "procedure": {
             "title": "Repair the anemometer signal",
             "steps": [
@@ -5158,16 +6040,28 @@
               "exclusive": false
             },
             {
+              "key": "sts_trolley_on_boom_permit",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "refused",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "boom_latch_by_eye",
               "cell": "NORMAL"
             },
             {
               "key": "boom_rope_state",
               "cell": "NORMAL"
+            },
+            {
+              "key": "sts_boom_limit_state",
+              "cell": "NORMAL"
             }
           ],
           "component": "Boom latch",
-          "signs": "The latch is fully in by eye but the crane will not allow trolley travel; the fault follows boom raising and lowering.",
+          "signs": "The latch is fully in by eye; trolley travel onto the boom is refused; the fault comes and goes; it follows boom raising and lowering.",
           "procedure": {
             "title": "Adjust the boom latch limit switch",
             "steps": [
@@ -5206,10 +6100,26 @@
               "value": "not_engaged",
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "sts_trolley_on_boom_permit",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "refused",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "strong_wind",
+              "strength": "weak",
+              "exclusive": false
             }
           ],
           "component": "Boom latch",
-          "signs": "The latch hook has not dropped over the pin; the boom moved in wind; dirt or lack of grease on the latch.",
+          "signs": "The latch hook has not dropped over the pin; trolley travel onto the boom is refused; it follows strong wind; dirt or lack of grease on the latch.",
           "procedure": {
             "title": "Engage and service the boom latch",
             "steps": [
@@ -5304,12 +6214,24 @@
               "exclusive": false
             },
             {
+              "key": "sts_signal_dropout",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "several_unrelated",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "remote_io_power",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "sts_control_24v",
               "cell": "NORMAL"
             }
           ],
           "component": "Control network",
-          "signs": "Several unrelated faults appear and clear together; worse when the trolley or boom moves; a station blinks on the network screen.",
+          "signs": "Several unrelated faults appear and clear together; several signals drop out at the same moment; worse when the trolley moves; a station blinks on the network screen.",
           "procedure": {
             "title": "Re-seat the control network connector",
             "steps": [
@@ -5348,6 +6270,22 @@
               "op": "eq",
               "value": "off",
               "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_signal_dropout",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "group_from_one_place",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_course",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "sudden",
+              "strength": "weak",
               "exclusive": false
             }
           ],
@@ -5443,12 +6381,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "after_heavy_lifts",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_dc_precharge_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Hoist drive",
-          "signs": "The drive trips on heat after several heavy lifts and resets after a wait; the cabinet door is warm; the filter mat is grey with dust or no fan can be heard.",
+          "signs": "It trips after a run of heavy lifts and clears after a wait; the cabinet door is warm; the filter mat is grey with dust or no fan can be heard.",
           "procedure": {
             "title": "Restore the hoist drive cabinet cooling",
             "steps": [
@@ -5496,12 +6442,28 @@
               "exclusive": false
             },
             {
+              "key": "sts_dc_bus_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "high",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "when_lowering",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_dc_precharge_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Hoist braking resistor",
-          "signs": "The drive trips on high DC bus voltage while lowering a heavy container, never while lifting; a burnt smell or discoloured elements at the resistor bank on the machinery house roof.",
+          "signs": "The drive trips on high DC bus voltage with a heavy container, never while lifting; it shows mostly when lowering; a burnt smell or discoloured elements at the resistor bank on the machinery house roof.",
           "procedure": {
             "title": "Replace the damaged braking resistor elements",
             "steps": [
@@ -5548,12 +6510,28 @@
               "exclusive": false
             },
             {
+              "key": "sts_dc_bus_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "low",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "supply_dip_or_outage",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_hoist_drive_cooling",
               "cell": "NORMAL"
             }
           ],
           "component": "Hoist drive",
-          "signs": "The drive will not become ready after control power is switched on; the main contactor never pulls in; common after a long shutdown or a supply dip.",
+          "signs": "The drive will not become ready after control power is switched on; the main contactor never pulls in; it began after a supply dip or an outage; a long shutdown can do the same.",
           "procedure": {
             "title": "Repair the hoist drive pre-charge circuit",
             "steps": [
@@ -5608,12 +6586,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "at_once_on_command",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_trolley_coupling_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Trolley brake",
-          "signs": "The trolley motor hums and trips on overload without moving, or moves with a hot smell; no click from the brake when travel is commanded.",
+          "signs": "The motor hums and trips on overload without moving; no click from the brake when the motion is commanded; a hot smell from the brake disc; the trolley can be forced to crawl a short way.",
           "procedure": {
             "title": "Restore the trolley brake release",
             "steps": [
@@ -5664,12 +6650,28 @@
               "exclusive": false
             },
             {
+              "key": "sts_trolley_stop_accuracy",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "overshoots",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_course",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "grew_slowly",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_trolley_coupling_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Trolley brake",
-          "signs": "The trolley runs on past its stopping point and the operator has to correct; the container swings more at the end of travel; the wear mark on the brake is reached.",
+          "signs": "The trolley runs on past its stopping point; the container swings more at the end of travel; the wear mark on the brake is reached; it has grown worse slowly over weeks.",
           "procedure": {
             "title": "Replace the trolley brake friction disc",
             "steps": [
@@ -5725,7 +6727,7 @@
             }
           ],
           "component": "Trolley drive",
-          "signs": "A clunk each time the trolley starts or reverses; rubber dust under the coupling guard; the trolley shudders at low speed.",
+          "signs": "A clunk each time the motion starts or reverses; rubber crumbs under the coupling guard; the trolley shudders at low speed.",
           "procedure": {
             "title": "Replace the trolley drive coupling element",
             "steps": [
@@ -5780,12 +6782,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "at_once_on_command",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_boom_encoder_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Boom hoist brake",
-          "signs": "The boom will not leave its rest or its latch; the boom motor trips on overload at once; the calipers on the drum flange stay closed.",
+          "signs": "The boom will not leave its rest or its latch; the motor hums and trips on overload without moving; the calipers on the drum flange stay closed.",
           "procedure": {
             "title": "Restore the boom hoist emergency brake release",
             "steps": [
@@ -5892,7 +6902,7 @@
             }
           ],
           "component": "Boom angle encoder",
-          "signs": "The boom angle on the screen jumps or freezes while the boom moves smoothly; the boom slows down too early or stops before its rest.",
+          "signs": "The figure on the screen jumps while the motion itself is smooth; slowdown comes in the wrong place; the boom stops before its rest.",
           "procedure": {
             "title": "Repair the boom angle encoder",
             "steps": [
@@ -5947,12 +6957,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_gantry_permit",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "refused",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_gantry_motor_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Storm pin",
-          "signs": "Gantry travel is refused after a storm stand-by or a shift change; one pin still sits in its quay socket; the pin lever is in the down position.",
+          "signs": "The gantry will not start; it shows after a storm stand-by or a shift change; one pin still sits in its quay socket; the pin lever is in the down position.",
           "procedure": {
             "title": "Raise and secure the storm pin",
             "steps": [
@@ -5993,12 +7011,28 @@
               "exclusive": false
             },
             {
+              "key": "sts_gantry_permit",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "refused",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "rain_or_washing",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_gantry_motor_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Storm pin",
-          "signs": "Every pin is up and kept by eye, but the screen shows one neither up nor down; worse after quay washing or a knock from a vehicle.",
+          "signs": "The gantry will not start; every pin is up and kept by eye, but the screen shows one neither up nor down; it started after rain or washing; a knock from a vehicle can do the same.",
           "procedure": {
             "title": "Adjust or replace the storm pin limit switch",
             "steps": [
@@ -6039,6 +7073,14 @@
               "op": "eq",
               "value": "one_not_driving",
               "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_gantry_motor_current",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "one_side_high",
+              "strength": "weak",
               "exclusive": false
             },
             {
@@ -6165,6 +7207,22 @@
               "exclusive": false
             },
             {
+              "key": "sts_dc_bus_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "low",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_course",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "sudden",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_transformer_temp_c",
               "cell": "NORMAL"
             }
@@ -6211,6 +7269,22 @@
               "op": "eq",
               "value": "phase_missing",
               "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_dc_bus_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "low",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_course",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "sudden",
+              "strength": "weak",
               "exclusive": false
             },
             {
@@ -6264,6 +7338,22 @@
               "exclusive": false
             },
             {
+              "key": "sts_eroom_temp_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "high",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "hot_afternoons",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_transformer_fan_state",
               "cell": "NORMAL"
             },
@@ -6273,7 +7363,7 @@
             }
           ],
           "component": "Main transformer",
-          "signs": "A temperature warning in the afternoon or during a run of heavy lifts; the transformer room feels hot although its fan runs; the cooling ducts are furred with dust.",
+          "signs": "A transformer temperature warning; it comes on hot afternoons; the room stays hot although its fan runs; the cooling ducts are furred with dust.",
           "procedure": {
             "title": "Clean the transformer and reduce its load until it cools",
             "steps": [
@@ -6318,12 +7408,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_eroom_temp_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "high",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_hv_supply_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Main transformer",
-          "signs": "The transformer room is quiet and still; no air moves at the outlet grille; the fan thermostat calls for cooling but nothing starts.",
+          "signs": "The transformer room is quiet and still; no air moves at the outlet; the fan thermostat calls for cooling but nothing starts.",
           "procedure": {
             "title": "Restore the transformer room fan",
             "steps": [
@@ -6479,6 +7577,14 @@
               "exclusive": false
             },
             {
+              "key": "sts_signal_dropout",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "several_unrelated",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_ups_state",
               "cell": "NORMAL"
             }
@@ -6543,12 +7649,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "supply_dip_or_outage",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_io_module_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Crane PLC",
-          "signs": "Every motion is refused and the screens show old values; the stop light on the PLC is lit; it began when power returned after an outage.",
+          "signs": "Every motion is refused and the screens show old values; the stop light on the PLC is lit; it began after a supply dip or an outage.",
           "procedure": {
             "title": "Restart the PLC and find why it stopped",
             "steps": [
@@ -6597,7 +7711,7 @@
             }
           ],
           "component": "Crane PLC",
-          "signs": "A red fault light on one module in the main rack; the PLC stops again within seconds of each restart; started after lightning or water in the cabinet.",
+          "signs": "One module shows a red fault light; the PLC stops again within seconds of each restart; started after lightning or water in the cabinet.",
           "procedure": {
             "title": "Replace the failed PLC module",
             "steps": [
@@ -6644,12 +7758,28 @@
               "exclusive": false
             },
             {
+              "key": "sts_signal_dropout",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "group_from_one_place",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "part_changed",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "remote_io_power",
               "cell": "NORMAL"
             }
           ],
           "component": "Remote I/O module",
-          "signs": "A handful of signals from one place are wrong while the rest of that station works; one module shows a red light; a sensor cable was changed or pinched shortly before.",
+          "signs": "A handful of signals from one place are wrong while the rest of that station works; one module shows a red fault light; a sensor cable was changed or pinched shortly before.",
           "procedure": {
             "title": "Replace the remote I/O module or clear the shorted channel",
             "steps": [
@@ -6701,12 +7831,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_course",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "grew_slowly",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_seat_switch",
               "cell": "NORMAL"
             }
           ],
           "component": "Operator joystick",
-          "signs": "A motion creeps with hands off the lever, or will not start because the lever is not seen at zero; the lever feels loose or does not spring back to the centre.",
+          "signs": "A motion creeps with hands off the lever, or will not start because the lever is not seen at zero; the lever feels loose or does not spring back to the centre; it has grown worse slowly over weeks.",
           "procedure": {
             "title": "Replace or re-centre the joystick",
             "steps": [
@@ -6846,7 +7984,7 @@
             }
           ],
           "component": "Operator cabin",
-          "signs": "The cabin floor slopes or the cabin rocks when the trolley brakes; the levelling pump runs without effect; oil below a cabin suspension cylinder.",
+          "signs": "The cabin floor slopes or the cabin rocks when the trolley brakes; the levelling pump runs without effect; an oil streak below a cylinder.",
           "procedure": {
             "title": "Repair the cabin levelling",
             "steps": [
@@ -6945,10 +8083,18 @@
               "value": "all_out",
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "other_work_nearby",
+              "strength": "weak",
+              "exclusive": false
             }
           ],
           "component": "Aviation warning lights",
-          "signs": "No red light anywhere on the crane after dusk; the floodlights still work; the light sensor window is painted over, dirty or cracked.",
+          "signs": "No red light anywhere on the crane after dusk; the floodlights still work; the light sensor window is painted over, dirty or cracked; it started after other work was done nearby.",
           "procedure": {
             "title": "Restore the aviation light circuit",
             "steps": [
@@ -6995,7 +8141,7 @@
             }
           ],
           "component": "Floodlights",
-          "signs": "A dark patch on the ship or the quay at night; one fitting flickers or glows weakly; water inside a fitting after rain.",
+          "signs": "A dark patch on the ship or the quay at night; one fitting flickers or glows weakly; water inside a fitting; it started after rain or washing.",
           "procedure": {
             "title": "Replace the floodlight or its driver",
             "steps": [
@@ -7051,12 +8197,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_bearing_grease_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "dry_everywhere",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_lube_pump_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Central lubrication",
-          "signs": "A low-level message that has been acknowledged for days; the follower plate sits at the bottom of the reservoir; bearings and couplings look dry at their seals.",
+          "signs": "A low-level message that has been acknowledged for days; the follower plate sits at the bottom of the reservoir; no fresh grease collar at the bearings.",
           "procedure": {
             "title": "Refill the grease reservoir and bleed the pump",
             "steps": [
@@ -7102,12 +8256,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_bearing_grease_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "dry_everywhere",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_lube_reservoir",
               "cell": "NORMAL"
             }
           ],
           "component": "Central lubrication",
-          "signs": "A lubrication cycle message on the screen; the reservoir level has not dropped for weeks; no fresh grease collar at the wheel and sheave bearings.",
+          "signs": "A lubrication cycle message on the screen; the reservoir level has not dropped for weeks; no fresh grease collar at the bearings.",
           "procedure": {
             "title": "Restore the grease pump",
             "steps": [
@@ -7155,6 +8317,14 @@
                 "blocked",
                 "broken_line"
               ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "sts_bearing_grease_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "dry_at_one_point",
               "strength": "strong",
               "exclusive": false
             },
@@ -7330,6 +8500,14 @@
           "frequency": "rare",
           "conditions": [
             {
+              "key": "sts_gearbox_plug_record",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "metal_flakes",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
               "key": "sts_gearbox_vibration",
               "cell": "ABNORMAL",
               "op": "in",
@@ -7337,16 +8515,28 @@
                 "raised",
                 "knocking"
               ],
-              "strength": "strong",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_hoist_motor_current",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "high",
+              "strength": "weak",
               "exclusive": false
             },
             {
               "key": "sts_gearbox_oil_level",
               "cell": "NORMAL"
+            },
+            {
+              "key": "sts_coupling_alignment",
+              "cell": "NORMAL"
             }
           ],
           "component": "Hoist gearbox",
-          "signs": "A rumble or a regular knock that follows hoist speed; the walkway trembles near the gearbox; bright flakes on the magnetic drain plug.",
+          "signs": "The noise or vibration grows with hoist speed; a rumble or a regular knock; the walkway trembles near the gearbox; bright flakes on the magnetic drain plug.",
           "procedure": {
             "title": "Inspect the gearbox and plan its repair",
             "steps": [
@@ -7471,7 +8661,7 @@
             }
           ],
           "component": "Hoist motor coupling",
-          "signs": "A clack when the hoist starts or changes direction; rubber crumbs or red dust inside the coupling guard; the brake disc on the coupling wobbles slightly.",
+          "signs": "A clunk each time the motion starts or reverses; rubber crumbs under the coupling guard; red dust inside the guard; the brake disc on the coupling wobbles slightly.",
           "procedure": {
             "title": "Replace the hoist motor coupling element",
             "steps": [
@@ -7576,10 +8766,26 @@
               "value": "misaligned",
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "sts_gearbox_vibration",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "raised",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "part_changed",
+              "strength": "weak",
+              "exclusive": false
             }
           ],
           "component": "Hoist motor coupling",
-          "signs": "Vibration that grows with hoist speed; the coupling runs warm; loose or cracked paint at the motor base bolts; it began after a motor change.",
+          "signs": "The noise or vibration grows with hoist speed; the coupling runs warm; loose or cracked paint at the motor base bolts; it began after a repair on that assembly.",
           "procedure": {
             "title": "Re-align the hoist motor to the gearbox",
             "steps": [
@@ -7643,6 +8849,14 @@
               "exclusive": false
             },
             {
+              "key": "sts_mh_temp_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "high",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_mh_filter_state",
               "cell": "NORMAL"
             }
@@ -7699,12 +8913,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_mh_temp_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "high",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_mh_fan_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Machinery house ventilation",
-          "signs": "The fan runs but the house stays warm; the doors are hard to open because the fan pulls a vacuum; the filter panels are caked with salt and dust.",
+          "signs": "The machinery house is hot and stuffy; the room stays hot although its fan runs; the doors are hard to open because the fan pulls a vacuum; the inlet filter is caked with dust and salt.",
           "procedure": {
             "title": "Change the machinery house inlet filters",
             "steps": [
@@ -7746,10 +8968,26 @@
               ],
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "sts_eroom_temp_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "high",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "hot_afternoons",
+              "strength": "weak",
+              "exclusive": false
             }
           ],
           "component": "Electrical room air conditioner",
-          "signs": "The electrical room is warm and damp; water on the floor under the indoor unit; several drives warn of high cabinet temperature on the same afternoon.",
+          "signs": "The electrical room is warm and damp; water on the floor under the indoor unit; several drives warn of high cabinet temperature; it comes on hot afternoons.",
           "procedure": {
             "title": "Restore the electrical room air conditioner",
             "steps": [
@@ -7849,7 +9087,7 @@
             }
           ],
           "component": "Fire detection",
-          "signs": "A fault light and a slow beep at the panel, with no alarm; one detector is named on the display; grinding, welding or sweeping was done nearby.",
+          "signs": "The fire panel beeps but no alarm sounds; a fault light and one detector named on the display; it started after other work was done nearby; grinding, welding or sweeping leaves dust in the detector.",
           "procedure": {
             "title": "Clean or replace the smoke detector",
             "steps": [
@@ -7889,10 +9127,18 @@
               "value": "supply_fault",
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "supply_dip_or_outage",
+              "strength": "weak",
+              "exclusive": false
             }
           ],
           "component": "Fire detection",
-          "signs": "The power light on the panel is amber; the panel beeps after every supply interruption; the standby batteries carry a date more than four years old.",
+          "signs": "The power light on the panel is amber; the fire panel beeps but no alarm sounds; it beeps after every supply interruption; the standby batteries carry a date more than four years old.",
           "procedure": {
             "title": "Restore the fire panel supply",
             "steps": [
@@ -8039,10 +9285,18 @@
               "value": "snagged",
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "strong_wind",
+              "strength": "weak",
+              "exclusive": false
             }
           ],
           "component": "Elevator",
-          "signs": "The car stops at the same height each time; the trailing cable hangs outside its basket or guides; worse in strong wind.",
+          "signs": "It happens at the same place every time; the trailing cable hangs outside its basket or guides; it follows strong wind.",
           "procedure": {
             "title": "Free and secure the elevator trailing cable",
             "steps": [
@@ -8097,12 +9351,20 @@
               "exclusive": false
             },
             {
+              "key": "spreader_level",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "tilted",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_tls_position_signal",
               "cell": "NORMAL"
             }
           ],
           "component": "Trim, list and skew system",
-          "signs": "The spreader slowly tilts or turns by itself and the operator corrects it again and again; oil on the backreach girder below the cylinders; the pump starts every few minutes.",
+          "signs": "The spreader slowly tilts or turns by itself and the operator corrects it again and again; an oil streak below a cylinder; the pump runs far more often than it used to.",
           "procedure": {
             "title": "Reseal or replace the drifting cylinder",
             "steps": [
@@ -8207,12 +9469,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "part_changed",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_tls_cylinder_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Trim, list and skew system",
-          "signs": "The home command leaves the spreader visibly out of square; the screen shows a cylinder position that cannot be true; the fault came after a cylinder or sensor was changed.",
+          "signs": "The home command leaves the spreader visibly out of square; the screen shows a cylinder position that cannot be true; it began after a repair on that assembly.",
           "procedure": {
             "title": "Replace and zero the cylinder position sensor",
             "steps": [
@@ -8323,12 +9593,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "first_thing_in_shift",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_snag_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Snag protection",
-          "signs": "Snag protection reports not ready at the start of a shift; the pressure falls overnight; the charging pump runs long or often.",
+          "signs": "Snag protection reports not ready; it is worst at the start of a shift; the pressure falls overnight; the pump runs far more often than it used to.",
           "procedure": {
             "title": "Restore the snag protection pressure",
             "steps": [
@@ -8373,6 +9651,14 @@
                 "mismatch"
               ],
               "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "spreader_level",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "tilted",
+              "strength": "weak",
               "exclusive": false
             },
             {
@@ -8439,12 +9725,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "strong_wind",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_hoist_position_sync",
               "cell": "NORMAL"
             }
           ],
           "component": "Hoist limit switches",
-          "signs": "The hoist refuses one direction although the spreader is far from the end; the limit shows made on the screen all the time; a weight-operated switch hangs on a twisted chain.",
+          "signs": "The hoist refuses one direction although the spreader is far from the end; the limit shows made on the screen all the time; a weight-operated switch hangs on a twisted chain; it follows strong wind.",
           "procedure": {
             "title": "Free or replace the hoist end limit switch",
             "steps": [
@@ -8490,12 +9784,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "part_changed",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_hoist_limit_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Hoist limit switches",
-          "signs": "Slowdown before the upper or lower end comes at the wrong height; a position comparison message; it began after rope work or an encoder change.",
+          "signs": "Slowdown comes in the wrong place; a position comparison message; it began after rope work.",
           "procedure": {
             "title": "Re-reference the hoist position",
             "steps": [
@@ -8589,12 +9891,20 @@
               "exclusive": false
             },
             {
+              "key": "sts_trolley_on_boom_permit",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "refused",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "sts_boom_encoder_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Boom limit switches",
-          "signs": "The boom reaches its end but the drive keeps pushing until it times out; trolley travel onto the boom is refused although the boom is down; the switch target at the hinge is bent.",
+          "signs": "The boom reaches its end but the drive keeps pushing until it times out; trolley travel onto the boom is refused; the switch target at the hinge is bent.",
           "procedure": {
             "title": "Adjust the boom end limit switch",
             "steps": [
@@ -8656,6 +9966,14 @@
               "exclusive": false
             },
             {
+              "key": "rtg_engine_under_load",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "loses_power",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_fuel_filter_state",
               "cell": "NORMAL"
             },
@@ -8665,7 +9983,7 @@
             }
           ],
           "component": "Fuel system",
-          "signs": "The engine surges and then stops under a heavy lift; it restarts and runs for a short time only; the refuelling round was missed or the crane worked a long shift.",
+          "signs": "The engine loses power under a heavy lift; it surges and then stops; it restarts and runs for a short time only; the refuelling round was missed or the crane worked a long shift.",
           "procedure": {
             "title": "Refuel and bleed the fuel system",
             "steps": [
@@ -8697,6 +10015,22 @@
               "exclusive": false
             },
             {
+              "key": "rtg_engine_under_load",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "loses_power",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "rain_or_washing",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_fuel_level_pct",
               "cell": "NORMAL"
             },
@@ -8706,7 +10040,7 @@
             }
           ],
           "component": "Fuel system",
-          "signs": "The engine loses power when hoisting a heavy container but idles normally; there is plenty of fuel in the tank; water or dark sludge can be seen in the filter bowl.",
+          "signs": "The engine loses power under a heavy lift; it idles normally; there is plenty of fuel in the tank; water or dark sludge can be seen in the filter bowl.",
           "procedure": {
             "title": "Drain the water bowl and replace the fuel filter",
             "steps": [
@@ -8736,12 +10070,20 @@
               "exclusive": false
             },
             {
+              "key": "rtg_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "cold_morning",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_fuel_level_pct",
               "cell": "NORMAL"
             }
           ],
           "component": "Engine start battery",
-          "signs": "The starter turns slowly or only clicks; the cab lights dim when the start key is turned; the crane stood unused for some days or the morning is cold.",
+          "signs": "The starter turns slowly or only clicks; the cab lights dim when the start key is turned; it is worst on a cold morning; the crane stood unused for some days.",
           "procedure": {
             "title": "Charge or replace the engine start batteries",
             "steps": [
@@ -8778,7 +10120,7 @@
             }
           ],
           "component": "Engine cooling",
-          "signs": "The engine temperature warning comes on in the afternoon or after a run of lifts; dust and paper are packed into the radiator face; a sweet smell or a wet patch under the engine.",
+          "signs": "An engine temperature warning; it comes on hot days or after a long run of work; dust and paper are packed into the radiator face; a sweet smell or a wet patch under the engine.",
           "procedure": {
             "title": "Clean the radiator and restore the coolant level",
             "steps": [
@@ -8820,6 +10162,22 @@
               "exclusive": false
             },
             {
+              "key": "rtg_hoist_speed_limit",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "held_slow_by_the_crane",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "hot_days_or_long_work",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_cell_balance_state",
               "cell": "NORMAL"
             },
@@ -8829,7 +10187,7 @@
             }
           ],
           "component": "Battery pack",
-          "signs": "The pack temperature warning appears on hot days; the crane limits hoist speed by itself; no air moves at the battery room outlet or the inlet filter is grey with dust.",
+          "signs": "A pack temperature warning; it comes on hot days or after a long run of work; the crane limits hoist speed by itself; no air moves at the battery room outlet or the inlet filter is grey with dust.",
           "procedure": {
             "title": "Restore battery pack cooling",
             "steps": [
@@ -8858,6 +10216,22 @@
               "exclusive": false
             },
             {
+              "key": "rtg_engine_run_time",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "far_more_than_before",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_fault_course",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "grew_slowly",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_battery_cooling_state",
               "cell": "NORMAL"
             },
@@ -8867,7 +10241,7 @@
             }
           ],
           "component": "Battery pack",
-          "signs": "The pack shows full but empties quickly; the engine starts more often than it used to; the same module is always the lowest on the screen.",
+          "signs": "The pack shows full but empties quickly; the engine runs far more than it used to; the same module is always the lowest on the screen; it has grown worse slowly over days or weeks.",
           "procedure": {
             "title": "Balance or replace the low battery module",
             "steps": [
@@ -8899,12 +10273,20 @@
               "exclusive": false
             },
             {
+              "key": "rtg_engine_run_time",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "far_more_than_before",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_battery_cooling_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Battery pack contactor",
-          "signs": "The crane runs on the engine alone and fuel use is high; no clunk from the battery room at start-up, or a rattling sound; lowering a container no longer charges the pack.",
+          "signs": "The engine runs far more than it used to; fuel use is high; no clunk from the battery room at start-up, or a rattling sound; lowering a container no longer charges the pack.",
           "procedure": {
             "title": "Repair the battery pack main contactor circuit",
             "steps": [
@@ -8940,6 +10322,14 @@
               "op": "eq",
               "value": "times_out",
               "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "power_cut_or_quick_restart",
+              "strength": "weak",
               "exclusive": false
             },
             {
@@ -9024,12 +10414,20 @@
               "exclusive": false
             },
             {
+              "key": "rtg_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "hot_days_or_long_work",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_dc_precharge_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Drive cabinet",
-          "signs": "Drive trips come after an hour or more of work and clear after a rest; the electrical room is hot to walk into; the cabinet filter mat is dark with dust.",
+          "signs": "Drive trips that clear after a rest; it comes on hot days or after a long run of work; the electrical room is hot to walk into; the cabinet filter mat is dark with dust.",
           "procedure": {
             "title": "Restore drive cabinet cooling",
             "steps": [
@@ -9064,6 +10462,14 @@
               "op": "lt",
               "value": 900,
               "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_gantry_tracking",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "off_to_one_side",
+              "strength": "weak",
               "exclusive": false
             },
             {
@@ -9150,12 +10556,20 @@
               "exclusive": false
             },
             {
+              "key": "rtg_gantry_ride",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "jerks",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_tyre_condition",
               "cell": "NORMAL"
             }
           ],
           "component": "Wheel drive",
-          "signs": "A clatter from one wheel corner when the gantry starts or reverses; the chain hangs in a belly or looks dry and red; the crane jerks at low gantry speed.",
+          "signs": "A clatter from one wheel corner when the gantry starts or reverses; the chain hangs in a belly or looks dry and red; the gantry moves in jerks.",
           "procedure": {
             "title": "Tension and lubricate the wheel drive chain",
             "steps": [
@@ -9198,6 +10612,14 @@
               "exclusive": false
             },
             {
+              "key": "rtg_gantry_permit",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "refused",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_turn_hyd_pressure_bar",
               "cell": "NORMAL"
             },
@@ -9237,12 +10659,28 @@
               "exclusive": false
             },
             {
+              "key": "rtg_gantry_permit",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "refused",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_fault_course",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "grew_slowly",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_turn_lock_pin",
               "cell": "NORMAL"
             }
           ],
           "component": "Wheel turning hydraulic unit",
-          "signs": "The wheels turn slowly or stop part way; the turning pump whines; oil on the ground under a turning cylinder or a low level in the tank sight glass.",
+          "signs": "The wheels turn slowly or stop part way; the turning pump whines; oil on the ground under a turning cylinder or a low level in the tank sight glass; it has grown worse slowly over days or weeks.",
           "procedure": {
             "title": "Restore wheel turning hydraulic pressure",
             "steps": [
@@ -9275,12 +10713,20 @@
               "exclusive": false
             },
             {
+              "key": "rtg_gantry_permit",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "refused",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_turn_hyd_pressure_bar",
               "cell": "NORMAL"
             }
           ],
           "component": "Wheel turning lock pin",
-          "signs": "The wheels reach the new position but one pin stays out; the pin is rusty or packed with dirt; the crane refuses to travel after turning.",
+          "signs": "The wheels reach the new position but one pin stays out; the pin is rusty or packed with dirt; gantry travel stays blocked after the turn.",
           "procedure": {
             "title": "Free and grease the wheel turning lock pin",
             "steps": [
@@ -9331,7 +10777,7 @@
             }
           ],
           "component": "Lane guide sensor",
-          "signs": "The crane wanders in every lane and the operator must correct by hand; mud or rubber dust covers the sensor under the sill beam; the bracket shows a fresh knock.",
+          "signs": "The crane wanders in every lane and the operator must correct by hand; mud or rubber dust covers the sensor under the sill beam; the bracket shows a fresh knock; it started after rain or washing.",
           "procedure": {
             "title": "Clean and align the lane guide sensor",
             "steps": [
@@ -9363,12 +10809,20 @@
               "exclusive": false
             },
             {
+              "key": "rtg_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "at_same_place",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_guide_sensor_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Yard lane guide line",
-          "signs": "Auto-steering drops out at the same place in one lane every time; other lanes are fine; new pavement repair or a deep rut at that place.",
+          "signs": "Auto-steering drops out in one lane; it happens at the same place every time; other lanes are fine; new pavement repair or a deep rut at that place.",
           "procedure": {
             "title": "Report and bridge the damaged lane guide line",
             "steps": [
@@ -9397,6 +10851,22 @@
               "exclusive": false
             },
             {
+              "key": "rtg_gantry_tracking",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "off_to_one_side",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_gantry_ride",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "jerks",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_guide_sensor_state",
               "cell": "NORMAL"
             },
@@ -9406,7 +10876,7 @@
             }
           ],
           "component": "Gantry encoder",
-          "signs": "The crane crabs, with one side ahead of the other; the two side speeds on the screen do not agree at steady travel; the steering corrects in jerks.",
+          "signs": "The crane crabs, with one side ahead of the other; the two side speeds on the screen do not agree at steady travel; the gantry moves in jerks.",
           "procedure": {
             "title": "Repair the gantry wheel encoder",
             "steps": [
@@ -9448,6 +10918,14 @@
               "exclusive": false
             },
             {
+              "key": "rtg_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "change_or_repair",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_antisway_rope_state",
               "cell": "NORMAL"
             },
@@ -9457,7 +10935,7 @@
             }
           ],
           "component": "Sway angle sensor",
-          "signs": "The spreader hangs still but the screen shows an angle; the trolley makes small corrections with no sway to correct; the fault started after work on the trolley.",
+          "signs": "The spreader hangs still but the screen shows an angle; the trolley makes small corrections with no sway to correct; it started straight after a change or repair.",
           "procedure": {
             "title": "Calibrate the sway angle sensor",
             "steps": [
@@ -9487,12 +10965,28 @@
               "exclusive": false
             },
             {
+              "key": "rtg_swing_decay",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "keeps_swinging",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_fault_course",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "grew_slowly",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_antisway_damper_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Anti-sway rope",
-          "signs": "The spreader keeps swinging for a long time after the trolley stops; one of the diagonal ropes hangs loose; landing on a container takes several tries.",
+          "signs": "The spreader keeps swinging for a long time after the trolley stops; one of the diagonal ropes hangs loose; landing on a container takes several tries; it has grown worse slowly over days or weeks.",
           "procedure": {
             "title": "Tension the anti-sway rope",
             "steps": [
@@ -9526,12 +11020,20 @@
               "exclusive": false
             },
             {
+              "key": "rtg_swing_decay",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "keeps_swinging",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_antisway_rope_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Anti-sway damper",
-          "signs": "The anti-sway ropes are tight but the swing is not damped; one damper drum turns freely by hand; a hot or burnt smell at the damper.",
+          "signs": "The spreader keeps swinging for a long time after the trolley stops; the anti-sway ropes are tight; one damper drum turns freely by hand; a hot or burnt smell at the damper.",
           "procedure": {
             "title": "Replace the anti-sway damper",
             "steps": [
@@ -9574,12 +11076,20 @@
               "exclusive": false
             },
             {
+              "key": "rtg_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "rain_or_washing",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_hoist_brake_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Hoist encoder",
-          "signs": "The hoist hunts at steady speed or trips as soon as it is commanded; a ticking sound at the back of the hoist motor; the fault started after rain or washing.",
+          "signs": "The hoist hunts at steady speed or trips as soon as it is commanded; a ticking sound at the back of the hoist motor; it started after rain or washing.",
           "procedure": {
             "title": "Repair the hoist speed feedback",
             "steps": [
@@ -9612,12 +11122,20 @@
               "exclusive": false
             },
             {
+              "key": "rtg_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "cold_morning",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "hoist_encoder_state",
               "cell": "NORMAL"
             }
           ],
           "component": "Hoist brake",
-          "signs": "The hoist motor hums and strains before the load moves; a hot smell from the brake after a few lifts; the first lift of a cold morning is the worst.",
+          "signs": "The hoist motor hums and strains before the load moves; a hot smell from the brake after a few lifts; it is worst on a cold morning.",
           "procedure": {
             "title": "Service the hoist brake release",
             "steps": [
@@ -9649,10 +11167,18 @@
               ],
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "rtg_fault_moment",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "at_same_place",
+              "strength": "weak",
+              "exclusive": false
             }
           ],
           "component": "Trolley cable chain",
-          "signs": "Trolley trips come at the same place on the girder; the cable chain lies twisted in its trough; a cracking noise when the trolley passes that place.",
+          "signs": "The trolley trips on the girder; it happens at the same place every time; the cable chain lies twisted in its trough; a cracking noise when the trolley passes that place.",
           "procedure": {
             "title": "Free and repair the trolley cable chain",
             "steps": [
@@ -9683,6 +11209,14 @@
           "frequency": "common",
           "conditions": [
             {
+              "key": "rtg_landing_bracket_by_eye",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "bent_or_seized",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
               "key": "landed_signal",
               "cell": "ABNORMAL",
               "op": "in",
@@ -9690,7 +11224,15 @@
                 "partial",
                 "none"
               ],
-              "strength": "strong",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "knock_or_hard_landing",
+              "strength": "weak",
               "exclusive": false
             },
             {
@@ -9699,7 +11241,7 @@
             }
           ],
           "component": "Spreader landing sensor",
-          "signs": "The spreader sits flat on the container but the locks stay blocked; one landed light is off; that corner took a knock from a cell guide or a container edge.",
+          "signs": "The spreader sits flat on the container but the locks stay blocked; one landed light is off; it follows a knock or a hard landing.",
           "procedure": {
             "title": "Straighten the landing sensor bracket and free the pin",
             "steps": [
@@ -9729,6 +11271,14 @@
               "exclusive": false
             },
             {
+              "key": "rtg_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "knock_or_hard_landing",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "spreader_link",
               "cell": "NORMAL"
             },
@@ -9738,7 +11288,7 @@
             }
           ],
           "component": "Spreader twistlock",
-          "signs": "All four locks turn by eye; one lock light is the odd one out; the fault follows a hard landing in the stack.",
+          "signs": "All four locks turn by eye; one lock light is the odd one out; it follows a knock or a hard landing.",
           "procedure": {
             "title": "Reset the odd twistlock signal sensor",
             "steps": [
@@ -9769,10 +11319,29 @@
               ],
               "strength": "strong",
               "exclusive": false
+            },
+            {
+              "key": "landed_signal",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "partial",
+                "none"
+              ],
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "change_or_repair",
+              "strength": "weak",
+              "exclusive": false
             }
           ],
           "component": "Spreader cable",
-          "signs": "Several spreader lights flicker together; the fault comes when the spreader swings or just after a spreader change; the plug latch is not fully home.",
+          "signs": "Several spreader lights flicker together; the fault comes when the spreader swings; it started straight after a change or repair; the plug latch is not fully home.",
           "procedure": {
             "title": "Re-seat the spreader cable plug",
             "steps": [
@@ -9811,6 +11380,14 @@
                 "misaligned"
               ],
               "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_hoist_speed_limit",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "held_slow_by_the_crane",
+              "strength": "weak",
               "exclusive": false
             },
             {
@@ -9898,6 +11475,14 @@
               "exclusive": false
             },
             {
+              "key": "rtg_fault_course",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "grew_slowly",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_row_flag_switch",
               "cell": "NORMAL"
             },
@@ -9907,7 +11492,7 @@
             }
           ],
           "component": "Gantry position encoder",
-          "signs": "The crane stops a little short of the bay mark or a little past it; the error grows with the distance travelled and is worse on wet pavement; the truck driver has to move to meet the spreader.",
+          "signs": "The crane stops a little short of the bay mark or a little past it; the error grows with the distance travelled and is worse on wet pavement; the truck driver has to move to meet the spreader; it has grown worse slowly over days or weeks.",
           "procedure": {
             "title": "Re-reference the gantry bay position",
             "steps": [
@@ -9937,6 +11522,22 @@
               "exclusive": false
             },
             {
+              "key": "rtg_hoist_speed_limit",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "held_slow_by_the_crane",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_fault_onset",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "power_cut_or_quick_restart",
+              "strength": "weak",
+              "exclusive": false
+            },
+            {
               "key": "rtg_stack_laser_state",
               "cell": "NORMAL"
             },
@@ -9946,7 +11547,7 @@
             }
           ],
           "component": "Hoist position encoder",
-          "signs": "After a power cut or an encoder change the hoist moves only at creep speed; the height on the screen shows dashes; stacking is blocked in every row.",
+          "signs": "The crane limits hoist speed by itself; it began after a power cut or an encoder change; the height on the screen shows dashes; stacking is blocked in every row.",
           "procedure": {
             "title": "Re-reference the hoist height",
             "steps": [
