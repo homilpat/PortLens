@@ -224,6 +224,7 @@ def test_causes_that_cannot_be_told_apart_are_both_shown_and_the_technician_choo
     """Nothing separates two causes: neither is picked for the person. They choose, get that manual, and can move on."""
     import copy
     import json
+    import re
     from pathlib import Path
     from core import presenter
     from core.graph import repository as repo
@@ -252,7 +253,7 @@ def test_causes_that_cannot_be_told_apart_are_both_shown_and_the_technician_choo
     assert t["stage"] == "likely" and t["cause"]["title"] == A and t["one_of"] == [B]
     view = presenter.triage(t, obs, presenter.labels(db))
     assert "as you chose" in view["headline"] and B.lower() in view["headline"]
-    assert "the steps for the other one" in view["guidance"] and view["question"]["choices"] == ["It is not this one"]
+    assert "the steps for another one" in view["guidance"] and view["question"]["choices"] == ["It is not this one"]
     assert not re.search(r"cause:|[{}\[\]]|\b[A-Z]{4,}_", view["headline"] + view["guidance"] + view["question"]["text"])
     history.append({"q": t["question"]["text"], "a": "It is not this one"})
     want[0] = B

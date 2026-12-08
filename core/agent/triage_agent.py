@@ -512,7 +512,7 @@ def build_tools(s):
             if not (s.text.strip() or s.history):
                 return "Refused: there is nothing yet that points to this cause. Ask the technician first."
             if rivals and cid not in s.offered:  # the evidence fits several and nothing is left to split them
-                both = [cid] + rivals[:2]
+                both = [cid] + rivals  # every cause that fits: two, three or more
                 s.trace.append("The readings fit more than one cause and nothing is left to tell them apart; "
                                "asked the technician which to start with.")
                 for c in both:
