@@ -536,8 +536,31 @@ def _conversation(s):
     return "\n".join(lines)
 
 
+READ = ("A technician reported a fault on this equipment in their own words: {eq}. Read it as an experienced "
+        "colleague on that equipment would.\n1. Unsure: words whose meaning you would still have to guess even "
+        "knowing the equipment (slang, nicknames, placeholder words like 'thingy'). List them, or write 'none'.\n"
+        "2. Plain: what was said in plain words. Keep the words from line 1 exactly as they are; do not guess them.\n"
+        "Answer in two short lines starting with 'Unsure:' and 'Plain:'.\nWhat was said: ")
+
+
+def unsure_words(db, model_id, said, ask=None):
+    """A separate first read of the technician's newest words -> the words the model is not sure about.
+    Asked alone, the model admits what it does not know; busy with fifteen tools it guesses instead."""
+    if not said.strip() or not (ask or os.environ.get("PORTLENS_VLM_URL")):
+        return []
+    try:
+        eq = db.query("MATCH (m:EquipmentModel {model: $m}) RETURN m.variant AS n", {"m": model_id})
+        reply = (ask or (lambda p: vlm.ask_text(p, max_tokens=80)))(
+            READ.format(eq=(eq and eq[0]["n"]) or "port crane") + said)
+        line = next((ln for ln in reply.splitlines() if ln.strip().lower().startswith("unsure:")), "")
+        words = [w.strip(" '\"") for w in line.split(":", 1)[-1].split(",")]
+        return [w for w in words if w and w.lower() != "none" and w.lower() in said.lower()][:5]
+    except Exception:  # the read is a help, never a reason to fail the turn
+        return []
+
+
 def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=None, callbacks=None, fault_code=None,
-        memory=None):
+        memory=None, read=None):
     """One turn. Same result shape as triage.triage(), plus "trace" (what the agent did, in plain words) and
     "memory": the agent's own steps so far, to hand back on the next turn of the same conversation so it does not
     look everything up again."""
@@ -568,6 +591,12 @@ def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=Non
     g.add_conditional_edges("tools", lambda st: END if s.outcome else "agent")
     try:
         prompt = vlm.fit(SYSTEM + "\n" + _conversation(s))  # refuse instead of cutting what the technician wrote
+        unsure = unsure_words(db, model_id, s.history[-1]["a"] if s.history else s.text, read)
+        if unsure:
+            quoted = ", ".join(f"'{w}'" for w in unsure)
+            s.trace.append(f"Read the technician's words first: not sure what {quoted} means.")
+            prompt += (f"\nA first read of the technician's latest words found words whose meaning is not certain: "
+                       f"{quoted}. A guess at them may be wrong, and a search with a wrong guess misleads.")
         if memory:
             s.looked, s.path, s.seen = True, memory["path"], [c for c in memory.get("seen", []) if c in s.matrix]
             start = messages_from_dict(memory["messages"]) + [HumanMessage(

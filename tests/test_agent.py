@@ -442,3 +442,20 @@ def test_knowledge_already_in_use_goes_back_to_review_when_a_repeat_shows_an_aft
     assert repeat("CR-02", "rattles at low speed again", '{"same": [1], "new": []}') == "VERIFIED_ACTIVE"
     # a different after-effect: back to review
     assert repeat("CR-01", "cabinet door now vibrates", '{"same": [], "new": ["Cabinet door vibrates"]}') == "PENDING_REVIEW"
+
+
+def test_words_the_first_read_is_unsure_about_are_put_in_front_of_the_agent(db):
+    """A separate read names the unknown words; the agent sees that as a fact and the trace says it in plain words."""
+    got = {}
+
+    def policy(messages):
+        got["prompt"] = messages[1].content
+        return [("ask_technician", {"question": "What do you mean by 'wotsit'? Is it the sensor under the beam?"})]
+    t = agent.run(db, "PL-CR01", {}, "the wotsit by the hoist is gubbed", llm=Scripted(policy=policy),
+                  read=lambda p: "Unsure: wotsit, gubbed, invented\nPlain: the thing by the hoist is broken")
+    assert "'wotsit', 'gubbed'" in got["prompt"] and "invented" not in got["prompt"]   # only words really said
+    assert any("not sure what 'wotsit', 'gubbed' means" in step for step in t["trace"])
+    assert t["question"]["text"].startswith("What do you mean by 'wotsit'")
+    t = agent.run(db, "PL-CR01", {}, "the hoist brake smells hot", llm=Scripted(policy=policy),
+                  read=lambda p: "Unsure: none\nPlain: the hoist brake smells hot")
+    assert "not certain" not in got["prompt"]
