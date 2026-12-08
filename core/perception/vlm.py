@@ -26,7 +26,8 @@ SHAPE = {"model": (str, type(None)), "asset_id": (str, type(None)), "fault_code"
 
 def _headers():
     key = os.environ.get("PORTLENS_VLM_KEY")  # a rented or shared model server must not be open to everyone
-    return {"Content-Type": "application/json", **({"Authorization": f"Bearer {key}"} if key else {})}
+    return {"Content-Type": "application/json", "User-Agent": "PortLens",  # some proxies refuse the default name
+            **({"Authorization": f"Bearer {key}"} if key else {})}
 
 
 def _timeout():
