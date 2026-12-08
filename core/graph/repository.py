@@ -116,11 +116,21 @@ def expand_seed(seed):
             cid = node("Cause", f"cause:{model}:{c['name']}", name=c["name"], title=c["title"], model_scope=model,
                        signs=c.get("signs"))
             rel("FaultCode", fid, "POSSIBLE_CAUSE", "Cause", cid, frequency=c["frequency"], source_id=sid)
-            for sign in split_signs(c.get("signs")):  # one node per sign; causes with the same sign share it
+            # one node per sign; causes share it when the wording is the same, or when a person confirmed that
+            # two wordings mean the same thing (seed["sign_same"]: wording -> the wording that stands for both)
+            same = seed.get("sign_same", {}).get(model, {})
+            for said in split_signs(c.get("signs")):
+                sign = same.get(said, said)
                 gid = f"sign:{model}:{sign.lower()}"
-                if not any(n["id"] == gid for n in nodes["Sign"]):
-                    node("Sign", gid, text=sign, model_scope=model)
-                rel("Cause", cid, "SHOWS", "Sign", gid)
+                found = next((n for n in nodes["Sign"] if n["id"] == gid), None)
+                if not found:
+                    node("Sign", gid, text=sign, model_scope=model, also_said="")
+                    found = nodes["Sign"][-1]
+                also = found["props"]["also_said"]
+                if said != sign and said not in also.split("; "):
+                    found["props"]["also_said"] = "; ".join(filter(None, [also, said]))
+                if not any(r[1] == "SHOWS" and r[3]["a"] == cid and r[3]["b"] == gid for r in rels):
+                    rel("Cause", cid, "SHOWS", "Sign", gid)
             comp = f"comp:{model}:{c['component'].lower().replace(' ', '_')}"
             if not any(n["id"] == comp for n in nodes["Component"]):
                 node("Component", comp, name=c["component"], model_scope=model)

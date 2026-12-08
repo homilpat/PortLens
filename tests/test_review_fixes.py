@@ -197,3 +197,24 @@ def test_signs_only_some_remaining_causes_show_are_listed_as_things_to_ask(db):
     block = seen[1].split("Signs in the manual that only some of them show")[1]
     assert block.count("\n- \"") == 10 and " of 105 (" in block
     assert "cause:" not in seen[1] and "sign:" not in seen[1]      # titles and statements only, no graph ids
+
+
+def test_sign_wordings_a_person_confirmed_as_the_same_become_one_shared_node(tmp_path):
+    import copy
+    import json
+    from pathlib import Path
+    from core.graph import repository as repo
+    seed = copy.deepcopy(json.loads(Path("data/synthetic/seed.json").read_text(encoding="utf-8")))
+    causes = [c for f in seed["faults"] if f["model"] == "PL-RTG16" for c in f["causes"]]
+    a, b = causes[0], causes[1]
+    a["signs"], b["signs"] = "a burnt smell near the cabinet; own sign of a", "it smells of burning by the cabinet"
+    seed["sign_same"] = {"PL-RTG16": {"it smells of burning by the cabinet": "a burnt smell near the cabinet"}}
+    db = repo.GraphDB(tmp_path / "same.rl")
+    repo.ensure_schema(db)
+    repo.load_seed(db, seed)
+    rows = db.query("MATCH (c:Cause)-[:SHOWS]->(g:Sign {text: 'a burnt smell near the cabinet'}) "
+                    "RETURN c.title AS t, g.also_said AS also ORDER BY t")
+    assert sorted(r["t"] for r in rows) == sorted([a["title"], b["title"]])
+    assert rows[0]["also"] == "it smells of burning by the cabinet"
+    assert not db.query("MATCH (g:Sign {text: 'it smells of burning by the cabinet'}) RETURN g.id AS i")
+    db.close()

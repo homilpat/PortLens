@@ -218,6 +218,10 @@ def test_meaning_search_runs_inside_the_graph_and_follows_past_symptoms_to_their
               llm=Scripted(policy=policy))
     other = seen[0].split("Causes under other fault codes whose typical signs are closest in meaning to the description:")[1]
     assert "Emergency stop pressed or its chain open (fault CM13)" in other.splitlines()[1]
+    # the starting points: the nearest signs, each with every cause the graph links to it; no graph ids shown
+    start = seen[0].split("Signs in the manual closest in meaning to what the technician said")[1]
+    assert near["nearest_signs"] and f'- "{near["nearest_signs"][0]}": ' in start
+    assert "sign:PL" not in seen[0] and "cause:PL" not in seen[0]
 
 
 def test_the_path_the_agent_followed_is_drawn_from_plain_words_only(db):

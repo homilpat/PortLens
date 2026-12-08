@@ -236,6 +236,14 @@ def build_tools(s):
                 sign = (near or {}).get("signs", {}).get(c)
                 out.append(line(c, WORDS, "close in meaning" if near else "shared words")
                            + (f' Closest sign: "{sign}".' if sign else ""))
+        closest = [t for t in (near or {}).get("nearest_signs", []) if t in s.signs]
+        if closest:  # the starting points in the graph: a sign, and every cause linked to it
+            out.append("Signs in the manual closest in meaning to what the technician said, each with the causes "
+                       "that show it (whether it is what they mean is yours to judge):")
+            for t in closest:
+                out.append(f'- "{t}": ' + ", ".join(f"{s.order.index(c) + 1}. {s.matrix[c]['title']}"
+                                                   for c in s.signs[t]))
+                s.seen += [c for c in s.signs[t] if c not in s.seen]
         for r in (near or {}).get("symptoms", [])[:3]:
             cause = (f"cause {s.order.index(r['cause']) + 1} ({s.matrix[r['cause']]['title']})" if r["cause"] in s.order
                      else "a cause reported in the field" if r["cause"] else "no confirmed cause")

@@ -60,7 +60,7 @@ def search(db, text, model_id, k=6):
         ensure(db)
         v = vectors([text])[0]
         wide = {"k": 200, "v": v, "m": model_id}  # the index holds every equipment model; this one is filtered after
-        best, signs = {}, {}
+        best, signs, nearest = {}, {}, []
         for r in db.query("CALL db.index.vector.queryNodes('cause_text', $k, $v) YIELD node, score "
                           "WHERE node.model_scope = $m RETURN node.id AS id, score", wide):
             best[r["id"]] = r["score"]
@@ -68,6 +68,8 @@ def search(db, text, model_id, k=6):
                           "WHERE node.model_scope = $m MATCH (c:Cause)-[:SHOWS]->(node) "
                           "RETURN c.id AS id, node.text AS sign, score ORDER BY score DESC", wide):
             signs.setdefault(r["id"], r["sign"])
+            if r["sign"] not in nearest:
+                nearest.append(r["sign"])
             best[r["id"]] = max(best.get(r["id"], 0), r["score"])
         causes = sorted(best, key=lambda c: (-best[c], c))
         seen = db.query("CALL db.index.vector.queryNodes('symptom_text', $k, $v) YIELD node, score "
@@ -76,7 +78,7 @@ def search(db, text, model_id, k=6):
                         "WHERE r.phase = 'before' AND x.status IN ['VERIFIED_ACTIVE', 'PENDING_REVIEW'] "
                         "RETURN node.text AS text, x.cause_id AS cause, count(i) AS n, max(score) AS score "
                         "ORDER BY score DESC", {"k": k, "v": v, "m": model_id})
-        return {"causes": causes[:k], "signs": signs, "symptoms": seen}
+        return {"causes": causes[:k], "signs": signs, "symptoms": seen, "nearest_signs": nearest[:k]}
     except Exception as e:  # model file missing, index not supported: the agent falls back to shared words
         log.warning("meaning search unavailable: %s", type(e).__name__)
         return None
