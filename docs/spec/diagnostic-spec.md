@@ -626,7 +626,14 @@ different fault code than the one given, the technician is told to read the code
 verdict on the code. It shows links from both sides: the causes under the code, the causes a reading points
 to, and the causes whose typical signs share words with what the technician said. The model compares them and,
 when it sees no connection, asks the technician to read the code again (`recheck_fault_code`, once per
-conversation, with its own one-sentence reason); a registered code in the answer replaces the first one. Causes added from site
+conversation, with its own one-sentence reason); a registered code in the answer replaces the first one.
+
+**Meaning search inside the graph.** The text of every cause (name and typical signs) and every recorded
+symptom is stored on its node as a vector and indexed by the database. The technician's words are matched to
+the closest causes, and to similar words said before, which are followed in the same query to the incident,
+the knowledge verified from it and its cause. Vectors only find entry points; the manual's text is not cut
+into chunks. The embedding model runs inside the application; when it is unavailable the agent links by shared
+words instead. Causes added from site
 experience are labelled as such in every list, so they are not mistaken for the manual's own.
 
 **The gate decides only this:** a proposed cause must be a manual cause; it is refused when a checked reading

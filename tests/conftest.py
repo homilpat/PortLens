@@ -1,7 +1,10 @@
 import json
+import os
 from pathlib import Path
 
 import pytest
+
+os.environ["PORTLENS_EMBED"] = "0"  # tests never load the embedding model; one test swaps in fake vectors
 
 from core.graph import repository as repo
 

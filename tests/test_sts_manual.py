@@ -142,3 +142,34 @@ def test_guidance_names_the_manual_page_and_the_page_can_be_read(clients, monkey
     assert code == 200 and "Twistlock position sensor out of place" in page["view"]["text"]
     assert call(tech, "GET", "/api/manual/page?asset_id=QC-01&page=999")[0] == 404
     assert call(tech, "GET", "/api/manual/page?asset_id=CR-01&page=1")[0] == 404          # no manual text on file
+
+
+def test_meaning_search_runs_inside_the_graph_and_follows_past_symptoms_to_their_cause(db, monkeypatch):
+    """Vectors live on Cause and Symptom nodes and are queried through the database's vector index."""
+    import re as _re
+    import zlib
+    from core.perception import embed
+
+    def fake(texts):  # shared words -> close vectors; stands in for the embedding model
+        out = []
+        for t in texts:
+            v = [0.0] * embed.DIM
+            for w in _re.findall(r"[a-z]{4,}", t.lower()):
+                v[zlib.crc32(w.encode()) % embed.DIM] += 1.0
+            out.append(v if any(v) else [1.0] + [0.0] * (embed.DIM - 1))
+        return out
+    monkeypatch.setenv("PORTLENS_EMBED", "1")
+    monkeypatch.setattr(embed, "vectors", fake)
+    near = embed.search(db, "the controls are dead, someone pressed the emergency stop button", "PL-STS40")
+    assert repo.get(db, "Cause", near["causes"][0])["title"] == "Emergency stop pressed or its chain open"
+    assert db.query("MATCH (c:Cause) WHERE c.embedding IS NULL AND c.title IS NOT NULL RETURN count(c) AS n")[0]["n"] == 0
+
+    seen = []
+
+    def policy(messages):
+        seen[:] = results(messages)
+        return [("related_causes", {})] if not seen else [("ask_technician", {"question": "Is the stop button out?"})]
+    agent.run(db, "PL-STS40", {}, "the controls are dead, someone pressed the emergency stop button", fault_code="HB01",
+              llm=Scripted(policy=policy))
+    other = seen[0].split("Causes under other fault codes whose typical signs are closest in meaning to the description:")[1]
+    assert "Emergency stop pressed or its chain open (fault CM13)" in other.splitlines()[1]

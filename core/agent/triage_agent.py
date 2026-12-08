@@ -21,7 +21,7 @@ from langgraph.prebuilt import ToolNode
 
 from core.diagnosis import engine, triage
 from core.graph import repository as repo
-from core.perception import guide, vlm
+from core.perception import embed, guide, vlm
 
 log = logging.getLogger("portlens")
 MAX_STEPS = int(os.environ.get("PORTLENS_AGENT_STEPS", "12"))  # tool calls per turn; a site setting
@@ -174,14 +174,25 @@ def build_tools(s):
                        "Pointed to by a reading so far:")
             out += [line(c) for c in by_reading]
         # links from the technician's own words: retrieval only, the agent judges what they mean
-        said = words(s.text + " " + " ".join(h["a"] for h in s.history))
-        shared = {c: len(said & words(f"{s.matrix[c]['title']} {s.matrix[c]['component']} {s.matrix[c].get('signs') or ''}"))
-                  for c in s.order if c not in by_code and c not in by_reading}
-        by_words = sorted((c for c in shared if shared[c] >= 2), key=lambda c: (-shared[c], c))[:3]
+        told = s.text + " " + " ".join(h["a"] for h in s.history)
+        near = embed.search(s.db, told, s.model_id)
+        rest = [c for c in s.order if c not in by_code and c not in by_reading]
+        if near:  # closest in meaning, found by the graph's vector index
+            by_words = [c for c in near["causes"] if c in rest][:3]
+        else:
+            said = words(told)
+            shared = {c: len(said & words(f"{s.matrix[c]['title']} {s.matrix[c]['component']} "
+                                          f"{s.matrix[c].get('signs') or ''}")) for c in rest}
+            by_words = sorted((c for c in shared if shared[c] >= 2), key=lambda c: (-shared[c], c))[:3]
         if by_words:
-            out.append("Causes under other fault codes whose typical signs share words with the description:"
-                       if s.fault_code else "Causes whose typical signs share words with the description:")
+            out.append(("Causes under other fault codes" if s.fault_code else "Causes") +
+                       (" whose typical signs are closest in meaning to the description:" if near else
+                        " whose typical signs share words with the description:"))
             out += [line(c) for c in by_words]
+        for r in (near or {}).get("symptoms", [])[:3]:
+            cause = (f"cause {s.order.index(r['cause']) + 1} ({s.matrix[r['cause']]['title']})" if r["cause"] in s.order
+                     else "a cause reported in the field" if r["cause"] else "no confirmed cause")
+            out.append(f"Something similar was said before: \"{r['text']}\" -> {cause}, {r['n']} verified incident(s).")
         if not by_code and not by_reading and not by_words:
             out.append("Nothing is connected yet: no fault code and no reading points to a cause. "
                        "Use symptoms_seen_before, list_parts or list_manual_causes.")
