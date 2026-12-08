@@ -37,7 +37,8 @@ How to work:
   misread, and two problems can overlap.
 - Widen whenever the description does not fit what you were given: symptoms_seen_before, list_parts,
   causes_for_part, or list_manual_causes for everything. Look at a cause's details, past verified repairs (with
-  the readings seen at the time) or other causes on the same part when that helps.
+  the readings seen at the time), other causes on the same part, or the faults the manual links to it
+  (linked_causes: what it can lead to, what can lead to it) when that helps.
 - Judge the fault code yourself. Compare what the technician describes, and the readings, with what the graph
   connects to the code: its parts, causes and typical signs. If you see no connection, use recheck_fault_code
   and tell the technician why in one sentence ("You describe ..., but this code is about ..."), so they read
@@ -316,6 +317,24 @@ def build_tools(s):
         return "\n".join(out) or "No symptoms have been recorded for this equipment yet."
 
     @tool
+    def linked_causes(cause_number: int) -> str:
+        """Show which other faults the manual links to this cause: what it can lead to if left, and what can
+        lead to it. Use it when one cause does not explain everything, or two problems seem to overlap."""
+        cid = s.cause(cause_number)
+        if not cid:
+            return "There is no cause with that number. Use list_manual_causes."
+        s.trace.append(f"Looked at what the manual links to: {s.matrix[cid]['title'].lower()}.")
+        rows = s.db.query("MATCH (a:Cause)-[r:CAN_LEAD_TO]->(b:Cause) WHERE a.id = $c OR b.id = $c "
+                          "RETURN a.id AS a, b.id AS b, r.why AS why", {"c": cid})
+        out = []
+        for r in rows:
+            other = r["b"] if r["a"] == cid else r["a"]
+            if other in s.order:
+                went(node(r["a"]), node(r["b"]), "can lead to")
+                out.append(("Can lead to: " if r["a"] == cid else "Can be caused by: ") + line(other) + f" Why: {r['why']}")
+        return "\n".join(out) or "The manual links no other cause to this one."
+
+    @tool
     def same_part_causes(cause_number: int) -> str:
         """Show the other manual causes that affect the same part as this cause, and how often each was the
         verified cause on this site. Use it to widen or cross-check a suspicion."""
@@ -453,7 +472,7 @@ def build_tools(s):
 
     return [related_causes, list_parts, causes_for_part, list_manual_causes, cause_details, past_verified_repairs,
             symptoms_seen_before,
-            same_part_causes, check_readings, ask_technician, recheck_fault_code,
+            same_part_causes, linked_causes, check_readings, ask_technician, recheck_fault_code,
             request_reading, propose_cause, not_in_manual]
 
 

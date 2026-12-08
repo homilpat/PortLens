@@ -290,6 +290,12 @@ def create_app(store_path=None, seed_path=None):
         # where the guidance comes from: the technician can open the manual page and read it themselves
         src = manual_source(t["cause"]["cause_id"]) if t["stage"] in ("ready", "likely") else None
         view["source"] = f"Manual page {src['page']}" if src else None
+        view["needs"] = presenter.needs(db.query(
+            "MATCH (:Cause {id: $c})-[:HAS_PROCEDURE]->(p:Procedure) WHERE p.approval_status = 'approved' "
+            "OPTIONAL MATCH (p)-[:NEEDS_PART]->(x:Part) OPTIONAL MATCH (p)-[:NEEDS_TOOL]->(y:Tool) "
+            "RETURN p.minutes AS minutes, p.verify AS verify, collect(DISTINCT x.name) AS parts, "
+            "collect(DISTINCT y.name) AS tools LIMIT 1", {"c": t["cause"]["cause_id"]})) \
+            if t["stage"] in ("ready", "likely") else []
         return {"view": view, "memory": t.get("memory"),
                 "refs": {"stage": t["stage"], "source": src and {"asset_id": asset_id, "page": src["page"]},
                          "fault_code": t["cause"]["fault_code"] if t["stage"] in ("ready", "likely") else None,

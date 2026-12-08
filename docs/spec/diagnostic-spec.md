@@ -612,6 +612,7 @@ The model drives the conversation; the knowledge graph is the gate (`core/agent/
 | `cause_details` | Which readings indicate a cause, and which can still be requested | no |
 | `past_verified_repairs` | Verified field repairs for a cause, followed through the graph to the incident, crane, readings before the repair and report | no |
 | `same_part_causes` | Other manual causes on the same part, with how often each was the verified cause | no |
+| `linked_causes` | What the manual says a cause can lead to and what can lead to it (`CAN_LEAD_TO`) | no |
 | `check_readings` | What the readings so far support and rule out; readings that can be requested | no |
 | `ask_technician` | One short question (look, listen, smell, ask the operator) | yes |
 | `request_reading` | Ask for one checkable reading | yes |

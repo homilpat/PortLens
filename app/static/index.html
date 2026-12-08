@@ -94,6 +94,7 @@
         <div id="triOut" hidden>
           <p id="triHead"></p>
           <p id="triGuide"></p>
+          <ul id="triNeeds"></ul>
           <p><button id="triSource" hidden></button></p>
           <pre id="triPage" hidden style="white-space:pre-wrap;max-height:22rem;overflow:auto"></pre>
           <div id="triAsk"><p id="triQ"></p><div id="triChoices"></div>
@@ -393,7 +394,7 @@ function showTriage(r) {
   S.triage = r.refs; const v = r.view;
   text("triHead", v.headline + (v.note ? " " + v.note : ""));
   text("triGuide", v.guidance + (v.because.length ? ` (Based on: ${v.because.join(", ")}.)` : ""));
-  show("triSource", !!v.source); show("triPage", false);
+  fill("triNeeds", v.needs || []); show("triSource", !!v.source); show("triPage", false);
   if (v.source) {
     text("triSource", "Read it in the manual (" + v.source + ")");
     $("triSource").onclick = async () => {

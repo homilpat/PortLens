@@ -175,6 +175,16 @@ def chain_status(first_bad):
     return "All records are intact." if first_bad is None else f"Possible tampering found at record {first_bad}."
 
 
+def needs(rows):
+    """What the manual says the repair takes, as short lines for the screen."""
+    r = rows[0] if rows else {}
+    return [line for line in (
+        r.get("parts") and "Parts: " + "; ".join(sorted(r["parts"])) + ".",
+        r.get("tools") and "Tools: " + "; ".join(sorted(r["tools"])) + ".",
+        r.get("minutes") and f"Typical time: about {r['minutes']} minutes.",
+        r.get("verify") and "After the repair, confirm: " + "; ".join(r["verify"]) + ".") if line]
+
+
 def path(edges):
     """The connections the assistant followed, as boxes and arrows for the screen. Labels are plain words."""
     nodes, links = [], []

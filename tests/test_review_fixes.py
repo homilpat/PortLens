@@ -100,3 +100,42 @@ def test_a_conversation_is_kept_can_wait_on_hold_and_resumes_with_what_the_agent
     assert mine["view"] == {"active": "QC-01: the controls are dead", "on_hold": []}
     assert mine["refs"]["active"]["last"]["view"]["question"]["text"] == "Is the chain intact?"
     assert mine["refs"]["active"]["request"]["answers"] == [{"q": "Is the stop button out?", "a": "Yes"}]
+
+
+def test_parts_tools_consequences_and_inspections_from_the_manual_are_in_the_graph_and_reach_the_agent(tmp_path):
+    import copy
+    import json
+    from pathlib import Path
+    from core import presenter
+    from core.graph import repository as repo
+    seed = copy.deepcopy(json.loads(Path("data/synthetic/seed.json").read_text(encoding="utf-8")))
+    causes = {c["name"]: c for f in seed["faults"] if f["model"] == "PL-STS40" for c in f["causes"]}
+    causes["lining_worn"].update(parts=["Brake lining set"], tools=["Feeler gauge"], minutes=90,
+                                 verify=["Air gap 1.0 mm on both sides"],
+                                 leads_to=[{"cause": "thruster_failed", "why": "The thruster works at the end of its stroke."}])
+    seed["inspections"] = [{"id": "PL-STS40:brake-check", "model": "PL-STS40", "title": "Hoist brake check",
+                            "every": "weekly", "steps": ["Measure the lining"], "prevents": ["lining_worn"]}]
+    db = repo.GraphDB(tmp_path / "rich.rl")
+    repo.ensure_schema(db)
+    repo.load_seed(db, seed)
+    assert db.query("MATCH (i:Inspection)-[:PREVENTS]->(c:Cause) RETURN c.title AS t")[0]["t"] == "Hoist brake lining worn"
+    rows = db.query("MATCH (:Cause {name: 'lining_worn'})-[:HAS_PROCEDURE]->(p:Procedure) "
+                    "OPTIONAL MATCH (p)-[:NEEDS_PART]->(x:Part) OPTIONAL MATCH (p)-[:NEEDS_TOOL]->(y:Tool) "
+                    "RETURN p.minutes AS minutes, p.verify AS verify, collect(DISTINCT x.name) AS parts, "
+                    "collect(DISTINCT y.name) AS tools")
+    assert presenter.needs(rows) == ["Parts: Brake lining set.", "Tools: Feeler gauge.", "Typical time: about 90 minutes.",
+                                     "After the repair, confirm: Air gap 1.0 mm on both sides."]
+    assert presenter.needs([]) == []
+    seen = []
+
+    def policy(messages):
+        seen[:] = results(messages)
+        if not seen:
+            return [("list_manual_causes", {})]
+        if len(seen) == 1:
+            return [("linked_causes", {"cause_number": number(messages, "Hoist brake lining worn")})]
+        return [("ask_technician", {"question": "Is there oil under the thruster?"})]
+    t = agent.run(db, "PL-STS40", {}, "the load creeps after stopping", llm=Scripted(policy=policy))
+    assert "Can lead to: " in seen[1] and "Hoist brake thruster not lifting" in seen[1] and "end of its stroke" in seen[1]
+    assert ["cause", "Hoist brake lining worn", "cause", "Hoist brake thruster not lifting", "can lead to"] in t["path"]
+    db.close()

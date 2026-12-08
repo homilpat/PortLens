@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import relate
 
 LABELS = ["EquipmentModel", "Equipment", "FaultCode", "Cause", "DiagnosticCondition", "ObservationKey",
-          "EvidenceType", "ManualVersion", "SourceSection", "Procedure", "Component"]
+          "EvidenceType", "ManualVersion", "SourceSection", "Procedure", "Component", "Part", "Tool", "Inspection"]
 RUNTIME_LABELS = ["Conversation", "Incident", "Evidence", "Observation", "Hypothesis", "Recommendation",
                   "ExecutedAction", "Outcome", "Experience", "AuditEvent", "User", "Report", "Symptom"]
 FREQUENCY_BASE = {"common": 1.0, "occasional": 0.5, "rare": 0.0}
@@ -121,9 +121,24 @@ def expand_seed(seed):
             p = c["procedure"]
             pid = node("Procedure", f"proc:{model}:{c['name']}@v1", lineage_id=f"proc:{model}:{c['name']}",
                        title=p["title"], steps=p["steps"], preconditions=p["preconditions"],
-                       approval_status="approved", origin="manual")
+                       approval_status="approved", origin="manual", minutes=c.get("minutes"),
+                       verify=c.get("verify") or [])
             rel("Cause", cid, "HAS_PROCEDURE", "Procedure", pid)
             rel("Procedure", pid, "SUPPORTED_BY", "SourceSection", sid)
+            # what a real manual adds to a procedure: the parts and tools it needs, and what the fault can cause next
+            for label, rtype, names in (("Part", "NEEDS_PART", c.get("parts")), ("Tool", "NEEDS_TOOL", c.get("tools"))):
+                for name in names or []:
+                    nid = f"{label.lower()}:{model}:{name.lower()}"
+                    if not any(n["id"] == nid for n in nodes[label]):
+                        node(label, nid, name=name, model_scope=model)
+                    rel("Procedure", pid, rtype, label, nid)
+            for nxt in c.get("leads_to") or []:
+                rel("Cause", cid, "CAN_LEAD_TO", "Cause", f"cause:{model}:{nxt['cause']}", why=nxt["why"])
+    for i in seed.get("inspections", []):
+        iid = node("Inspection", f"insp:{i['id']}", title=i["title"], every=i["every"], steps=i["steps"],
+                   model_scope=i["model"], page=i.get("page"))
+        for name in i["prevents"]:
+            rel("Inspection", iid, "PREVENTS", "Cause", f"cause:{i['model']}:{name}")
     return nodes, rels
 
 
