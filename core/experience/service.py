@@ -386,6 +386,7 @@ def decide_manual(db, actor, cause_id, decision, part="", signs="", steps=(), pr
         else:
             model = c["model_scope"]
             repo.update(conn, "Cause", cause_id, approval_status="approved", signs=signs, approved_by=actor["username"])
+            repo.link_signs(conn, cause_id, model, signs)
             for f in conn.execute("MATCH (:Cause {id: $c})-[:REPORTED_FOR]->(f:FaultCode) RETURN f.id AS id",
                                   {"c": cause_id}).fetchall():
                 repo.link(conn, "FaultCode", f["id"], "POSSIBLE_CAUSE", "Cause", cause_id, frequency="rare")

@@ -196,7 +196,7 @@ def build_tools(s):
         near = embed.search(s.db, told, s.model_id)
         rest = [c for c in s.order if c not in by_code and c not in by_reading]
         if near:  # closest in meaning, found by the graph's vector index
-            by_words = [c for c in near["causes"] if c in rest][:3]
+            by_words = [c for c in near["causes"] if c in rest][:6]
         else:
             said = words(told)
             shared = {c: len(said & words(f"{s.matrix[c]['title']} {s.matrix[c]['component']} "
@@ -206,7 +206,10 @@ def build_tools(s):
             out.append(("Causes under other fault codes" if s.fault_code else "Causes") +
                        (" whose typical signs are closest in meaning to the description:" if near else
                         " whose typical signs share words with the description:"))
-            out += [line(c, WORDS, "close in meaning" if near else "shared words") for c in by_words]
+            for c in by_words:
+                sign = (near or {}).get("signs", {}).get(c)
+                out.append(line(c, WORDS, "close in meaning" if near else "shared words")
+                           + (f' Closest sign: "{sign}".' if sign else ""))
         for r in (near or {}).get("symptoms", [])[:3]:
             cause = (f"cause {s.order.index(r['cause']) + 1} ({s.matrix[r['cause']]['title']})" if r["cause"] in s.order
                      else "a cause reported in the field" if r["cause"] else "no confirmed cause")

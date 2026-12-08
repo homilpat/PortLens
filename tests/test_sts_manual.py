@@ -216,3 +216,15 @@ def test_the_path_the_agent_followed_is_drawn_from_plain_words_only(db):
     for text in labels + [x["label"] for x in p["links"]]:  # no ids, codes of ours or brackets on the screen
         assert not _re.search(r"[{}\[\]_]|\b[a-z]+:[A-Za-z0-9]|\b[A-Z]{2,}_[A-Z]", text), text
     assert presenter.path([]) is None
+
+
+def test_signs_are_separate_nodes_that_causes_share_and_a_manager_added_cause_gets_them_too(db):
+    n = db.query("MATCH (c:Cause {model_scope: 'PL-STS40'})-[:SHOWS]->(g:Sign) RETURN count(DISTINCT c) AS c, "
+                 "count(DISTINCT g) AS g")[0]
+    assert n["c"] == 105 and n["g"] > 200
+    assert not db.query("MATCH (g:Sign) WHERE g.text CONTAINS ';' RETURN g.id AS id LIMIT 1")
+    cid = db.query("MATCH (c:Cause {name: 'lining_worn'}) RETURN c.id AS id")[0]["id"]
+    db.write(lambda conn: repo.link_signs(conn, cid, "PL-STS40", "Oil under the thruster; a brand new sign"))
+    shared = db.query("MATCH (g:Sign)<-[:SHOWS]-(c:Cause) WHERE toLower(g.text) = 'oil under the thruster' "
+                      "RETURN count(c) AS n")
+    assert shared and shared[0]["n"] >= 1

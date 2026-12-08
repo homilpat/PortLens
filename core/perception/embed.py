@@ -11,6 +11,7 @@ log = logging.getLogger("portlens")
 MODEL = os.environ.get("PORTLENS_EMBED_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
 DIM = 384  # of the default model; a model with another size needs new indexes
 INDEXED = {"Cause": ("cause_text", "trim(coalesce(n.title, '') + '. ' + coalesce(n.signs, ''))"),
+           "Sign": ("sign_text", "n.text"),
            "Symptom": ("symptom_text", "n.text")}
 _model = None
 
@@ -45,27 +46,37 @@ def ensure(db):
         db.write(tx)
 
 
-def search(db, text, model_id, k=5):
-    """-> {"causes": [cause id, closest first], "symptoms": [{"text", "cause", "n"}]} or None when unavailable.
+def search(db, text, model_id, k=6):
+    """-> {"causes": [cause id, closest first], "signs": {cause id: its sign closest to the words},
+    "symptoms": [{"text", "cause", "n"}]} or None when unavailable.
 
-    The second list is one traversal from the vector hit: similar words said before -> the incident ->
-    the knowledge verified from it -> its cause.
+    A cause is found by its whole text or by any single sign it shows (words -> sign -> every cause showing it),
+    whichever is closer. "symptoms" is one traversal from the vector hit: similar words said before -> the
+    incident -> the knowledge verified from it -> its cause.
     """
     if not enabled() or not text.strip():
         return None
     try:
         ensure(db)
         v = vectors([text])[0]
-        causes = db.query("CALL db.index.vector.queryNodes('cause_text', $k, $v) YIELD node, score "
-                          "WHERE node.model_scope = $m RETURN node.id AS id ORDER BY score DESC",
-                          {"k": k * 4, "v": v, "m": model_id})
+        wide = {"k": 200, "v": v, "m": model_id}  # the index holds every equipment model; this one is filtered after
+        best, signs = {}, {}
+        for r in db.query("CALL db.index.vector.queryNodes('cause_text', $k, $v) YIELD node, score "
+                          "WHERE node.model_scope = $m RETURN node.id AS id, score", wide):
+            best[r["id"]] = r["score"]
+        for r in db.query("CALL db.index.vector.queryNodes('sign_text', $k, $v) YIELD node, score "
+                          "WHERE node.model_scope = $m MATCH (c:Cause)-[:SHOWS]->(node) "
+                          "RETURN c.id AS id, node.text AS sign, score ORDER BY score DESC", wide):
+            signs.setdefault(r["id"], r["sign"])
+            best[r["id"]] = max(best.get(r["id"], 0), r["score"])
+        causes = sorted(best, key=lambda c: (-best[c], c))
         seen = db.query("CALL db.index.vector.queryNodes('symptom_text', $k, $v) YIELD node, score "
                         "WHERE node.model_id = $m "
                         "MATCH (node)<-[r:SHOWED]-(i:Incident)<-[:DERIVED_FROM]-(x:Experience) "
                         "WHERE r.phase = 'before' AND x.status IN ['VERIFIED_ACTIVE', 'PENDING_REVIEW'] "
                         "RETURN node.text AS text, x.cause_id AS cause, count(i) AS n, max(score) AS score "
                         "ORDER BY score DESC", {"k": k, "v": v, "m": model_id})
-        return {"causes": [r["id"] for r in causes][:k], "symptoms": seen}
+        return {"causes": causes[:k], "signs": signs, "symptoms": seen}
     except Exception as e:  # model file missing, index not supported: the agent falls back to shared words
         log.warning("meaning search unavailable: %s", type(e).__name__)
         return None

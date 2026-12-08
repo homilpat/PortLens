@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import relate
 
 LABELS = ["EquipmentModel", "Equipment", "FaultCode", "Cause", "DiagnosticCondition", "ObservationKey",
-          "EvidenceType", "ManualVersion", "SourceSection", "Procedure", "Component", "Part", "Tool", "Inspection"]
+          "EvidenceType", "ManualVersion", "SourceSection", "Procedure", "Component", "Part", "Tool", "Inspection", "Sign"]
 RUNTIME_LABELS = ["Conversation", "Incident", "Evidence", "Observation", "Hypothesis", "Recommendation",
                   "ExecutedAction", "Outcome", "Experience", "AuditEvent", "User", "Report", "Symptom"]
 FREQUENCY_BASE = {"common": 1.0, "occasional": 0.5, "rare": 0.0}
@@ -58,6 +58,19 @@ def ensure_schema(db):
     db.run(create)
 
 
+def split_signs(text):
+    """A cause's typical signs as separate statements (the manual separates them with semicolons)."""
+    return [p.strip(" .") for p in (text or "").split(";") if p.strip(" .")]
+
+
+def link_signs(conn, cause_id, model, text):
+    """Each sign becomes its own node, shared by every cause of the model that shows the same sign."""
+    for sign in split_signs(text):
+        conn.execute("MERGE (g:Sign {id: $id}) SET g.text = $t, g.model_scope = $m WITH g "
+                     "MATCH (c:Cause {id: $c}) MERGE (c)-[:SHOWS]->(g)",
+                     {"id": f"sign:{model}:{sign.lower()}", "t": sign, "m": model, "c": cause_id})
+
+
 def expand_seed(seed):
     """Turn the compact seed into node rows per label and relationship rows. Deterministic IDs (spec §12.3)."""
     nodes = {label: [] for label in LABELS}
@@ -103,6 +116,11 @@ def expand_seed(seed):
             cid = node("Cause", f"cause:{model}:{c['name']}", name=c["name"], title=c["title"], model_scope=model,
                        signs=c.get("signs"))
             rel("FaultCode", fid, "POSSIBLE_CAUSE", "Cause", cid, frequency=c["frequency"], source_id=sid)
+            for sign in split_signs(c.get("signs")):  # one node per sign; causes with the same sign share it
+                gid = f"sign:{model}:{sign.lower()}"
+                if not any(n["id"] == gid for n in nodes["Sign"]):
+                    node("Sign", gid, text=sign, model_scope=model)
+                rel("Cause", cid, "SHOWS", "Sign", gid)
             comp = f"comp:{model}:{c['component'].lower().replace(' ', '_')}"
             if not any(n["id"] == comp for n in nodes["Component"]):
                 node("Component", comp, name=c["component"], model_scope=model)
