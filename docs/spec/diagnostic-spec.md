@@ -622,7 +622,11 @@ The model drives the conversation; the knowledge graph is the gate (`core/agent/
 graph connected to the incident and pulls more only when it chooses to. A fault code (typed, or read from a photo
 when exactly one registered code matches) is a starting point, never proof: readings and the description can
 point to causes under another code, and the model may widen at any time. When an accepted cause belongs to a
-different fault code than the one given, the technician is told to read the code again. Causes added from site
+different fault code than the one given, the technician is told to read the code again. The graph passes no
+verdict on the code. It shows links from both sides: the causes under the code, the causes a reading points
+to, and the causes whose typical signs share words with what the technician said. The model compares them and,
+when it sees no connection, asks the technician to read the code again (`recheck_fault_code`, once per
+conversation, with its own one-sentence reason); a registered code in the answer replaces the first one. Causes added from site
 experience are labelled as such in every list, so they are not mistaken for the manual's own.
 
 **The gate decides only this:** a proposed cause must be a manual cause; it is refused when a checked reading

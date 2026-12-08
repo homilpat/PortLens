@@ -12,6 +12,7 @@ core/diagnosis/triage.py take over, so the technician is never left without an a
 """
 import logging
 import os
+import re
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.tools import tool
@@ -34,11 +35,10 @@ How to work:
 - Widen whenever the description does not fit what you were given: symptoms_seen_before, list_parts,
   causes_for_part, or list_manual_causes for everything. Look at a cause's details, past verified repairs (with
   the readings seen at the time) or other causes on the same part when that helps.
-- If the description points to a different part than the fault code, ask the technician to read the code on
-  the display again before you conclude. When the readings for the fault code's causes come back normal, stop
-  following the code: look at all causes and go by the description.
-- Match the technician's words to the typical signs. Ask for the reading of the cause whose signs fit best,
-  not for readings of causes the description does not mention.
+- Judge the fault code yourself. Compare what the technician describes, and the readings, with what the graph
+  connects to the code: its parts, causes and typical signs. If you see no connection, use recheck_fault_code
+  and tell the technician why in one sentence ("You describe ..., but this code is about ..."), so they read
+  the code on the display again. Do this before you ask for readings under a code that does not fit.
 - Narrow down before you conclude. Ask the technician one short question at a time about things they can see,
   hear, smell or ask the crane operator. Never ask them to open or touch live equipment.
 - Prefer a reading that can be checked over an opinion. Request a reading when it would settle the matter.
@@ -53,6 +53,11 @@ Every reply must be a tool call. Each turn ends when you ask, request a reading,
 declare that it is not in the manual."""
 
 
+COMMON = {"when", "with", "that", "this", "from", "after", "then", "into", "over", "just", "have", "does", "some",
+          "crane", "fault", "while", "there", "they", "been", "more", "than", "only", "stay", "side", "same", "time"}
+RECHECK = "Please read the fault code on the display again. Which code does it show?"
+
+
 class Session:
     def __init__(self, db, model_id, observations, text, history, guide_ask, fault_code=None):
         self.fault_code = (fault_code or "").strip().upper() or None
@@ -63,6 +68,15 @@ class Session:
         self.matrix = repo.model_matrix(db, model_id)
         self.scored = engine.score_causes(self.matrix, observations, repo.observation_keys(db))
         self.order = sorted(self.matrix)
+        # the technician was asked to read the code again: a registered code in the answer replaces the first one
+        self.first_code, self.rechecked = self.fault_code, False
+        known = {m["fault_code"] for m in self.matrix.values()}
+        for h in history:
+            if h["q"].endswith(RECHECK):
+                self.rechecked = True
+                said = [c for c in known if re.search(rf"\b{re.escape(c)}\b", h["a"].upper())]
+                if len(said) == 1:
+                    self.fault_code = said[0]
         keys = {c["key"] for m in self.matrix.values() for c in m["conditions"]}
         self.evidence = repo.evidence_for_keys(db, keys)
         reg = {r["k"]["key"]: r["k"] for r in db.query("MATCH (k:ObservationKey) RETURN properties(k) AS k")}
@@ -133,9 +147,15 @@ def build_tools(s):
         m = s.matrix[cid]
         return (f"{s.order.index(cid) + 1}. {m['component'] or 'Part not recorded'}: {m['title']} (fault {m['fault_code']}). "
                 f"Typical signs: {m.get('signs') or 'not described'}"
-                + (" Source: added from site experience." if cid in s.field else ""))
+                + (" Source: added from site experience." if cid in s.field else "")
+                + (" A checked reading speaks against it." if s.refuted(cid) else
+                   " A checked reading supports it." if s.confirmed(cid) else ""))
 
     parts = sorted({m["component"] for m in s.matrix.values() if m["component"]})
+
+    def words(text):
+        # shortcut: shared words of 4+ letters, plural "s" dropped; use the graph's vector index when lists grow
+        return {w.rstrip("s") for w in re.findall(r"[a-z]{4,}", text.lower())} - COMMON
 
     @tool
     def related_causes() -> str:
@@ -153,7 +173,16 @@ def build_tools(s):
             out.append("Also pointed to by a reading so far (a different fault code):" if by_code else
                        "Pointed to by a reading so far:")
             out += [line(c) for c in by_reading]
-        if not by_code and not by_reading:
+        # links from the technician's own words: retrieval only, the agent judges what they mean
+        said = words(s.text + " " + " ".join(h["a"] for h in s.history))
+        shared = {c: len(said & words(f"{s.matrix[c]['title']} {s.matrix[c]['component']} {s.matrix[c].get('signs') or ''}"))
+                  for c in s.order if c not in by_code and c not in by_reading}
+        by_words = sorted((c for c in shared if shared[c] >= 2), key=lambda c: (-shared[c], c))[:3]
+        if by_words:
+            out.append("Causes under other fault codes whose typical signs share words with the description:"
+                       if s.fault_code else "Causes whose typical signs share words with the description:")
+            out += [line(c) for c in by_words]
+        if not by_code and not by_reading and not by_words:
             out.append("Nothing is connected yet: no fault code and no reading points to a cause. "
                        "Use symptoms_seen_before, list_parts or list_manual_causes.")
         return "\n".join(out)
@@ -303,6 +332,24 @@ def build_tools(s):
         return s.finish("narrowing", question={"model": True, "text": q})
 
     @tool
+    def recheck_fault_code(reason: str) -> str:
+        """Ask the technician to read the fault code on the display again, when you see no connection between
+        what they describe (or the readings) and what the graph links to the code that was given. Give your
+        reason in one short sentence the technician can understand. Ends this turn. Can be used once."""
+        if done():
+            return done()
+        if not s.fault_code:
+            return "Refused: no fault code was given."
+        if s.rechecked:
+            return "Refused: the technician already read the code again. Go by the description and the readings."
+        why = re.sub(r"[{}\[\]<>`]", "", " ".join(str(reason).split()))
+        if not 5 < len(why) <= 200:
+            return "Refused: give your reason in one short sentence."
+        s.trace.append("Decided to ask the technician to read the fault code again.")
+        return s.finish("narrowing", question={"model": True, "text": f"{why} {RECHECK}",
+                                               "choices": sorted({m["fault_code"] for m in s.matrix.values()})})
+
+    @tool
     def request_reading(reading_number: int) -> str:
         """Ask the technician to take one reading from the list shown by check_readings. Ends this turn."""
         if done():
@@ -365,13 +412,16 @@ def build_tools(s):
 
     return [related_causes, list_parts, causes_for_part, list_manual_causes, cause_details, past_verified_repairs,
             symptoms_seen_before,
-            same_part_causes, check_readings, ask_technician,
+            same_part_causes, check_readings, ask_technician, recheck_fault_code,
             request_reading, propose_cause, not_in_manual]
 
 
 def _conversation(s):
     lines = ["Technician's description: " + (s.text.strip() or "(none)"),
-             "Fault code on the display: " + (s.fault_code or "(none given)")]
+             "Fault code on the display: " + (s.fault_code or "(none given)")
+             + (f" (read again by the technician; first given as {s.first_code})"
+                if s.rechecked and s.fault_code != s.first_code else
+                " (the technician read it again and it is the same)" if s.rechecked else "")]
     lines += [f"You asked: {h['q']}\nTechnician answered: {h['a']}" for h in s.history]
     lines.append("Readings so far: " + ("; ".join(s.value(k) for k in s.observations) or "none"))
     return "\n".join(lines)

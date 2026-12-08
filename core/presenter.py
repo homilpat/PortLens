@@ -193,7 +193,7 @@ def triage(t, observations, lab, read_note=None):
     q = t.get("question")
     question = None
     if q and q.get("model"):  # the model's own follow-up about signs: answer in any words
-        question = {"text": q["text"], "choices": ["Yes", "No", "Not sure"], "free_answer": True}
+        question = {"text": q["text"], "choices": q.get("choices") or ["Yes", "No", "Not sure"], "free_answer": True}
     elif q:
         unit = f" ({q['unit']})" if q.get("unit") and q["unit"] != "%" else (" (%)" if q.get("unit") == "%" else "")
         question = {"text": f"Please look at the {q['check'][:1].lower() + q['check'][1:]}. "

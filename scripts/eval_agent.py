@@ -78,7 +78,9 @@ def first_report(cause):
                "part number.\nWhat you noticed: " + cause["signs"], cause["signs"].split(";")[0])
 
 
-def answer(question, signs, truth):
+def answer(question, signs, truth, code=None):
+    if question.endswith(agent.RECHECK):  # the technician looks again and reads the code that is really shown
+        return code or "No code is shown."
     facts = "; ".join(f"{KEYS[k]['label']}: {v}" for k, v in truth.items()) or "nothing measured yet"
     return say("You are a crane technician standing at the crane. Answer your colleague's question in one short "
                "sentence, using only the facts below. If the facts do not say, answer exactly: I cannot tell from "
@@ -99,7 +101,7 @@ def graph():
     return local.db
 
 
-def dialogue(text, truth, signs, code, llm):
+def dialogue(text, truth, signs, code, llm, shown=None):
     """-> final result, turns, tool calls, seconds, turns answered by the fixed steps, what happened."""
     start, readings, history, steps, fell_back = time.time(), {}, [], [], 0
     for turn in range(1, TURNS + 1):
@@ -110,7 +112,7 @@ def dialogue(text, truth, signs, code, llm):
         if not q:
             break
         if q.get("model"):
-            said = answer(q["text"], signs, truth)
+            said = answer(q["text"], signs, truth, shown)
             history.append({"q": q["text"], "a": said})
             steps.append(f'asked "{q["text"]}" -> "{said}"')
         elif q["key"] in readings:
@@ -140,7 +142,7 @@ def main():
         code, cause = item
         given = {"given": code, "none": None, "wrong": codes[(codes.index(code) + 1) % len(codes)]}[args.code]
         text = first_report(cause)
-        t, turns, calls, secs, fell, steps = dialogue(text, state(cause), cause["signs"], given, llm)
+        t, turns, calls, secs, fell, steps = dialogue(text, state(cause), cause["signs"], given, llm, code)
         got = (t.get("cause") or {}).get("title") if t["stage"] in ("ready", "likely") else None
         verdict = ("correct" if got == cause["title"] else "wrong cause" if got else
                    "gave up" if t["stage"] == "unknown" else "unresolved")

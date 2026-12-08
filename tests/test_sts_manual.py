@@ -89,13 +89,20 @@ def test_agent_starts_from_the_connected_part_of_the_graph_and_can_widen(db):
     start = seen[0].splitlines()
     assert start[0] == "Fault code given: HB01." and sum("(fault HB01)" in l for l in start) == 4
     assert "Also pointed to by a reading so far" in seen[0] and "Twistlock position sensor out of place (fault SP06)" in seen[0]
-    assert len(start) == 7 and len(seen[0]) < len("\n".join(["x" * 150] * 46)) / 4     # a fraction of the manual
+    assert "Graph check" not in seen[0]                       # the graph shows links; it passes no verdict
+    assert "share words with the description" in seen[0]                 # links from the technician's own words
+    assert len(start) <= 11 and len(seen[0]) < len("\n".join(["x" * 150] * 46)) / 4     # a fraction of the manual
     assert "Hoist brake (4 cause(s))" in seen[1]
     assert seen[2].count("\n") == 0 and "Cable reel tension wrong (fault CR10)" in seen[2]   # widened by part
 
     # nothing known yet: the agent is told so instead of being handed the whole manual
     agent.run(db, "PL-STS40", {}, "something is off", llm=Scripted(policy=policy))
     assert seen[0].startswith("Nothing is connected yet")
+    # the technician's own words link to causes: shown as links, with no verdict
+    agent.run(db, "PL-STS40", {}, "the controls are dead, someone pressed the emergency stop", fault_code="HB01",
+              llm=Scripted(policy=policy))
+    other = seen[0].split("Causes under other fault codes whose typical signs share words with the description:")[1]
+    assert "Emergency stop pressed or its chain open (fault CM13)" in other and "Graph check" not in seen[0]
 
 
 def test_fault_code_that_does_not_fit_the_cause_is_flagged_not_trusted(db):
