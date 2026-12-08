@@ -1,6 +1,6 @@
 # PL-STS40 Ship-to-Shore Container Crane — Maintenance and Troubleshooting Manual
 
-Document SYN-STS40, version 2. **Synthetic.** Written for PortLens from general crane engineering knowledge.
+Document SYN-STS40, version 3. **Synthetic.** Written for PortLens from general crane engineering knowledge.
 It describes a fictional crane. Fault codes, limits and procedures are invented and must not be used on real
 equipment. It is not derived from any manufacturer's manual.
 
@@ -10,6 +10,10 @@ the monitoring screens and walk-round checks; one section per fault code; period
 Version 2 adds the drives, power supply, control system, cabin, lighting, lubrication, gearbox, couplings,
 ventilation, fire detection, elevator, trim/list/skew, snag protection and travel limits. It also adds, for every
 cause, the parts and tools, the typical time, the checks after the repair and the faults it can lead to.
+
+Version 3 makes the causes overlap the way they do on a real crane. One symptom or one reading now belongs to
+several causes, also under different fault codes, and a cause is pinned down by two or three pieces of evidence
+taken together. The typical signs repeat the same sentence wherever causes present alike.
 
 <!-- page 2 -->
 ## Page 2 — Safety rules that come before every procedure
@@ -39,7 +43,9 @@ cause, the parts and tools, the typical time, the checks after the repair and th
 Each fault code has its own section. A section lists the possible causes. For every cause it gives:
 
 - **Typical signs.** What the operator or the technician usually notices.
-- **Confirmed by.** The reading that tells this cause apart from the others under the same code.
+- **Evidence.** The readings that point to this cause. A reading marked "also seen with other causes" supports
+  the cause but does not settle it: it sorts the suspects into a group. The unmarked reading, or the combination
+  of the marked ones, tells this cause apart from the rest of the group.
 - **Procedure.** The safety checks to make before starting, and the steps. Reference values such as clearances,
   torques and pressures are written into the steps.
 - **Parts and tools.** What to bring up the crane, so the job is not interrupted by a second climb.
@@ -47,7 +53,7 @@ Each fault code has its own section. A section lists the possible causes. For ev
 - **After the repair, confirm.** The checks to make before the crane goes back to work.
 - **Can lead to.** Other faults that this one causes if it is left alone. Look for them while you are there.
 
-Confirm the cause with the reading before starting the steps. If nothing fits, record what you saw and what you
+Confirm the cause with its evidence before starting the steps. If nothing fits, record what you saw and what you
 did; the records manager decides whether it is added to the manual. The periodic inspections near the end of the
 manual name the faults each inspection helps to prevent.
 
@@ -110,6 +116,10 @@ electrical room or the maintenance office, without opening any equipment.
 - **Limits and positions screen.** End limits of hoist, trolley and boom, storm pins, snag protection, and the
   gearbox and lubrication monitors.
 
+Before any climb, ask the operator when the fault comes, what happened before it first appeared and how it has
+developed, and read the fault history list. These answers are shared by several causes and sort the suspects into
+groups, so they are asked first.
+
 A walk-round check is made by eye, ear and hand from the walkways, with guards closed and nothing opened. Each
 walk-round covers one area, so that one climb answers several questions: the hoist brakes; the ropes, sheaves and
 drums; the spreader on the ground; the trolley, festoon and rail; the gantry and cable reel at quay level; the
@@ -119,19 +129,20 @@ machinery house and electrical room; and the structure with its elevator and lig
 ## Page 7 — Readings and where to take them
 
 
-- **Drive status screen in the crane monitoring system**: Hoist encoder signal; Trolley position signal; Hoist motor winding temperature; Motor thermistor circuit; Hoist brake supply
+- **Drive status screen in the crane monitoring system**: Hoist encoder signal; Trolley position signal; Hoist motor winding temperature; Motor thermistor circuit; Hoist brake supply; Hoist motor current for the load carried; Hoist lifts in the last hour against the duty rating
 - **Load and spreader screen in the crane monitoring system**: Load under the spreader; Load cell signal; Landed signals on the spreader; Twistlock feedback; Telescope position signal; Spreader cable and connector; Spreader hydraulic pressure
-- **Safety and interlock screen in the crane monitoring system**: Slack rope switch; Rail clamps; Gantry skew; Boom latch signal; Emergency stop chain; Wind speed; Control network; Remote I/O station power
-- **Hoist brake inspection from the machinery house walkway**: Hoist brake thruster; Hoist brake lining thickness
+- **Safety and interlock screen in the crane monitoring system**: Slack rope switch; Rail clamps; Gantry skew; Boom latch signal; Emergency stop chain; Wind speed; Control network; Remote I/O station power; Gantry travel permission; Trolley travel onto the boom
+- **Hoist brake inspection from the machinery house walkway**: Hoist brake thruster; Hoist brake lining thickness; Hoist brake disc temperature
 - **Rope, sheave and drum inspection**: Hoist rope condition; Rope seating on sheaves and drum; Spreader level when hanging free; Boom hoist rope; Trolley rope tension
-- **Spreader inspection on the ground**: Twistlock movement by eye; Spreader hydraulic oil level; Telescope movement by eye; Spreader valve coil
+- **Spreader inspection on the ground**: Twistlock movement by eye; Spreader hydraulic oil level; Telescope movement by eye; Spreader valve coil; Spreader hydraulic pump; Landing pins by eye
 - **Trolley, festoon and rail inspection**: Festoon cable and carriers; Trolley wheels and rail; Hoist motor blower
 - **Gantry, cable reel and quay-level inspection**: Gantry wheel brakes; Anti-collision sensor; Cable reel tension; Cable reel slip rings; Cable guide; Anemometer; Boom latch by eye
-- **Power supply screen in the crane monitoring system**: High-voltage supply; Main transformer temperature; Control system UPS; 24 V control supply voltage; Hoist drive DC bus pre-charge; Hoist braking resistor
+- **Power supply screen in the crane monitoring system**: High-voltage supply; Main transformer temperature; Control system UPS; 24 V control supply voltage; Hoist drive DC bus pre-charge; Hoist braking resistor; Hoist drive DC bus voltage
 - **Control system and cabin screen in the crane monitoring system**: Crane PLC; Remote I/O modules; Joystick signal at rest; Operator seat switch; Cabin levelling; Fire detection panel
-- **Limits and positions screen in the crane monitoring system**: Hoist end limit switches; Hoist position against the geared limit switch; Trolley end limit switches; Boom up and down limit switches; Boom angle signal; Storm pins; Gantry motors; Snag protection; Snag protection accumulator pressure; Trim, list and skew position signal; Hoist gearbox oil temperature; Central grease pump
-- **Machinery house and electrical room inspection from the walkways**: Hoist drive cabinet cooling; Trolley brake; Trolley drive coupling; Boom hoist brake; Hoist gearbox oil level; Hoist gearbox vibration and noise; Hoist gearbox oil in the sight glass; Hoist motor coupling; Hoist drum coupling wear pointer; Hoist motor to gearbox alignment; Machinery house ventilation fan; Machinery house inlet filters; Electrical room air conditioner; Transformer room fan; Grease reservoir; Grease lines and distributors
+- **Limits and positions screen in the crane monitoring system**: Hoist end limit switches; Hoist position against the geared limit switch; Trolley end limit switches; Boom up and down limit switches; Boom angle signal; Storm pins; Gantry motors; Snag protection; Snag protection accumulator pressure; Trim, list and skew position signal; Hoist gearbox oil temperature; Central grease pump; Gantry drive current, side against side
+- **Machinery house and electrical room inspection from the walkways**: Hoist drive cabinet cooling; Trolley brake; Trolley drive coupling; Boom hoist brake; Hoist gearbox oil level; Hoist gearbox vibration and noise; Hoist gearbox oil in the sight glass; Hoist motor coupling; Hoist drum coupling wear pointer; Hoist motor to gearbox alignment; Machinery house ventilation fan; Machinery house inlet filters; Electrical room air conditioner; Transformer room fan; Grease reservoir; Grease lines and distributors; Machinery house air temperature; Electrical and transformer room air temperature; Fresh grease at the bearing seals; Hoist gearbox magnetic plug at the last oil check
 - **Structure, elevator, lighting and backreach inspection**: Aviation warning lights; Boom and trolley floodlights; Elevator landing doors; Elevator safety gear; Elevator trailing cable; Trim, list and skew cylinders; Snag cylinders; Gantry wheels
+- **Operator's account and the fault history list**: When the fault or warning comes; What happened before the fault first appeared; How the trouble has developed; Signals dropping out together; Where the trolley stops against the commanded position; How the spreader meets the container
 
 <!-- page 8 -->
 ## Page 8 — HB01 Hoist brake fault
@@ -145,9 +156,9 @@ machinery house and electrical room; and the structure with its elevator and lig
 
 ### Hoist brake thruster not lifting
 
-**Typical signs.** The hoist will not start or stops straight after starting; one brake stays closed while the other opens; oil under the thruster or a hot smell from the brake disc.
+**Typical signs.** One brake stays closed while the other opens; oil under the thruster; the hoist trips at once on a command; a hot smell from the brake disc.
 
-**Confirmed by.** Hoist brake thruster in no stroke or leaking or partial stroke
+**Evidence.** Hoist brake thruster in no stroke or leaking or partial stroke; When the fault or warning comes eq at once on command (also seen with other causes); Hoist brake disc temperature eq hot (also seen with other causes); Hoist motor current for the load carried eq high (also seen with other causes)
 
 **Procedure: Replace the hoist brake thruster**
 
@@ -173,9 +184,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist brake limit switch out of adjustment
 
-**Typical signs.** The brake opens and closes normally by eye, but the fault comes and goes, often after a hard stop or after the lining was changed.
+**Typical signs.** The brake opens and closes normally by eye; the fault comes and goes; it began after a repair on that assembly; it often follows a hard stop.
 
-**Confirmed by.** Brake eq mismatch
+**Evidence.** Brake eq mismatch
 
 **Procedure: Adjust the hoist brake limit switch**
 
@@ -200,9 +211,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist brake lining worn
 
-**Typical signs.** Longer stopping distance when lowering; the load creeps after stopping; brake wear warning; scoring or blue marks on the disc.
+**Typical signs.** The load runs on and creeps after stopping; it shows mostly when lowering; brake wear warning; scoring or blue marks on the disc.
 
-**Confirmed by.** Hoist brake lining thickness lt 5
+**Evidence.** Hoist brake lining thickness lt 5; Hoist brake disc temperature eq hot (also seen with other causes); When the fault or warning comes eq when lowering (also seen with other causes); How the trouble has developed eq grew slowly (also seen with other causes)
 
 **Procedure: Replace the hoist brake linings**
 
@@ -229,9 +240,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist brake supply missing
 
-**Typical signs.** Both hoist brakes stay closed; no click from the brake contactor when a hoist command is given; happens suddenly, not gradually.
+**Typical signs.** Both hoist brakes stay closed; no click from the brake when the motion is commanded; the hoist trips at once on a command; it happens suddenly, not gradually.
 
-**Confirmed by.** Hoist brake supply eq absent
+**Evidence.** Hoist brake supply eq absent; When the fault or warning comes eq at once on command (also seen with other causes); How the trouble has developed eq sudden (also seen with other causes)
 
 **Procedure: Restore the hoist brake supply**
 
@@ -264,7 +275,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 **Typical signs.** Trips as the container leaves the ground or the ship; the same container trips every time; other containers lift normally.
 
-**Confirmed by.** Load under the spreader gt 65
+**Evidence.** Load under the spreader gt 65; Hoist motor current for the load carried eq high (also seen with other causes)
 
 **Procedure: Set the overweight container aside**
 
@@ -287,7 +298,7 @@ Before you start: Spreader landed and ropes slack.
 
 **Typical signs.** The empty spreader does not read close to its own weight; the reading changes with temperature or after rain; overload trips on containers known to be light.
 
-**Confirmed by.** Load cell signal eq drifting
+**Evidence.** Load cell signal eq drifting; What happened before the fault first appeared eq rain or washing (also seen with other causes)
 
 **Procedure: Recalibrate the load cells**
 
@@ -314,7 +325,7 @@ Before you start: Work permit issued; Wind below the working limit.
 
 **Typical signs.** The load reading drops to nothing or jumps to full scale; worse when the trolley moves; one corner reads nothing.
 
-**Confirmed by.** Load cell signal eq no signal
+**Evidence.** Load cell signal eq no signal; When the fault or warning comes eq with trolley travel (also seen with other causes)
 
 **Procedure: Repair the load cell cable**
 
@@ -344,9 +355,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Fal
 
 ### Hoist encoder coupling loose
 
-**Typical signs.** The hoist jerks or hunts at steady speed; trips more often when lowering fast; a ticking sound from the motor non-drive end.
+**Typical signs.** The hoist jerks or hunts at steady speed; it shows mostly when lowering; a ticking sound from the motor non-drive end.
 
-**Confirmed by.** Hoist encoder signal eq jumping
+**Evidence.** Hoist encoder signal eq jumping; When the fault or warning comes eq when lowering (also seen with other causes)
 
 **Procedure: Re-fit the hoist encoder coupling**
 
@@ -372,9 +383,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist encoder cable or supply failed
 
-**Typical signs.** The hoist will not move at all and trips at once on a command; started after rain, washing or work in the machinery house.
+**Typical signs.** The hoist will not move at all; the hoist trips at once on a command; it started after rain or washing; work in the machinery house can disturb the cable in the same way.
 
-**Confirmed by.** Hoist encoder signal eq no signal
+**Evidence.** Hoist encoder signal eq no signal; When the fault or warning comes eq at once on command (also seen with other causes); What happened before the fault first appeared eq rain or washing (also seen with other causes)
 
 **Procedure: Repair the hoist encoder connection**
 
@@ -406,9 +417,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist motor blower not running
 
-**Typical signs.** The motor is hot to stand near; no air from the blower outlet; trips after a run of heavy lifts and clears after a wait.
+**Typical signs.** The blower is still and silent; the motor is hot to stand near; no air moves at the outlet; it trips after a run of heavy lifts and clears after a wait.
 
-**Confirmed by.** Hoist motor blower eq stopped
+**Evidence.** Hoist motor blower eq stopped; Hoist motor winding temperature gt 120 (also seen with other causes); When the fault or warning comes eq after heavy lifts (also seen with other causes)
 
 **Procedure: Restore the hoist motor blower**
 
@@ -431,9 +442,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist motor blower filter blocked
 
-**Typical signs.** The blower runs but little air comes out; dust or salt crust on the inlet; trips on hot afternoons.
+**Typical signs.** The blower runs but little air comes out; the inlet filter is caked with dust and salt; it comes on hot afternoons.
 
-**Confirmed by.** Hoist motor blower eq weak airflow
+**Evidence.** Hoist motor blower eq weak airflow; Hoist motor winding temperature gt 120 (also seen with other causes); When the fault or warning comes eq hot afternoons (also seen with other causes)
 
 **Procedure: Clean the hoist motor blower filter**
 
@@ -458,9 +469,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 ### Hoist motor thermistor circuit open
 
-**Typical signs.** The fault appears with a cold motor, even at the start of a shift; the temperature reading is fixed or impossible.
+**Typical signs.** The fault appears with a cold motor, even at the start of a shift; the reading on the screen does not move; the temperature shown is impossible for a cold motor.
 
-**Confirmed by.** Motor thermistor circuit in open circuit or short circuit
+**Evidence.** Motor thermistor circuit in open circuit or short circuit
 
 **Procedure: Repair the hoist motor thermistor circuit**
 
@@ -482,9 +493,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist worked beyond its duty cycle
 
-**Typical signs.** A long run of heavy containers without pause; the blower is running and clean; temperature falls normally when the crane rests.
+**Typical signs.** A long run of heavy containers without pause; the motor is hot to stand near; it trips after a run of heavy lifts and clears after a wait; the blower is running and clean.
 
-**Confirmed by.** Hoist motor winding temperature gt 120
+**Evidence.** Hoist lifts in the last hour against the duty rating eq above rating; Hoist motor winding temperature gt 120 (also seen with other causes); When the fault or warning comes eq after heavy lifts (also seen with other causes)
 
 **Procedure: Let the hoist motor cool and review the work plan**
 
@@ -515,9 +526,9 @@ Before you start: Spreader landed and ropes slack.
 
 ### Rope went slack on landing
 
-**Typical signs.** Happens when landing on a container or the quay; the ropes hang loose for a moment; nothing looks damaged.
+**Typical signs.** Happens when landing on a container or the quay; the ropes hang loose for a moment; nothing looks damaged; it follows a knock or a hard landing.
 
-**Confirmed by.** Slack rope switch eq tripped
+**Evidence.** Slack rope switch eq tripped; What happened before the fault first appeared eq knock or hard landing (also seen with other causes)
 
 **Procedure: Reset after a slack rope trip**
 
@@ -543,9 +554,9 @@ Before you start: Wind below the working limit.
 
 ### Rope out of its sheave groove or crossed on the drum
 
-**Typical signs.** A scraping or banging sound from the trolley or the drum; the spreader hangs unevenly; often follows a slack rope event.
+**Typical signs.** A scraping or banging sound from the trolley or the drum; the empty spreader hangs tilted; it often follows a slack rope event.
 
-**Confirmed by.** Rope seating on sheaves and drum in off groove or crossed on drum
+**Evidence.** Rope seating on sheaves and drum in off groove or crossed on drum; Spreader level when hanging free eq tilted (also seen with other causes); What happened before the fault first appeared eq knock or hard landing (also seen with other causes)
 
 **Procedure: Re-seat the hoist rope**
 
@@ -578,7 +589,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 **Typical signs.** Broken wires that catch a rag; a kink or flat spot; rust between strands; a rope that has lost diameter near the drum crossover.
 
-**Confirmed by.** Hoist rope condition in broken wires or kinked or corroded
+**Evidence.** Hoist rope condition in broken wires or kinked or corroded
 
 **Procedure: Replace the hoist rope**
 
@@ -602,9 +613,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist ropes unequal in length
 
-**Typical signs.** The empty spreader hangs tilted; twistlocks reach one end of the container first; worse after a new rope was fitted.
+**Typical signs.** The empty spreader hangs tilted; twistlocks reach one end of the container first; it began after rope work.
 
-**Confirmed by.** Spreader level when hanging free eq tilted
+**Evidence.** How the spreader meets the container eq one end first; Spreader level when hanging free eq tilted (also seen with other causes); What happened before the fault first appeared eq part changed (also seen with other causes)
 
 **Procedure: Level the spreader by rope adjustment**
 
@@ -644,7 +655,7 @@ Before you start: Work permit issued; Wind below the working limit; Fall protect
 
 **Typical signs.** The spreader sits flat on the container but the locks will not turn; one landed light stays off; dirt, ice or a bent pin at one corner.
 
-**Confirmed by.** Landed signals on the spreader in partial or none
+**Evidence.** Landing pins by eye eq dirty or bent; Landed signals on the spreader in partial or none (also seen with other causes)
 
 **Procedure: Free the landing pin and reset its sensor**
 
@@ -666,9 +677,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Twistlock position sensor out of place
 
-**Typical signs.** All four locks turn by eye, but one lock light disagrees; the fault follows knocks on the spreader corner.
+**Typical signs.** All four locks turn by eye, but one lock light disagrees; it follows a knock or a hard landing.
 
-**Confirmed by.** Twistlock feedback eq one differs
+**Evidence.** Twistlock feedback eq one differs; What happened before the fault first appeared eq knock or hard landing (also seen with other causes)
 
 **Procedure: Reset the twistlock position sensor**
 
@@ -693,9 +704,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Twistlock mechanically jammed
 
-**Typical signs.** One lock turns slowly or not at all; grinding at one corner; damage or a bent lock after a hard landing.
+**Typical signs.** One lock turns slowly or not at all; grinding at one corner; a bent or damaged lock; it follows a knock or a hard landing.
 
-**Confirmed by.** Twistlock movement by eye in stiff or jammed
+**Evidence.** Twistlock movement by eye in stiff or jammed
 
 **Procedure: Replace the jammed twistlock**
 
@@ -719,9 +730,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Spreader hydraulic pressure low
 
-**Typical signs.** All spreader functions are slow, not just the locks; the pump sounds strained or runs all the time; worse when cold.
+**Typical signs.** All spreader functions are slow, not just the locks; the pump sounds strained and never cuts out; it is worst at the start of a shift.
 
-**Confirmed by.** Spreader hydraulic pressure lt 110
+**Evidence.** Spreader hydraulic pump eq runs all the time; Spreader hydraulic pressure lt 110 (also seen with other causes); When the fault or warning comes eq first thing in shift (also seen with other causes)
 
 **Procedure: Restore spreader hydraulic pressure**
 
@@ -746,9 +757,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Spreader hydraulic oil low or leaking
 
-**Typical signs.** Oil on the container roof or the quay; functions fade during the shift; the pump sounds like it is sucking air.
+**Typical signs.** Oil on the container roof or the quay; all spreader functions are slow, not just the locks; the trouble grows during the shift; the pump sounds like it is sucking air.
 
-**Confirmed by.** Spreader hydraulic oil level eq low
+**Evidence.** Spreader hydraulic oil level eq low; Spreader hydraulic pressure lt 110 (also seen with other causes)
 
 **Procedure: Find the leak and refill the spreader hydraulic oil**
 
@@ -774,9 +785,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Spreader cable or connector fault
 
-**Typical signs.** Several spreader signals drop together; the fault comes and goes with trolley travel or hoisting; the connector is wet or its latch is loose.
+**Typical signs.** Several signals drop out at the same moment; worse when the trolley moves; it started after rain or washing; the connector is wet or its latch is loose.
 
-**Confirmed by.** Spreader cable and connector in intermittent or lost
+**Evidence.** Spreader cable and connector in intermittent or lost; Landed signals on the spreader in partial or none (also seen with other causes); When the fault or warning comes eq with trolley travel (also seen with other causes); What happened before the fault first appeared eq rain or washing (also seen with other causes); Signals dropping out together eq group from one place (also seen with other causes)
 
 **Procedure: Repair the spreader cable connection**
 
@@ -809,7 +820,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 **Typical signs.** The beams reach the stop by eye, but the size light does not come on; the crane refuses to lock.
 
-**Confirmed by.** Telescope position signal in between positions or missing
+**Evidence.** Telescope position signal in between positions or missing
 
 **Procedure: Reset the telescope position sensor**
 
@@ -831,9 +842,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Telescope beams binding on worn slide pads
 
-**Typical signs.** The beams move in jerks or one side lags; squealing while telescoping; shiny wear marks on the beams.
+**Typical signs.** The beams move in jerks or one side lags; squealing while telescoping; shiny wear marks on the beams; it has grown worse slowly over weeks.
 
-**Confirmed by.** Telescope movement by eye in jerky or stuck
+**Evidence.** Telescope movement by eye in jerky or stuck; How the trouble has developed eq grew slowly (also seen with other causes)
 
 **Procedure: Replace the telescope slide pads**
 
@@ -864,7 +875,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 **Typical signs.** One function is dead while the others work; no click at the valve block on command.
 
-**Confirmed by.** Spreader valve coil eq no response
+**Evidence.** Spreader valve coil eq no response
 
 **Procedure: Replace the spreader valve coil**
 
@@ -896,9 +907,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Trolley rope tension lost
 
-**Typical signs.** The trolley starts with a jolt or overshoots; the rope sags on the boom; the tensioner is at the end of its travel.
+**Typical signs.** The trolley starts with a jolt; the trolley runs on past its stopping point; the rope sags on the boom and the tensioner is at the end of its travel; it has grown worse slowly over weeks.
 
-**Confirmed by.** Trolley rope tension eq slack
+**Evidence.** Trolley rope tension eq slack; Where the trolley stops against the commanded position eq overshoots (also seen with other causes); How the trouble has developed eq grew slowly (also seen with other causes)
 
 **Procedure: Re-tension the trolley rope**
 
@@ -920,9 +931,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Boo
 
 ### Trolley position signal unstable
 
-**Typical signs.** The trolley stops short or over the wrong lane; the position on the screen jumps; slowdown comes too early or too late.
+**Typical signs.** The trolley stops short or over the wrong lane; the figure on the screen jumps while the motion itself is smooth; slowdown comes in the wrong place.
 
-**Confirmed by.** Trolley position signal in jumping or no signal
+**Evidence.** Trolley position signal in jumping or no signal; Where the trolley stops against the commanded position eq wrong place
 
 **Procedure: Repair the trolley position feedback**
 
@@ -947,9 +958,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Boo
 
 ### Festoon cable snagged or damaged
 
-**Typical signs.** A carrier is stuck or off its track; loops hang unevenly; trips come at the same trolley position.
+**Typical signs.** A carrier is stuck or off its track; loops hang unevenly; it happens at the same place every time.
 
-**Confirmed by.** Festoon cable and carriers in snagged or damaged
+**Evidence.** Festoon cable and carriers in snagged or damaged; When the fault or warning comes eq at same place (also seen with other causes); What happened before the fault first appeared eq strong wind (also seen with other causes)
 
 **Procedure: Free and repair the festoon**
 
@@ -975,9 +986,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Boo
 
 ### Trolley wheel flange wear or rail joint step
 
-**Typical signs.** A bang or a knock at the same place on every pass; metal dust on the rail; the trolley crabs to one side.
+**Typical signs.** A bang or a knock under the trolley; it happens at the same place every time; metal dust on the rail; the trolley crabs to one side.
 
-**Confirmed by.** Trolley wheels and rail in flange wear or rail joint step
+**Evidence.** Trolley wheels and rail in flange wear or rail joint step; When the fault or warning comes eq at same place (also seen with other causes)
 
 **Procedure: Correct the trolley rail joint or replace the wheel**
 
@@ -1014,9 +1025,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Boo
 
 ### Gantry legs out of step
 
-**Typical signs.** One side arrives before the other; wheel flanges squeal on the rail; trips after a long travel.
+**Typical signs.** One side arrives before the other; wheel flanges squeal on the rail; trips after a long travel; high current on one gantry drive.
 
-**Confirmed by.** Gantry skew eq skewed
+**Evidence.** Gantry skew eq skewed; Gantry drive current, side against side eq one side high (also seen with other causes)
 
 **Procedure: Square the gantry and check the drives**
 
@@ -1038,9 +1049,9 @@ Before you start: Work permit issued; Wind below the working limit.
 
 ### Rail clamp not released
 
-**Typical signs.** The gantry will not start; one clamp is still on the rail by eye; common after high wind or a power dip.
+**Typical signs.** The gantry will not start; one clamp is still on the rail by eye; it follows strong wind; a power dip can also leave a clamp on.
 
-**Confirmed by.** Rail clamps in clamped or mismatch
+**Evidence.** Rail clamps in clamped or mismatch; Gantry travel permission eq refused (also seen with other causes)
 
 **Procedure: Release and check the rail clamp**
 
@@ -1071,7 +1082,7 @@ Before you start: Work permit issued; Wind below the working limit.
 
 **Typical signs.** One bogie is hot or smells; the crane pulls to one side; high current on one gantry drive.
 
-**Confirmed by.** Gantry wheel brakes eq dragging
+**Evidence.** Gantry wheel brakes eq dragging; Gantry drive current, side against side eq one side high (also seen with other causes)
 
 **Procedure: Free the dragging gantry brake**
 
@@ -1099,7 +1110,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 **Typical signs.** The gantry slows or stops with nothing in the way; worse in rain, fog or low sun; fine after the lens is wiped.
 
-**Confirmed by.** Anti-collision sensor in dirty or misaligned
+**Evidence.** Anti-collision sensor in dirty or misaligned
 
 **Procedure: Clean and align the anti-collision sensor**
 
@@ -1131,7 +1142,7 @@ Before you start: Work permit issued.
 
 **Typical signs.** Cable lies loose on the quay or is pulled tight at the guide; the reel lags or races when the gantry changes direction.
 
-**Confirmed by.** Cable reel tension in slack or over tension
+**Evidence.** Cable reel tension in slack or over tension
 
 **Procedure: Reset the cable reel tension**
 
@@ -1153,9 +1164,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 ### Cable reel slip rings worn
 
-**Typical signs.** Brief power or signal drops while the gantry travels; a burnt smell or black dust in the slip ring housing.
+**Typical signs.** Several signals drop out at the same moment; it happens only while the gantry travels; a burnt smell or black dust in the slip ring housing.
 
-**Confirmed by.** Cable reel slip rings in worn or arcing marks
+**Evidence.** Cable reel slip rings in worn or arcing marks; When the fault or warning comes eq with gantry travel; Signals dropping out together eq several unrelated (also seen with other causes)
 
 **Procedure: Service the cable reel slip rings**
 
@@ -1186,7 +1197,7 @@ Before you start: Work permit issued; Quay feeder isolated, earthed and locked o
 
 **Typical signs.** The cable rubs or climbs out of the guide; debris in the cable slot; the guide rollers do not turn.
 
-**Confirmed by.** Cable guide eq jammed
+**Evidence.** Cable guide eq jammed
 
 **Procedure: Free the cable guide**
 
@@ -1223,7 +1234,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 **Typical signs.** Gusts can be felt and seen; neighbouring cranes alarm at the same time; the spreader swings without trolley motion.
 
-**Confirmed by.** Wind speed gt 20
+**Evidence.** Wind speed gt 20
 
 **Procedure: Secure the crane for wind**
 
@@ -1249,9 +1260,9 @@ Before you start: no special precondition.
 
 ### Anemometer not turning
 
-**Typical signs.** The wind reading stays the same for minutes; the cups are still while flags are moving; ice, salt or a worn bearing.
+**Typical signs.** The reading on the screen does not move; the cups are still while flags are moving; ice, salt or a worn bearing.
 
-**Confirmed by.** Anemometer eq frozen
+**Evidence.** Anemometer eq frozen
 
 **Procedure: Replace the anemometer**
 
@@ -1275,9 +1286,9 @@ Before you start: Work permit issued; Fall protection worn and anchored; Wind be
 
 ### Anemometer signal lost
 
-**Typical signs.** The reading shows nothing or a fixed alarm value; started after lightning, rain or work on the boom tip.
+**Typical signs.** The reading on the screen does not move; it shows nothing or a fixed alarm value; it started after other work was done nearby.
 
-**Confirmed by.** Anemometer eq no signal
+**Evidence.** Anemometer eq no signal; What happened before the fault first appeared eq other work nearby (also seen with other causes)
 
 **Procedure: Repair the anemometer signal**
 
@@ -1308,9 +1319,9 @@ Before you start: Work permit issued; Fall protection worn and anchored; Wind be
 
 ### Boom latch limit switch not made
 
-**Typical signs.** The latch is fully in by eye but the crane will not allow trolley travel; the fault follows boom raising and lowering.
+**Typical signs.** The latch is fully in by eye; trolley travel onto the boom is refused; the fault comes and goes; it follows boom raising and lowering.
 
-**Confirmed by.** Boom latch signal eq mismatch
+**Evidence.** Boom latch signal eq mismatch; Trolley travel onto the boom eq refused (also seen with other causes)
 
 **Procedure: Adjust the boom latch limit switch**
 
@@ -1331,9 +1342,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Fal
 
 ### Boom latch not fully engaged
 
-**Typical signs.** The latch hook has not dropped over the pin; the boom moved in wind; dirt or lack of grease on the latch.
+**Typical signs.** The latch hook has not dropped over the pin; trolley travel onto the boom is refused; it follows strong wind; dirt or lack of grease on the latch.
 
-**Confirmed by.** Boom latch by eye eq not engaged
+**Evidence.** Boom latch by eye eq not engaged; Trolley travel onto the boom eq refused (also seen with other causes); What happened before the fault first appeared eq strong wind (also seen with other causes)
 
 **Procedure: Engage and service the boom latch**
 
@@ -1360,7 +1371,7 @@ Before you start: Work permit issued; Fall protection worn and anchored; Wind be
 
 **Typical signs.** Loose turns on the boom hoist drum; the rope hangs in a belly with the boom down.
 
-**Confirmed by.** Boom hoist rope eq slack
+**Evidence.** Boom hoist rope eq slack
 
 **Procedure: Take up the boom hoist rope**
 
@@ -1391,9 +1402,9 @@ Before you start: Work permit issued; Fall protection worn and anchored; Wind be
 
 ### Control network connector loose
 
-**Typical signs.** Several unrelated faults appear and clear together; worse when the trolley or boom moves; a station blinks on the network screen.
+**Typical signs.** Several unrelated faults appear and clear together; several signals drop out at the same moment; worse when the trolley moves; a station blinks on the network screen.
 
-**Confirmed by.** Control network eq intermittent
+**Evidence.** Control network eq intermittent; Signals dropping out together eq several unrelated (also seen with other causes)
 
 **Procedure: Re-seat the control network connector**
 
@@ -1416,7 +1427,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 **Typical signs.** A whole group of signals is missing at once, for example everything on the trolley; no lights on the station.
 
-**Confirmed by.** Remote I/O station power eq off
+**Evidence.** Remote I/O station power eq off; Signals dropping out together eq group from one place (also seen with other causes); How the trouble has developed eq sudden (also seen with other causes)
 
 **Procedure: Restore the remote I/O station supply**
 
@@ -1443,7 +1454,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 **Typical signs.** Nothing moves and control power will not come on; someone pressed a stop button, or a cable was pulled.
 
-**Confirmed by.** Emergency stop chain eq open
+**Evidence.** Emergency stop chain eq open
 
 **Procedure: Find and reset the open emergency stop**
 
@@ -1474,9 +1485,9 @@ Before you start: no special precondition.
 
 ### Hoist drive cabinet fan stopped or filter blocked
 
-**Typical signs.** The drive trips on heat after several heavy lifts and resets after a wait; the cabinet door is warm; the filter mat is grey with dust or no fan can be heard.
+**Typical signs.** It trips after a run of heavy lifts and clears after a wait; the cabinet door is warm; the filter mat is grey with dust or no fan can be heard.
 
-**Confirmed by.** Hoist drive cabinet cooling in fan stopped or filter blocked
+**Evidence.** Hoist drive cabinet cooling in fan stopped or filter blocked; When the fault or warning comes eq after heavy lifts (also seen with other causes)
 
 **Procedure: Restore the hoist drive cabinet cooling**
 
@@ -1499,9 +1510,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist braking resistor open circuit
 
-**Typical signs.** The drive trips on high DC bus voltage while lowering a heavy container, never while lifting; a burnt smell or discoloured elements at the resistor bank on the machinery house roof.
+**Typical signs.** The drive trips on high DC bus voltage with a heavy container, never while lifting; it shows mostly when lowering; a burnt smell or discoloured elements at the resistor bank on the machinery house roof.
 
-**Confirmed by.** Hoist braking resistor in open circuit or overheated
+**Evidence.** Hoist braking resistor in open circuit or overheated; Hoist drive DC bus voltage eq high; When the fault or warning comes eq when lowering (also seen with other causes)
 
 **Procedure: Replace the damaged braking resistor elements**
 
@@ -1528,9 +1539,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist drive pre-charge not completing
 
-**Typical signs.** The drive will not become ready after control power is switched on; the main contactor never pulls in; common after a long shutdown or a supply dip.
+**Typical signs.** The drive will not become ready after control power is switched on; the main contactor never pulls in; it began after a supply dip or an outage; a long shutdown can do the same.
 
-**Confirmed by.** Hoist drive DC bus pre-charge eq times out
+**Evidence.** Hoist drive DC bus pre-charge eq times out; Hoist drive DC bus voltage eq low (also seen with other causes); What happened before the fault first appeared eq supply dip or outage (also seen with other causes)
 
 **Procedure: Repair the hoist drive pre-charge circuit**
 
@@ -1562,9 +1573,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Trolley brake not releasing
 
-**Typical signs.** The trolley motor hums and trips on overload without moving, or moves with a hot smell; no click from the brake when travel is commanded.
+**Typical signs.** The motor hums and trips on overload without moving; no click from the brake when the motion is commanded; a hot smell from the brake disc; the trolley can be forced to crawl a short way.
 
-**Confirmed by.** Trolley brake eq not releasing
+**Evidence.** Trolley brake eq not releasing; When the fault or warning comes eq at once on command (also seen with other causes)
 
 **Procedure: Restore the trolley brake release**
 
@@ -1591,9 +1602,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Boo
 
 ### Trolley brake lining worn
 
-**Typical signs.** The trolley runs on past its stopping point and the operator has to correct; the container swings more at the end of travel; the wear mark on the brake is reached.
+**Typical signs.** The trolley runs on past its stopping point; the container swings more at the end of travel; the wear mark on the brake is reached; it has grown worse slowly over weeks.
 
-**Confirmed by.** Trolley brake eq lining worn
+**Evidence.** Trolley brake eq lining worn; Where the trolley stops against the commanded position eq overshoots (also seen with other causes); How the trouble has developed eq grew slowly (also seen with other causes)
 
 **Procedure: Replace the trolley brake friction disc**
 
@@ -1623,9 +1634,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Boo
 
 ### Trolley drive coupling worn
 
-**Typical signs.** A clunk each time the trolley starts or reverses; rubber dust under the coupling guard; the trolley shudders at low speed.
+**Typical signs.** A clunk each time the motion starts or reverses; rubber crumbs under the coupling guard; the trolley shudders at low speed.
 
-**Confirmed by.** Trolley drive coupling in backlash or element broken
+**Evidence.** Trolley drive coupling in backlash or element broken
 
 **Procedure: Replace the trolley drive coupling element**
 
@@ -1658,9 +1669,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Boo
 
 ### Boom hoist emergency brake not releasing
 
-**Typical signs.** The boom will not leave its rest or its latch; the boom motor trips on overload at once; the calipers on the drum flange stay closed.
+**Typical signs.** The boom will not leave its rest or its latch; the motor hums and trips on overload without moving; the calipers on the drum flange stay closed.
 
-**Confirmed by.** Boom hoist brake eq not releasing
+**Evidence.** Boom hoist brake eq not releasing; When the fault or warning comes eq at once on command (also seen with other causes)
 
 **Procedure: Restore the boom hoist emergency brake release**
 
@@ -1685,7 +1696,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Boo
 
 **Typical signs.** A raised boom sinks slowly over a shift; oil or grease on the brake disc; the boom angle changes with the drive switched off.
 
-**Confirmed by.** Boom hoist brake eq slipping
+**Evidence.** Boom hoist brake eq slipping
 
 **Procedure: Clean or replace the boom hoist brake pads**
 
@@ -1715,9 +1726,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Boo
 
 ### Boom angle signal unstable
 
-**Typical signs.** The boom angle on the screen jumps or freezes while the boom moves smoothly; the boom slows down too early or stops before its rest.
+**Typical signs.** The figure on the screen jumps while the motion itself is smooth; slowdown comes in the wrong place; the boom stops before its rest.
 
-**Confirmed by.** Boom angle signal in jumping or no signal
+**Evidence.** Boom angle signal in jumping or no signal
 
 **Procedure: Repair the boom angle encoder**
 
@@ -1749,9 +1760,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Boo
 
 ### Storm pin not raised
 
-**Typical signs.** Gantry travel is refused after a storm stand-by or a shift change; one pin still sits in its quay socket; the pin lever is in the down position.
+**Typical signs.** The gantry will not start; it shows after a storm stand-by or a shift change; one pin still sits in its quay socket; the pin lever is in the down position.
 
-**Confirmed by.** Storm pins eq lowered
+**Evidence.** Storm pins eq lowered; Gantry travel permission eq refused (also seen with other causes)
 
 **Procedure: Raise and secure the storm pin**
 
@@ -1773,9 +1784,9 @@ Before you start: Work permit issued.
 
 ### Storm pin limit switch not made
 
-**Typical signs.** Every pin is up and kept by eye, but the screen shows one neither up nor down; worse after quay washing or a knock from a vehicle.
+**Typical signs.** The gantry will not start; every pin is up and kept by eye, but the screen shows one neither up nor down; it started after rain or washing; a knock from a vehicle can do the same.
 
-**Confirmed by.** Storm pins eq mismatch
+**Evidence.** Storm pins eq mismatch; Gantry travel permission eq refused (also seen with other causes); What happened before the fault first appeared eq rain or washing (also seen with other causes)
 
 **Procedure: Adjust or replace the storm pin limit switch**
 
@@ -1803,7 +1814,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 **Typical signs.** The crane travels slowly and the other motors on that corner run hot; one motor fan is still while its neighbours spin; a motor protection switch is out in the gantry cabinet.
 
-**Confirmed by.** Gantry motors eq one not driving
+**Evidence.** Gantry motors eq one not driving; Gantry drive current, side against side eq one side high (also seen with other causes)
 
 **Procedure: Find and restore the gantry motor that is not driving**
 
@@ -1833,7 +1844,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 **Typical signs.** A steady thump that speeds up with travel speed; bright metal flakes along the quay rail; one wheel flange looks sharp or thin.
 
-**Confirmed by.** Gantry wheels in flange wear or flat spot
+**Evidence.** Gantry wheels in flange wear or flat spot
 
 **Procedure: Replace the worn gantry wheel**
 
@@ -1873,7 +1884,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Win
 
 **Typical signs.** The whole crane goes dark at once and only the battery-backed lights and screens stay on; the neighbouring cranes may still be working.
 
-**Confirmed by.** High-voltage supply eq absent
+**Evidence.** High-voltage supply eq absent; Hoist drive DC bus voltage eq low (also seen with other causes); How the trouble has developed eq sudden (also seen with other causes)
 
 **Procedure: Restore the high-voltage supply with the substation**
 
@@ -1902,7 +1913,7 @@ Before you start: Work permit issued.
 
 **Typical signs.** Motors growl and several drives trip on supply faults together; lights are dim or uneven; the phase voltages on the power screen are far apart.
 
-**Confirmed by.** High-voltage supply eq phase missing
+**Evidence.** High-voltage supply eq phase missing; Hoist drive DC bus voltage eq low (also seen with other causes); How the trouble has developed eq sudden (also seen with other causes)
 
 **Procedure: Find and replace the blown high-voltage fuse**
 
@@ -1930,9 +1941,9 @@ Before you start: Work permit issued; Quay feeder isolated, earthed and locked o
 
 ### Main transformer overheating
 
-**Typical signs.** A temperature warning in the afternoon or during a run of heavy lifts; the transformer room feels hot although its fan runs; the cooling ducts are furred with dust.
+**Typical signs.** A transformer temperature warning; it comes on hot afternoons; the room stays hot although its fan runs; the cooling ducts are furred with dust.
 
-**Confirmed by.** Main transformer temperature gt 100
+**Evidence.** Main transformer temperature gt 100; Electrical and transformer room air temperature eq high (also seen with other causes); When the fault or warning comes eq hot afternoons (also seen with other causes)
 
 **Procedure: Clean the transformer and reduce its load until it cools**
 
@@ -1956,9 +1967,9 @@ Before you start: Work permit issued; Quay feeder isolated, earthed and locked o
 
 ### Transformer room fan stopped
 
-**Typical signs.** The transformer room is quiet and still; no air moves at the outlet grille; the fan thermostat calls for cooling but nothing starts.
+**Typical signs.** The transformer room is quiet and still; no air moves at the outlet; the fan thermostat calls for cooling but nothing starts.
 
-**Confirmed by.** Transformer room fan eq stopped
+**Evidence.** Transformer room fan eq stopped; Electrical and transformer room air temperature eq high (also seen with other causes)
 
 **Procedure: Restore the transformer room fan**
 
@@ -1995,7 +2006,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 **Typical signs.** The UPS beeps every few seconds; a battery symbol on the cabin screen; the mains input light on the UPS is off while the crane supply is on.
 
-**Confirmed by.** Control system UPS eq on battery
+**Evidence.** Control system UPS eq on battery
 
 **Procedure: Restore the UPS input supply**
 
@@ -2023,7 +2034,7 @@ Before you start: Work permit issued.
 
 **Typical signs.** The control system restarts at every short supply dip; the UPS shows a battery warning; the battery case is swollen or more than four years old.
 
-**Confirmed by.** Control system UPS eq battery fault
+**Evidence.** Control system UPS eq battery fault
 
 **Procedure: Replace the UPS battery set**
 
@@ -2050,7 +2061,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 **Typical signs.** Relays chatter and sensors flicker when a large valve or contactor pulls in; signals come and go in several cabinets; the supply unit is hot or its output light blinks.
 
-**Confirmed by.** 24 V control supply voltage lt 22
+**Evidence.** 24 V control supply voltage lt 22; Signals dropping out together eq several unrelated (also seen with other causes)
 
 **Procedure: Find the overload and restore the 24 V supply**
 
@@ -2087,9 +2098,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 ### PLC in stop after a power loss
 
-**Typical signs.** Every motion is refused and the screens show old values; the stop light on the PLC is lit; it began when power returned after an outage.
+**Typical signs.** Every motion is refused and the screens show old values; the stop light on the PLC is lit; it began after a supply dip or an outage.
 
-**Confirmed by.** Crane PLC eq stop
+**Evidence.** Crane PLC eq stop; What happened before the fault first appeared eq supply dip or outage (also seen with other causes)
 
 **Procedure: Restart the PLC and find why it stopped**
 
@@ -2113,9 +2124,9 @@ Before you start: Work permit issued; Spreader landed and ropes slack.
 
 ### PLC module failed
 
-**Typical signs.** A red fault light on one module in the main rack; the PLC stops again within seconds of each restart; started after lightning or water in the cabinet.
+**Typical signs.** One module shows a red fault light; the PLC stops again within seconds of each restart; started after lightning or water in the cabinet.
 
-**Confirmed by.** Crane PLC eq module fault
+**Evidence.** Crane PLC eq module fault
 
 **Procedure: Replace the failed PLC module**
 
@@ -2141,9 +2152,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Remote I/O module failed or unplugged
 
-**Typical signs.** A handful of signals from one place are wrong while the rest of that station works; one module shows a red light; a sensor cable was changed or pinched shortly before.
+**Typical signs.** A handful of signals from one place are wrong while the rest of that station works; one module shows a red fault light; a sensor cable was changed or pinched shortly before.
 
-**Confirmed by.** Remote I/O modules in channel fault or module missing
+**Evidence.** Remote I/O modules in channel fault or module missing; Signals dropping out together eq group from one place (also seen with other causes); What happened before the fault first appeared eq part changed (also seen with other causes)
 
 **Procedure: Replace the remote I/O module or clear the shorted channel**
 
@@ -2176,9 +2187,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 ### Joystick signal offset at rest
 
-**Typical signs.** A motion creeps with hands off the lever, or will not start because the lever is not seen at zero; the lever feels loose or does not spring back to the centre.
+**Typical signs.** A motion creeps with hands off the lever, or will not start because the lever is not seen at zero; the lever feels loose or does not spring back to the centre; it has grown worse slowly over weeks.
 
-**Confirmed by.** Joystick signal at rest eq offset
+**Evidence.** Joystick signal at rest eq offset; How the trouble has developed eq grew slowly (also seen with other causes)
 
 **Procedure: Replace or re-centre the joystick**
 
@@ -2203,7 +2214,7 @@ Before you start: Work permit issued; Spreader landed and ropes slack.
 
 **Typical signs.** One lever does nothing at all while the other lever works; the fault comes and goes when the seat is turned or slid; a plug under the armrest is loose.
 
-**Confirmed by.** Joystick signal at rest eq no signal
+**Evidence.** Joystick signal at rest eq no signal
 
 **Procedure: Repair the joystick connection**
 
@@ -2229,7 +2240,7 @@ Before you start: Work permit issued; Spreader landed and ropes slack.
 
 **Typical signs.** The levers work only when the operator sits heavily or leans back; motions cut out on a bump; common with a light operator or a new seat cushion.
 
-**Confirmed by.** Operator seat switch eq not made
+**Evidence.** Operator seat switch eq not made
 
 **Procedure: Adjust or replace the seat switch**
 
@@ -2251,9 +2262,9 @@ Before you start: Work permit issued; Spreader landed and ropes slack.
 
 ### Cabin levelling out of position
 
-**Typical signs.** The cabin floor slopes or the cabin rocks when the trolley brakes; the levelling pump runs without effect; oil below a cabin suspension cylinder.
+**Typical signs.** The cabin floor slopes or the cabin rocks when the trolley brakes; the levelling pump runs without effect; an oil streak below a cylinder.
 
-**Confirmed by.** Cabin levelling in tilted or not responding
+**Evidence.** Cabin levelling in tilted or not responding
 
 **Procedure: Repair the cabin levelling**
 
@@ -2286,7 +2297,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Boo
 
 **Typical signs.** One red light on the boom tip or the top frame is dark at night while the others are lit; a lamp monitor message on the screen.
 
-**Confirmed by.** Aviation warning lights eq one out
+**Evidence.** Aviation warning lights eq one out
 
 **Procedure: Replace the aviation warning lamp**
 
@@ -2308,9 +2319,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Fal
 
 ### Aviation light circuit without supply
 
-**Typical signs.** No red light anywhere on the crane after dusk; the floodlights still work; the light sensor window is painted over, dirty or cracked.
+**Typical signs.** No red light anywhere on the crane after dusk; the floodlights still work; the light sensor window is painted over, dirty or cracked; it started after other work was done nearby.
 
-**Confirmed by.** Aviation warning lights eq all out
+**Evidence.** Aviation warning lights eq all out; What happened before the fault first appeared eq other work nearby (also seen with other causes)
 
 **Procedure: Restore the aviation light circuit**
 
@@ -2335,9 +2346,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 ### Floodlight or its driver failed
 
-**Typical signs.** A dark patch on the ship or the quay at night; one fitting flickers or glows weakly; water inside a fitting after rain.
+**Typical signs.** A dark patch on the ship or the quay at night; one fitting flickers or glows weakly; water inside a fitting; it started after rain or washing.
 
-**Confirmed by.** Boom and trolley floodlights in some out or flickering
+**Evidence.** Boom and trolley floodlights in some out or flickering
 
 **Procedure: Replace the floodlight or its driver**
 
@@ -2368,9 +2379,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Boo
 
 ### Grease reservoir empty
 
-**Typical signs.** A low-level message that has been acknowledged for days; the follower plate sits at the bottom of the reservoir; bearings and couplings look dry at their seals.
+**Typical signs.** A low-level message that has been acknowledged for days; the follower plate sits at the bottom of the reservoir; no fresh grease collar at the bearings.
 
-**Confirmed by.** Grease reservoir eq empty
+**Evidence.** Grease reservoir eq empty; Fresh grease at the bearing seals eq dry everywhere (also seen with other causes)
 
 **Procedure: Refill the grease reservoir and bleed the pump**
 
@@ -2396,9 +2407,9 @@ Before you start: Work permit issued.
 
 ### Grease pump not cycling
 
-**Typical signs.** A lubrication cycle message on the screen; the reservoir level has not dropped for weeks; no fresh grease collar at the wheel and sheave bearings.
+**Typical signs.** A lubrication cycle message on the screen; the reservoir level has not dropped for weeks; no fresh grease collar at the bearings.
 
-**Confirmed by.** Central grease pump eq not cycling
+**Evidence.** Central grease pump eq not cycling; Fresh grease at the bearing seals eq dry everywhere (also seen with other causes)
 
 **Procedure: Restore the grease pump**
 
@@ -2429,7 +2440,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 **Typical signs.** Grease drips from a pipe or lies in a heap on a walkway; the pump relief valve spits grease; one bearing is dry while its neighbours are fed.
 
-**Confirmed by.** Grease lines and distributors in blocked or broken line
+**Evidence.** Grease lines and distributors in blocked or broken line; Fresh grease at the bearing seals eq dry at one point
 
 **Procedure: Repair the grease line or distributor**
 
@@ -2468,7 +2479,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Fal
 
 **Typical signs.** Oil on the gearbox feet or in the drip tray; the sight glass shows air; a wet streak under the input or output shaft seal.
 
-**Confirmed by.** Hoist gearbox oil level eq low
+**Evidence.** Hoist gearbox oil level eq low
 
 **Procedure: Stop the leak and top up the gearbox oil**
 
@@ -2497,7 +2508,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 **Typical signs.** A gearbox temperature warning in heavy work; the housing is too hot to keep a hand on; the oil cooler fins are matted with dust or its fan is still.
 
-**Confirmed by.** Hoist gearbox oil temperature gt 85
+**Evidence.** Hoist gearbox oil temperature gt 85
 
 **Procedure: Restore gearbox cooling**
 
@@ -2527,9 +2538,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Gearbox bearing or gear wear
 
-**Typical signs.** A rumble or a regular knock that follows hoist speed; the walkway trembles near the gearbox; bright flakes on the magnetic drain plug.
+**Typical signs.** The noise or vibration grows with hoist speed; a rumble or a regular knock; the walkway trembles near the gearbox; bright flakes on the magnetic drain plug.
 
-**Confirmed by.** Hoist gearbox vibration and noise in raised or knocking
+**Evidence.** Hoist gearbox magnetic plug at the last oil check eq metal flakes; Hoist gearbox vibration and noise in raised or knocking (also seen with other causes); Hoist motor current for the load carried eq high (also seen with other causes)
 
 **Procedure: Inspect the gearbox and plan its repair**
 
@@ -2555,7 +2566,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 **Typical signs.** The oil in the sight glass is cloudy like milk or dark with a burnt smell; foam on the oil; water drops inside the filler cap.
 
-**Confirmed by.** Hoist gearbox oil in the sight glass in milky or dark burnt
+**Evidence.** Hoist gearbox oil in the sight glass in milky or dark burnt
 
 **Procedure: Change the gearbox oil and stop the water getting in**
 
@@ -2591,9 +2602,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist motor coupling element worn
 
-**Typical signs.** A clack when the hoist starts or changes direction; rubber crumbs or red dust inside the coupling guard; the brake disc on the coupling wobbles slightly.
+**Typical signs.** A clunk each time the motion starts or reverses; rubber crumbs under the coupling guard; red dust inside the guard; the brake disc on the coupling wobbles slightly.
 
-**Confirmed by.** Hoist motor coupling in backlash or element broken
+**Evidence.** Hoist motor coupling in backlash or element broken
 
 **Procedure: Replace the hoist motor coupling element**
 
@@ -2623,7 +2634,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 **Typical signs.** The wear pointer on the drum coupling has reached its limit mark; a creak from the drum end at each start; dry or rusty grease at the coupling seal.
 
-**Confirmed by.** Hoist drum coupling wear pointer eq at limit
+**Evidence.** Hoist drum coupling wear pointer eq at limit
 
 **Procedure: Replace the hoist drum coupling**
 
@@ -2650,9 +2661,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist motor and gearbox out of line
 
-**Typical signs.** Vibration that grows with hoist speed; the coupling runs warm; loose or cracked paint at the motor base bolts; it began after a motor change.
+**Typical signs.** The noise or vibration grows with hoist speed; the coupling runs warm; loose or cracked paint at the motor base bolts; it began after a repair on that assembly.
 
-**Confirmed by.** Hoist motor to gearbox alignment eq misaligned
+**Evidence.** Hoist motor to gearbox alignment eq misaligned; Hoist gearbox vibration and noise eq raised (also seen with other causes); What happened before the fault first appeared eq part changed (also seen with other causes)
 
 **Procedure: Re-align the hoist motor to the gearbox**
 
@@ -2691,7 +2702,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 **Typical signs.** The machinery house is hot and stuffy; the roof fan is silent on a warm day; a room temperature warning on the screen.
 
-**Confirmed by.** Machinery house ventilation fan eq stopped
+**Evidence.** Machinery house ventilation fan eq stopped; Machinery house air temperature eq high (also seen with other causes)
 
 **Procedure: Restore the machinery house fan**
 
@@ -2718,9 +2729,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 ### Machinery house inlet filters blocked
 
-**Typical signs.** The fan runs but the house stays warm; the doors are hard to open because the fan pulls a vacuum; the filter panels are caked with salt and dust.
+**Typical signs.** The machinery house is hot and stuffy; the room stays hot although its fan runs; the doors are hard to open because the fan pulls a vacuum; the inlet filter is caked with dust and salt.
 
-**Confirmed by.** Machinery house inlet filters eq blocked
+**Evidence.** Machinery house inlet filters eq blocked; Machinery house air temperature eq high (also seen with other causes)
 
 **Procedure: Change the machinery house inlet filters**
 
@@ -2745,9 +2756,9 @@ Before you start: Work permit issued.
 
 ### Electrical room air conditioner not cooling
 
-**Typical signs.** The electrical room is warm and damp; water on the floor under the indoor unit; several drives warn of high cabinet temperature on the same afternoon.
+**Typical signs.** The electrical room is warm and damp; water on the floor under the indoor unit; several drives warn of high cabinet temperature; it comes on hot afternoons.
 
-**Confirmed by.** Electrical room air conditioner in not cooling or water leak
+**Evidence.** Electrical room air conditioner in not cooling or water leak; Electrical and transformer room air temperature eq high (also seen with other causes); When the fault or warning comes eq hot afternoons (also seen with other causes)
 
 **Procedure: Restore the electrical room air conditioner**
 
@@ -2787,7 +2798,7 @@ Before you start: Work permit issued.
 
 **Typical signs.** Sounders and beacons are running; the panel names a zone in the machinery house or the electrical room; smoke or a hot smell may be present.
 
-**Confirmed by.** Fire detection panel eq alarm
+**Evidence.** Fire detection panel eq alarm
 
 **Procedure: Respond to the fire alarm**
 
@@ -2810,9 +2821,9 @@ Before you start: no special precondition.
 
 ### Smoke detector dirty or failed
 
-**Typical signs.** A fault light and a slow beep at the panel, with no alarm; one detector is named on the display; grinding, welding or sweeping was done nearby.
+**Typical signs.** The fire panel beeps but no alarm sounds; a fault light and one detector named on the display; it started after other work was done nearby; grinding, welding or sweeping leaves dust in the detector.
 
-**Confirmed by.** Fire detection panel eq detector fault
+**Evidence.** Fire detection panel eq detector fault
 
 **Procedure: Clean or replace the smoke detector**
 
@@ -2838,9 +2849,9 @@ Before you start: Work permit issued; Fall protection worn and anchored.
 
 ### Fire panel supply or battery fault
 
-**Typical signs.** The power light on the panel is amber; the panel beeps after every supply interruption; the standby batteries carry a date more than four years old.
+**Typical signs.** The power light on the panel is amber; the fire panel beeps but no alarm sounds; it beeps after every supply interruption; the standby batteries carry a date more than four years old.
 
-**Confirmed by.** Fire detection panel eq supply fault
+**Evidence.** Fire detection panel eq supply fault; What happened before the fault first appeared eq supply dip or outage (also seen with other causes)
 
 **Procedure: Restore the fire panel supply**
 
@@ -2873,7 +2884,7 @@ Before you start: Work permit issued.
 
 **Typical signs.** The car will not leave a landing; a door looks shut but can be rattled; grit in the door track or a bent lock keeper.
 
-**Confirmed by.** Elevator landing doors eq not locked
+**Evidence.** Elevator landing doors eq not locked
 
 **Procedure: Clean and adjust the landing door lock**
 
@@ -2898,7 +2909,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 **Typical signs.** The car is stuck between landings and will not move either way; it happened with a jolt on the way down; the overspeed device shows its red flag.
 
-**Confirmed by.** Elevator safety gear eq tripped
+**Evidence.** Elevator safety gear eq tripped
 
 **Procedure: Release the passengers and have the safety gear reset**
 
@@ -2925,9 +2936,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Fal
 
 ### Elevator trailing cable snagged
 
-**Typical signs.** The car stops at the same height each time; the trailing cable hangs outside its basket or guides; worse in strong wind.
+**Typical signs.** It happens at the same place every time; the trailing cable hangs outside its basket or guides; it follows strong wind.
 
-**Confirmed by.** Elevator trailing cable eq snagged
+**Evidence.** Elevator trailing cable eq snagged; What happened before the fault first appeared eq strong wind (also seen with other causes)
 
 **Procedure: Free and secure the elevator trailing cable**
 
@@ -2959,9 +2970,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Fal
 
 ### Trim, list and skew cylinder leaking and drifting
 
-**Typical signs.** The spreader slowly tilts or turns by itself and the operator corrects it again and again; oil on the backreach girder below the cylinders; the pump starts every few minutes.
+**Typical signs.** The spreader slowly tilts or turns by itself and the operator corrects it again and again; an oil streak below a cylinder; the pump runs far more often than it used to.
 
-**Confirmed by.** Trim, list and skew cylinders eq drifting
+**Evidence.** Trim, list and skew cylinders eq drifting; Spreader level when hanging free eq tilted (also seen with other causes)
 
 **Procedure: Reseal or replace the drifting cylinder**
 
@@ -2990,7 +3001,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 **Typical signs.** One of trim, list or skew does not answer the cabin switch while the other two work; the spreader cannot be squared to a ship that lies tilted.
 
-**Confirmed by.** Trim, list and skew cylinders eq not moving
+**Evidence.** Trim, list and skew cylinders eq not moving
 
 **Procedure: Replace the valve or coil of the function that does not move**
 
@@ -3016,9 +3027,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Trim, list and skew position sensor out of range
 
-**Typical signs.** The home command leaves the spreader visibly out of square; the screen shows a cylinder position that cannot be true; the fault came after a cylinder or sensor was changed.
+**Typical signs.** The home command leaves the spreader visibly out of square; the screen shows a cylinder position that cannot be true; it began after a repair on that assembly.
 
-**Confirmed by.** Trim, list and skew position signal eq out of range
+**Evidence.** Trim, list and skew position signal eq out of range; What happened before the fault first appeared eq part changed (also seen with other causes)
 
 **Procedure: Replace and zero the cylinder position sensor**
 
@@ -3052,7 +3063,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 **Typical signs.** A bang and a sudden hoist stop while lifting out of a ship's cell; the rope load jumped far above the container weight; the snag cylinders have let rope out.
 
-**Confirmed by.** Snag protection eq tripped
+**Evidence.** Snag protection eq tripped
 
 **Procedure: Recover from a snag and inspect the load path**
 
@@ -3081,9 +3092,9 @@ Before you start: Work permit issued; Spreader landed and ropes slack.
 
 ### Snag protection accumulator pressure low
 
-**Typical signs.** Snag protection reports not ready at the start of a shift; the pressure falls overnight; the charging pump runs long or often.
+**Typical signs.** Snag protection reports not ready; it is worst at the start of a shift; the pressure falls overnight; the pump runs far more often than it used to.
 
-**Confirmed by.** Snag protection accumulator pressure lt 180
+**Evidence.** Snag protection accumulator pressure lt 180; When the fault or warning comes eq first thing in shift (also seen with other causes)
 
 **Procedure: Restore the snag protection pressure**
 
@@ -3111,7 +3122,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 **Typical signs.** The hoist is limited to slow speed; one corner of the spreader hangs low; a cylinder rod behind the machinery house shows more bright metal than the others.
 
-**Confirmed by.** Snag cylinders in extended or mismatch
+**Evidence.** Snag cylinders in extended or mismatch; Spreader level when hanging free eq tilted (also seen with other causes)
 
 **Procedure: Return the snag cylinders to home**
 
@@ -3145,9 +3156,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist end limit switch stuck or its striker moved
 
-**Typical signs.** The hoist refuses one direction although the spreader is far from the end; the limit shows made on the screen all the time; a weight-operated switch hangs on a twisted chain.
+**Typical signs.** The hoist refuses one direction although the spreader is far from the end; the limit shows made on the screen all the time; a weight-operated switch hangs on a twisted chain; it follows strong wind.
 
-**Confirmed by.** Hoist end limit switches in upper stuck or lower stuck
+**Evidence.** Hoist end limit switches in upper stuck or lower stuck; What happened before the fault first appeared eq strong wind (also seen with other causes)
 
 **Procedure: Free or replace the hoist end limit switch**
 
@@ -3170,9 +3181,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist position out of step with the geared limit switch
 
-**Typical signs.** Slowdown before the upper or lower end comes at the wrong height; a position comparison message; it began after rope work or an encoder change.
+**Typical signs.** Slowdown comes in the wrong place; a position comparison message; it began after rope work.
 
-**Confirmed by.** Hoist position against the geared limit switch eq offset
+**Evidence.** Hoist position against the geared limit switch eq offset; What happened before the fault first appeared eq part changed (also seen with other causes)
 
 **Procedure: Re-reference the hoist position**
 
@@ -3200,7 +3211,7 @@ Before you start: Work permit issued; Spreader landed and ropes slack.
 
 **Typical signs.** The trolley is refused in one direction in the middle of the girder, or reaches the buffers without slowing; a bent switch lever or striker plate at the girder end.
 
-**Confirmed by.** Trolley end limit switches in stuck made or not made at end
+**Evidence.** Trolley end limit switches in stuck made or not made at end
 
 **Procedure: Reset the trolley end limit switch**
 
@@ -3222,9 +3233,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Boo
 
 ### Boom up or down limit switch not made
 
-**Typical signs.** The boom reaches its end but the drive keeps pushing until it times out; trolley travel onto the boom is refused although the boom is down; the switch target at the hinge is bent.
+**Typical signs.** The boom reaches its end but the drive keeps pushing until it times out; trolley travel onto the boom is refused; the switch target at the hinge is bent.
 
-**Confirmed by.** Boom up and down limit switches in up not made or down not made
+**Evidence.** Boom up and down limit switches in up not made or down not made; Trolley travel onto the boom eq refused (also seen with other causes)
 
 **Procedure: Adjust the boom end limit switch**
 

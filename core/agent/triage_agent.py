@@ -194,11 +194,14 @@ def build_tools(s):
         return {w.rstrip("s") for w in re.findall(r"[a-z]{4,}", text.lower())} - COMMON
 
     @tool
-    def related_causes() -> str:
+    def related_causes(in_other_words: str = "") -> str:
         """Start here, with or without a fault code. The causes connected in the knowledge graph to what is known
         now: the fault code (if one was given), the readings taken so far, and the technician's own words (the
         causes whose typical signs are closest in meaning, and similar things said in past incidents). Call it
-        again after a new answer or reading: the connections change. A starting point, not the full manual."""
+        again after a new answer or reading: the connections change. A starting point, not the full manual.
+        in_other_words (optional): when the technician uses slang, a nickname or very few words, say in plain
+        words what you understand them to mean; it is searched together with their own words. If you do not
+        know what a word means, ask the technician instead of guessing."""
         s.trace.append("Looked at the causes connected to the fault code and the readings so far.")
         by_code = [c for c in s.order if s.fault_code and s.matrix[c]["fault_code"] == s.fault_code]
         by_reading = [c for c in s.order if c not in by_code and
@@ -212,7 +215,7 @@ def build_tools(s):
                        "Pointed to by a reading so far:")
             out += [line(c, ("start", "Readings so far"), "a reading points to it") for c in by_reading]
         # links from the technician's own words: retrieval only, the agent judges what they mean
-        told = s.text + " " + " ".join(h["a"] for h in s.history)
+        told = s.text + " " + " ".join(h["a"] for h in s.history) + " " + " ".join(str(in_other_words).split())[:300]
         near = embed.search(s.db, told, s.model_id)
         rest = [c for c in s.order if c not in by_code and c not in by_reading]
         if near:  # closest in meaning, found by the graph's vector index

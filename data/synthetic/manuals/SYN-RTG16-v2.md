@@ -1,6 +1,6 @@
 # PL-RTG16 Rubber-Tyred Gantry Yard Crane — Maintenance and Troubleshooting Manual
 
-Document SYN-RTG16, version 1. **Synthetic.** Written for PortLens from general crane engineering knowledge.
+Document SYN-RTG16, version 2. **Synthetic.** Written for PortLens from general crane engineering knowledge.
 It describes a fictional crane. Fault codes, limits and procedures are invented and must not be used on real
 equipment. It is not derived from any manufacturer's manual.
 
@@ -23,9 +23,12 @@ equipment. It is not derived from any manufacturer's manual.
 ## Page 3 — How to use this manual
 
 Each fault code has its own section. A section lists the possible causes. For every cause it gives the typical
-signs, the reading that confirms it, the safety checks and the steps. Confirm the cause with the reading before
-starting the steps. If nothing fits, record what you saw and what you did; the records manager decides whether it
-is added to the manual.
+signs, the evidence that points to it, the safety checks and the steps. A reading marked "also seen with other
+causes" supports the cause but does not settle it; the unmarked reading, or the combination of the marked ones,
+tells the cause apart. Ask the operator first when the fault comes, what happened before it and how it has
+developed: these answers are shared by several causes and sort the suspects into groups. Confirm the cause with
+its evidence before starting the steps. If nothing fits, record what you saw and what you did; the records
+manager decides whether it is added to the manual.
 
 <!-- page 4 -->
 ## Page 4 — Readings and where to take them
@@ -34,12 +37,13 @@ The landed, twistlock, spreader cable and hoist encoder readings are on the load
 shares with the terminal's other cranes. The other readings are taken as follows.
 
 
-- **Engine, battery and DC bus screen in the yard crane monitoring system**: Fuel tank level; Engine start battery voltage; Battery module balance; Battery pack main contactor; DC bus pre-charge; Braking resistor
-- **Gantry travel and steering screen in the yard crane monitoring system**: Wheel turning position signal; Wheel turning hydraulic pressure; Lane guide signal; Gantry wheel encoder signal; Sway angle sensor
-- **Position and stacking screen in the yard crane monitoring system**: Trolley row position switch; Gantry bay position against the yard marks; Hoist height reference
+- **Engine, battery and DC bus screen in the yard crane monitoring system**: Fuel tank level; Engine start battery voltage; Battery module balance; Battery pack main contactor; DC bus pre-charge; Braking resistor; How much the engine runs
+- **Gantry travel and steering screen in the yard crane monitoring system**: Wheel turning position signal; Wheel turning hydraulic pressure; Lane guide signal; Gantry wheel encoder signal; Sway angle sensor; Gantry travel after a wheel turn
+- **Position and stacking screen in the yard crane monitoring system**: Trolley row position switch; Gantry bay position against the yard marks; Hoist height reference; Hoist speed against the lever
 - **Engine room and electrical room inspection with the engine stopped**: Fuel filter and water bowl; Engine radiator and coolant; Battery pack cooling; Drive cabinet cooling
 - **Wheel, tyre and turning gear inspection at ground level**: Lowest tyre pressure; Tyre condition; Wheel drive chain; Wheel turning lock pin; Lane guide sensor
-- **Trolley, hoist and anti-sway inspection from the trolley platform**: Hoist brake release; Trolley cable chain; Anti-sway rope; Anti-sway damper; Stack height laser distance sensor
+- **Trolley, hoist and anti-sway inspection from the trolley platform**: Hoist brake release; Trolley cable chain; Anti-sway rope; Anti-sway damper; Stack height laser distance sensor; Landing sensor bracket and pin by eye
+- **Operator's account and the fault history list**: When the fault or warning comes; What happened before the fault first appeared; How the trouble has developed; Engine under a heavy lift; How the crane tracks when travelling; How the gantry moves; Spreader swing after the trolley stops
 
 <!-- page 5 -->
 ## Page 5 — EG01 Engine generator set fault
@@ -53,9 +57,9 @@ shares with the terminal's other cranes. The other readings are taken as follows
 
 ### Fuel tank nearly empty
 
-**Typical signs.** The engine surges and then stops under a heavy lift; it restarts and runs for a short time only; the refuelling round was missed or the crane worked a long shift.
+**Typical signs.** The engine loses power under a heavy lift; it surges and then stops; it restarts and runs for a short time only; the refuelling round was missed or the crane worked a long shift.
 
-**Confirmed by.** Fuel tank level lt 15
+**Evidence.** Fuel tank level lt 15; Engine under a heavy lift eq loses power (also seen with other causes)
 
 **Procedure: Refuel and bleed the fuel system**
 
@@ -68,9 +72,9 @@ Before you start: Engine stopped and start battery isolated; Crane parked clear 
 
 ### Fuel filter clogged or water in the bowl
 
-**Typical signs.** The engine loses power when hoisting a heavy container but idles normally; there is plenty of fuel in the tank; water or dark sludge can be seen in the filter bowl.
+**Typical signs.** The engine loses power under a heavy lift; it idles normally; there is plenty of fuel in the tank; water or dark sludge can be seen in the filter bowl.
 
-**Confirmed by.** Fuel filter and water bowl in clogged or water in bowl
+**Evidence.** Fuel filter and water bowl in clogged or water in bowl; Engine under a heavy lift eq loses power (also seen with other causes); What happened before the fault first appeared eq rain or washing (also seen with other causes)
 
 **Procedure: Drain the water bowl and replace the fuel filter**
 
@@ -86,9 +90,9 @@ Before you start: Work permit issued; Engine stopped and start battery isolated;
 
 ### Engine start battery weak
 
-**Typical signs.** The starter turns slowly or only clicks; the cab lights dim when the start key is turned; the crane stood unused for some days or the morning is cold.
+**Typical signs.** The starter turns slowly or only clicks; the cab lights dim when the start key is turned; it is worst on a cold morning; the crane stood unused for some days.
 
-**Confirmed by.** Engine start battery voltage lt 24
+**Evidence.** Engine start battery voltage lt 24; When the fault or warning comes eq cold morning (also seen with other causes)
 
 **Procedure: Charge or replace the engine start batteries**
 
@@ -101,9 +105,9 @@ Before you start: Work permit issued; Crane parked clear of the truck lane with 
 
 ### Radiator fins blocked or coolant low
 
-**Typical signs.** The engine temperature warning comes on in the afternoon or after a run of lifts; dust and paper are packed into the radiator face; a sweet smell or a wet patch under the engine.
+**Typical signs.** An engine temperature warning; it comes on hot days or after a long run of work; dust and paper are packed into the radiator face; a sweet smell or a wet patch under the engine.
 
-**Confirmed by.** Engine radiator and coolant in fins blocked or coolant low
+**Evidence.** Engine radiator and coolant in fins blocked or coolant low
 
 **Procedure: Clean the radiator and restore the coolant level**
 
@@ -125,9 +129,9 @@ Before you start: Work permit issued; Engine stopped and start battery isolated;
 
 ### Battery pack cooling fan stopped or filter blocked
 
-**Typical signs.** The pack temperature warning appears on hot days; the crane limits hoist speed by itself; no air moves at the battery room outlet or the inlet filter is grey with dust.
+**Typical signs.** A pack temperature warning; it comes on hot days or after a long run of work; the crane limits hoist speed by itself; no air moves at the battery room outlet or the inlet filter is grey with dust.
 
-**Confirmed by.** Battery pack cooling in fan stopped or filter blocked
+**Evidence.** Battery pack cooling in fan stopped or filter blocked; Hoist speed against the lever eq held slow by the crane (also seen with other causes); When the fault or warning comes eq hot days or long work (also seen with other causes)
 
 **Procedure: Restore battery pack cooling**
 
@@ -140,9 +144,9 @@ Before you start: Work permit issued; Battery pack isolated and DC bus discharge
 
 ### One battery module lower than the others
 
-**Typical signs.** The pack shows full but empties quickly; the engine starts more often than it used to; the same module is always the lowest on the screen.
+**Typical signs.** The pack shows full but empties quickly; the engine runs far more than it used to; the same module is always the lowest on the screen; it has grown worse slowly over days or weeks.
 
-**Confirmed by.** Battery module balance eq one module low
+**Evidence.** Battery module balance eq one module low; How much the engine runs eq far more than before (also seen with other causes); How the trouble has developed eq grew slowly (also seen with other causes)
 
 **Procedure: Balance or replace the low battery module**
 
@@ -158,9 +162,9 @@ Before you start: Work permit issued; Battery pack isolated and DC bus discharge
 
 ### Battery pack main contactor not closing
 
-**Typical signs.** The crane runs on the engine alone and fuel use is high; no clunk from the battery room at start-up, or a rattling sound; lowering a container no longer charges the pack.
+**Typical signs.** The engine runs far more than it used to; fuel use is high; no clunk from the battery room at start-up, or a rattling sound; lowering a container no longer charges the pack.
 
-**Confirmed by.** Battery pack main contactor in stays open or chattering
+**Evidence.** Battery pack main contactor in stays open or chattering; How much the engine runs eq far more than before (also seen with other causes)
 
 **Procedure: Repair the battery pack main contactor circuit**
 
@@ -184,7 +188,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Bat
 
 **Typical signs.** The drives never become ready after start-up; the fault comes at once, before any motion; often after the crane was switched off and on again quickly.
 
-**Confirmed by.** DC bus pre-charge eq times out
+**Evidence.** DC bus pre-charge eq times out; What happened before the fault first appeared eq power cut or quick restart (also seen with other causes)
 
 **Procedure: Repair the DC bus pre-charge circuit**
 
@@ -199,7 +203,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Bat
 
 **Typical signs.** The trip comes while lowering a heavy container or stopping the gantry; hot air or a burnt smell from the resistor bank on the roof; hoisting works normally.
 
-**Confirmed by.** Braking resistor in open circuit or overheated
+**Evidence.** Braking resistor in open circuit or overheated
 
 **Procedure: Replace the failed braking resistor element**
 
@@ -215,9 +219,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Bat
 
 ### Drive cabinet fan stopped or filter blocked
 
-**Typical signs.** Drive trips come after an hour or more of work and clear after a rest; the electrical room is hot to walk into; the cabinet filter mat is dark with dust.
+**Typical signs.** Drive trips that clear after a rest; it comes on hot days or after a long run of work; the electrical room is hot to walk into; the cabinet filter mat is dark with dust.
 
-**Confirmed by.** Drive cabinet cooling in fan stopped or filter blocked
+**Evidence.** Drive cabinet cooling in fan stopped or filter blocked; When the fault or warning comes eq hot days or long work (also seen with other causes)
 
 **Procedure: Restore drive cabinet cooling**
 
@@ -241,7 +245,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged.
 
 **Typical signs.** One corner sits lower and the tyre bulges at the ground; the crane pulls to that side when travelling; the gantry motor on that side draws more current.
 
-**Confirmed by.** Lowest tyre pressure lt 900
+**Evidence.** Lowest tyre pressure lt 900; How the crane tracks when travelling eq off to one side (also seen with other causes)
 
 **Procedure: Inflate the tyre and find the leak**
 
@@ -256,7 +260,7 @@ Before you start: Work permit issued; Crane parked clear of the truck lane with 
 
 **Typical signs.** A thump once per wheel turn; cord showing in a cut or a lump on the side wall; one tyre worn smooth on one edge.
 
-**Confirmed by.** Tyre condition in cut or bulge or uneven wear
+**Evidence.** Tyre condition in cut or bulge or uneven wear
 
 **Procedure: Replace the damaged tyre**
 
@@ -273,9 +277,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Cra
 
 ### Wheel drive chain slack or worn
 
-**Typical signs.** A clatter from one wheel corner when the gantry starts or reverses; the chain hangs in a belly or looks dry and red; the crane jerks at low gantry speed.
+**Typical signs.** A clatter from one wheel corner when the gantry starts or reverses; the chain hangs in a belly or looks dry and red; the gantry moves in jerks.
 
-**Confirmed by.** Wheel drive chain in slack or dry or worn
+**Evidence.** Wheel drive chain in slack or dry or worn; How the gantry moves eq jerks (also seen with other causes)
 
 **Procedure: Tension and lubricate the wheel drive chain**
 
@@ -300,7 +304,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Cra
 
 **Typical signs.** All wheels have turned fully by eye, but the screen does not show the new direction; gantry travel stays blocked after the turn; mud or a bent bracket at one corner.
 
-**Confirmed by.** Wheel turning position signal in between positions or missing
+**Evidence.** Wheel turning position signal in between positions or missing; Gantry travel after a wheel turn eq refused (also seen with other causes)
 
 **Procedure: Reset the wheel turning position sensor**
 
@@ -313,9 +317,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Cra
 
 ### Wheel turning hydraulic pressure low
 
-**Typical signs.** The wheels turn slowly or stop part way; the turning pump whines; oil on the ground under a turning cylinder or a low level in the tank sight glass.
+**Typical signs.** The wheels turn slowly or stop part way; the turning pump whines; oil on the ground under a turning cylinder or a low level in the tank sight glass; it has grown worse slowly over days or weeks.
 
-**Confirmed by.** Wheel turning hydraulic pressure lt 140
+**Evidence.** Wheel turning hydraulic pressure lt 140; Gantry travel after a wheel turn eq refused (also seen with other causes); How the trouble has developed eq grew slowly (also seen with other causes)
 
 **Procedure: Restore wheel turning hydraulic pressure**
 
@@ -331,9 +335,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Cra
 
 ### Wheel turning lock pin not engaged
 
-**Typical signs.** The wheels reach the new position but one pin stays out; the pin is rusty or packed with dirt; the crane refuses to travel after turning.
+**Typical signs.** The wheels reach the new position but one pin stays out; the pin is rusty or packed with dirt; gantry travel stays blocked after the turn.
 
-**Confirmed by.** Wheel turning lock pin in not engaged or stuck
+**Evidence.** Wheel turning lock pin in not engaged or stuck; Gantry travel after a wheel turn eq refused (also seen with other causes)
 
 **Procedure: Free and grease the wheel turning lock pin**
 
@@ -355,9 +359,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Cra
 
 ### Lane guide sensor dirty or knocked out of line
 
-**Typical signs.** The crane wanders in every lane and the operator must correct by hand; mud or rubber dust covers the sensor under the sill beam; the bracket shows a fresh knock.
+**Typical signs.** The crane wanders in every lane and the operator must correct by hand; mud or rubber dust covers the sensor under the sill beam; the bracket shows a fresh knock; it started after rain or washing.
 
-**Confirmed by.** Lane guide sensor in dirty or misaligned
+**Evidence.** Lane guide sensor in dirty or misaligned
 
 **Procedure: Clean and align the lane guide sensor**
 
@@ -370,9 +374,9 @@ Before you start: Work permit issued; Crane parked clear of the truck lane with 
 
 ### Lane guide line damaged in the pavement
 
-**Typical signs.** Auto-steering drops out at the same place in one lane every time; other lanes are fine; new pavement repair or a deep rut at that place.
+**Typical signs.** Auto-steering drops out in one lane; it happens at the same place every time; other lanes are fine; new pavement repair or a deep rut at that place.
 
-**Confirmed by.** Lane guide signal in drops at one place or absent
+**Evidence.** Lane guide signal in drops at one place or absent; When the fault or warning comes eq at same place (also seen with other causes)
 
 **Procedure: Report and bridge the damaged lane guide line**
 
@@ -388,9 +392,9 @@ Before you start: no special precondition.
 
 ### Gantry wheel encoder signal unstable
 
-**Typical signs.** The crane crabs, with one side ahead of the other; the two side speeds on the screen do not agree at steady travel; the steering corrects in jerks.
+**Typical signs.** The crane crabs, with one side ahead of the other; the two side speeds on the screen do not agree at steady travel; the gantry moves in jerks.
 
-**Confirmed by.** Gantry wheel encoder signal in jumping or no signal
+**Evidence.** Gantry wheel encoder signal in jumping or no signal; How the crane tracks when travelling eq off to one side (also seen with other causes); How the gantry moves eq jerks (also seen with other causes)
 
 **Procedure: Repair the gantry wheel encoder**
 
@@ -412,9 +416,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Cra
 
 ### Sway angle sensor out of calibration or not reading
 
-**Typical signs.** The spreader hangs still but the screen shows an angle; the trolley makes small corrections with no sway to correct; the fault started after work on the trolley.
+**Typical signs.** The spreader hangs still but the screen shows an angle; the trolley makes small corrections with no sway to correct; it started straight after a change or repair.
 
-**Confirmed by.** Sway angle sensor in offset or no signal
+**Evidence.** Sway angle sensor in offset or no signal; What happened before the fault first appeared eq change or repair (also seen with other causes)
 
 **Procedure: Calibrate the sway angle sensor**
 
@@ -427,9 +431,9 @@ Before you start: Work permit issued; Wind below the working limit; Fall protect
 
 ### Anti-sway rope slack
 
-**Typical signs.** The spreader keeps swinging for a long time after the trolley stops; one of the diagonal ropes hangs loose; landing on a container takes several tries.
+**Typical signs.** The spreader keeps swinging for a long time after the trolley stops; one of the diagonal ropes hangs loose; landing on a container takes several tries; it has grown worse slowly over days or weeks.
 
-**Confirmed by.** Anti-sway rope eq slack
+**Evidence.** Anti-sway rope eq slack; Spreader swing after the trolley stops eq keeps swinging (also seen with other causes); How the trouble has developed eq grew slowly (also seen with other causes)
 
 **Procedure: Tension the anti-sway rope**
 
@@ -445,9 +449,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Anti-sway damper gives no torque
 
-**Typical signs.** The anti-sway ropes are tight but the swing is not damped; one damper drum turns freely by hand; a hot or burnt smell at the damper.
+**Typical signs.** The spreader keeps swinging for a long time after the trolley stops; the anti-sway ropes are tight; one damper drum turns freely by hand; a hot or burnt smell at the damper.
 
-**Confirmed by.** Anti-sway damper in no torque or overheated
+**Evidence.** Anti-sway damper in no torque or overheated; Spreader swing after the trolley stops eq keeps swinging (also seen with other causes)
 
 **Procedure: Replace the anti-sway damper**
 
@@ -469,9 +473,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist speed feedback unstable or lost
 
-**Typical signs.** The hoist hunts at steady speed or trips as soon as it is commanded; a ticking sound at the back of the hoist motor; the fault started after rain or washing.
+**Typical signs.** The hoist hunts at steady speed or trips as soon as it is commanded; a ticking sound at the back of the hoist motor; it started after rain or washing.
 
-**Confirmed by.** Hoist encoder signal in jumping or no signal
+**Evidence.** Hoist encoder signal in jumping or no signal; What happened before the fault first appeared eq rain or washing (also seen with other causes)
 
 **Procedure: Repair the hoist speed feedback**
 
@@ -484,9 +488,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Hoist brake slow to release
 
-**Typical signs.** The hoist motor hums and strains before the load moves; a hot smell from the brake after a few lifts; the first lift of a cold morning is the worst.
+**Typical signs.** The hoist motor hums and strains before the load moves; a hot smell from the brake after a few lifts; it is worst on a cold morning.
 
-**Confirmed by.** Hoist brake release in slow release or not releasing
+**Evidence.** Hoist brake release in slow release or not releasing; When the fault or warning comes eq cold morning (also seen with other causes)
 
 **Procedure: Service the hoist brake release**
 
@@ -503,9 +507,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Trolley cable chain snagged or broken
 
-**Typical signs.** Trolley trips come at the same place on the girder; the cable chain lies twisted in its trough; a cracking noise when the trolley passes that place.
+**Typical signs.** The trolley trips on the girder; it happens at the same place every time; the cable chain lies twisted in its trough; a cracking noise when the trolley passes that place.
 
-**Confirmed by.** Trolley cable chain in snagged or broken link
+**Evidence.** Trolley cable chain in snagged or broken link; When the fault or warning comes eq at same place (also seen with other causes)
 
 **Procedure: Free and repair the trolley cable chain**
 
@@ -527,9 +531,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Fal
 
 ### Landing sensor bracket bent or its pin seized
 
-**Typical signs.** The spreader sits flat on the container but the locks stay blocked; one landed light is off; that corner took a knock from a cell guide or a container edge.
+**Typical signs.** The spreader sits flat on the container but the locks stay blocked; one landed light is off; it follows a knock or a hard landing.
 
-**Confirmed by.** Landed signals on the spreader in partial or none
+**Evidence.** Landing sensor bracket and pin by eye eq bent or seized; Landed signals on the spreader in partial or none (also seen with other causes); What happened before the fault first appeared eq knock or hard landing (also seen with other causes)
 
 **Procedure: Straighten the landing sensor bracket and free the pin**
 
@@ -542,9 +546,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### One twistlock signal disagrees with the others
 
-**Typical signs.** All four locks turn by eye; one lock light is the odd one out; the fault follows a hard landing in the stack.
+**Typical signs.** All four locks turn by eye; one lock light is the odd one out; it follows a knock or a hard landing.
 
-**Confirmed by.** Twistlock feedback eq one differs
+**Evidence.** Twistlock feedback eq one differs; What happened before the fault first appeared eq knock or hard landing (also seen with other causes)
 
 **Procedure: Reset the odd twistlock signal sensor**
 
@@ -560,9 +564,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 ### Spreader cable plug loose at the headblock
 
-**Typical signs.** Several spreader lights flicker together; the fault comes when the spreader swings or just after a spreader change; the plug latch is not fully home.
+**Typical signs.** Several spreader lights flicker together; the fault comes when the spreader swings; it started straight after a change or repair; the plug latch is not fully home.
 
-**Confirmed by.** Spreader cable and connector in intermittent or lost
+**Evidence.** Spreader cable and connector in intermittent or lost; Landed signals on the spreader in partial or none (also seen with other causes); What happened before the fault first appeared eq change or repair (also seen with other causes)
 
 **Procedure: Re-seat the spreader cable plug**
 
@@ -587,7 +591,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Spr
 
 **Typical signs.** The crane slows far above the stack or refuses to lower over an empty slot; the stack height on the screen is wrong in every row; worse after rain or on dusty days.
 
-**Confirmed by.** Stack height laser distance sensor in dirty window or misaligned
+**Evidence.** Stack height laser distance sensor in dirty window or misaligned; Hoist speed against the lever eq held slow by the crane (also seen with other causes)
 
 **Procedure: Clean and align the stack height laser distance sensor**
 
@@ -602,7 +606,7 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Fal
 
 **Typical signs.** The trolley stops over the row, but the row number on the screen is wrong or blank; the trouble is at one row only; the switch flag on the girder is bent or loose.
 
-**Confirmed by.** Trolley row position switch in not made or stuck on
+**Evidence.** Trolley row position switch in not made or stuck on
 
 **Procedure: Reset the trolley row position switch**
 
@@ -618,9 +622,9 @@ Before you start: Work permit issued; Crane isolated, locked out and tagged; Fal
 
 ### Gantry bay position drifting from the yard marks
 
-**Typical signs.** The crane stops a little short of the bay mark or a little past it; the error grows with the distance travelled and is worse on wet pavement; the truck driver has to move to meet the spreader.
+**Typical signs.** The crane stops a little short of the bay mark or a little past it; the error grows with the distance travelled and is worse on wet pavement; the truck driver has to move to meet the spreader; it has grown worse slowly over days or weeks.
 
-**Confirmed by.** Gantry bay position against the yard marks in drifting or no signal
+**Evidence.** Gantry bay position against the yard marks in drifting or no signal; How the trouble has developed eq grew slowly (also seen with other causes)
 
 **Procedure: Re-reference the gantry bay position**
 
@@ -634,9 +638,9 @@ Before you start: Work permit issued; Crane parked clear of the truck lane with 
 
 ### Hoist height reference lost
 
-**Typical signs.** After a power cut or an encoder change the hoist moves only at creep speed; the height on the screen shows dashes; stacking is blocked in every row.
+**Typical signs.** The crane limits hoist speed by itself; it began after a power cut or an encoder change; the height on the screen shows dashes; stacking is blocked in every row.
 
-**Confirmed by.** Hoist height reference eq lost
+**Evidence.** Hoist height reference eq lost; Hoist speed against the lever eq held slow by the crane (also seen with other causes); What happened before the fault first appeared eq power cut or quick restart (also seen with other causes)
 
 **Procedure: Re-reference the hoist height**
 
