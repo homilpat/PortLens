@@ -72,6 +72,11 @@ class Session:
         self.matrix = repo.model_matrix(db, model_id)
         self.scored = engine.score_causes(self.matrix, observations, repo.observation_keys(db))
         self.order = sorted(self.matrix)
+        self.signs = {}  # sign statement -> causes that show it (the graph's SHOWS links)
+        for r in db.query("MATCH (c:Cause)-[:SHOWS]->(g:Sign) WHERE g.model_scope = $m RETURN c.id AS c, g.text AS t",
+                          {"m": model_id}):
+            if r["c"] in self.matrix:
+                self.signs.setdefault(r["t"], []).append(r["c"])
         # the technician was asked to read the code again: a registered code in the answer replaces the first one
         self.first_code, self.rechecked = self.fault_code, False
         known = {m["fault_code"] for m in self.matrix.values()}
@@ -380,7 +385,8 @@ def build_tools(s):
 
     @tool
     def check_readings() -> str:
-        """Show what the readings so far say: which causes they support, which they rule out, what is still open."""
+        """Show what separates the causes still possible: what the readings so far support and rule out, how each
+        open reading splits them, and which signs in the manual only some of them show."""
         s.trace.append("Checked what the readings say.")
         lines = ["Readings so far: " + ("; ".join(s.value(k) for k in s.observations) or "none")]
         for i, cid in enumerate(s.order, 1):
@@ -400,6 +406,13 @@ def build_tools(s):
                              f": abnormal fits {len(fits)} of them ({', '.join(s.matrix[c]['title'] for c in fits[:3])})"
                              if fits else "") + (f"; {len(clear)} of them need it normal" if clear else "")))
         lines += [text for _, _, text in sorted(rows)[:25]] or ["none left"]
+        # signs the technician can simply be asked about: shown by some of the remaining causes, not by all
+        told = sorted(((abs(len(live) - 2 * len(cs)), t, cs) for t, cs in
+                       ((t, [c for c in cs if c in live]) for t, cs in s.signs.items()) if 0 < len(cs) < len(live)))
+        if told:
+            lines.append("Signs in the manual that only some of them show (the technician can say whether they see it):")
+            lines += [f'- "{t}": {len(cs)} of {len(live)} ({", ".join(s.matrix[c]["title"] for c in cs[:3])})'
+                      for _, t, cs in told[:10]]
         return "\n".join(lines + _standing(s))
 
     @tool

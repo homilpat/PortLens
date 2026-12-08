@@ -183,3 +183,17 @@ def test_shared_evidence_does_not_settle_a_cause_until_its_rivals_are_ruled_out_
                       ("propose_cause", {"cause_number": number(m, "Hoist brake lining worn"), "reason": "thin lining"})]))
     assert t["stage"] == "ready" and t["cause"]["title"] == "Hoist brake lining worn"
     db.close()
+
+
+def test_signs_only_some_remaining_causes_show_are_listed_as_things_to_ask(db):
+    """The graph's sign links split the causes looked at: the agent sees which sign belongs to which of them."""
+    seen = []
+
+    def policy(messages):
+        seen[:] = results(messages)
+        return [("list_manual_causes", {})] if not seen else [("check_readings", {})] if len(seen) == 1 else \
+            [("ask_technician", {"question": "Do you smell it only after lowering?"})]
+    agent.run(db, "PL-STS40", {}, "the hoist is not right", llm=Scripted(policy=policy))
+    block = seen[1].split("Signs in the manual that only some of them show")[1]
+    assert block.count("\n- \"") == 10 and " of 105 (" in block
+    assert "cause:" not in seen[1] and "sign:" not in seen[1]      # titles and statements only, no graph ids
