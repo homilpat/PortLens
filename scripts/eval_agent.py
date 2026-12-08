@@ -32,7 +32,7 @@ from core.agent import triage_agent as agent  # noqa: E402
 from core.graph import repository as repo  # noqa: E402
 from core.perception import vlm  # noqa: E402
 
-MODEL_ID, TURNS = "PL-STS40", 8
+MODEL_ID, TURNS = "PL-STS40", 8  # MODEL_ID is replaced by --model in main()
 KEEP = "--no-memory" not in sys.argv  # the agent keeps its earlier steps between turns, as in the application
 SEED = json.loads((ROOT / "data/synthetic/seed.json").read_text(encoding="utf-8"))
 KEYS = {k["key"]: k for k in SEED["observation_keys"]}
@@ -130,11 +130,14 @@ def dialogue(text, truth, signs, code, llm, shown=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--code", choices=["given", "none", "wrong"], default="given")
+    ap.add_argument("--model", default="PL-STS40", help="equipment model to evaluate")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", help="write every dialogue to this JSON file")
     ap.add_argument("--no-memory", action="store_true", help="every turn starts from the conversation alone")
     args = ap.parse_args()
+    global MODEL_ID
+    MODEL_ID = args.model
     llm = vlm.chat_model()
     if llm is None:
         sys.exit("Set PORTLENS_VLM_URL first.")

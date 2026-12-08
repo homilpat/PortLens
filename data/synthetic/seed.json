@@ -29,6 +29,14 @@
       "firmware_scope": [
         "1.0"
       ]
+    },
+    {
+      "id": "PL-RTG16",
+      "manufacturer": "PortLens Synthetic",
+      "variant": "rubber-tyred gantry yard crane",
+      "firmware_scope": [
+        "1.0"
+      ]
     }
   ],
   "assets": [
@@ -51,6 +59,14 @@
     {
       "asset_id": "QC-02",
       "model": "PL-STS40"
+    },
+    {
+      "asset_id": "RTG-01",
+      "model": "PL-RTG16"
+    },
+    {
+      "asset_id": "RTG-02",
+      "model": "PL-RTG16"
     }
   ],
   "observation_keys": [
@@ -866,6 +882,425 @@
         "closed",
         "open"
       ]
+    },
+    {
+      "key": "rtg_fuel_level_pct",
+      "type": "number",
+      "unit": "%",
+      "normal_op": "gte",
+      "normal_value": 15,
+      "margin": 2,
+      "label": "Fuel tank level",
+      "aliases": [
+        "fuel_level"
+      ],
+      "range": [
+        0,
+        100
+      ]
+    },
+    {
+      "key": "rtg_fuel_filter_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "clean",
+      "margin": null,
+      "label": "Fuel filter and water bowl",
+      "aliases": [],
+      "values": [
+        "clean",
+        "clogged",
+        "water_in_bowl"
+      ]
+    },
+    {
+      "key": "rtg_start_battery_v",
+      "type": "number",
+      "unit": "V",
+      "normal_op": "gte",
+      "normal_value": 24,
+      "margin": 0.5,
+      "label": "Engine start battery voltage",
+      "aliases": [
+        "start_battery"
+      ],
+      "range": [
+        0,
+        32
+      ]
+    },
+    {
+      "key": "rtg_radiator_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "clear",
+      "margin": null,
+      "label": "Engine radiator and coolant",
+      "aliases": [],
+      "values": [
+        "clear",
+        "fins_blocked",
+        "coolant_low"
+      ]
+    },
+    {
+      "key": "rtg_battery_cooling_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "running",
+      "margin": null,
+      "label": "Battery pack cooling",
+      "aliases": [],
+      "values": [
+        "running",
+        "fan_stopped",
+        "filter_blocked"
+      ]
+    },
+    {
+      "key": "rtg_cell_balance_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "balanced",
+      "margin": null,
+      "label": "Battery module balance",
+      "aliases": [],
+      "values": [
+        "balanced",
+        "one_module_low"
+      ]
+    },
+    {
+      "key": "rtg_pack_contactor_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "closes",
+      "margin": null,
+      "label": "Battery pack main contactor",
+      "aliases": [],
+      "values": [
+        "closes",
+        "stays_open",
+        "chattering"
+      ]
+    },
+    {
+      "key": "rtg_dc_precharge_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "completes",
+      "margin": null,
+      "label": "DC bus pre-charge",
+      "aliases": [],
+      "values": [
+        "completes",
+        "times_out"
+      ]
+    },
+    {
+      "key": "rtg_brake_resistor_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "healthy",
+      "margin": null,
+      "label": "Braking resistor",
+      "aliases": [],
+      "values": [
+        "healthy",
+        "open_circuit",
+        "overheated"
+      ]
+    },
+    {
+      "key": "rtg_drive_cabinet_cooling",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "running",
+      "margin": null,
+      "label": "Drive cabinet cooling",
+      "aliases": [],
+      "values": [
+        "running",
+        "fan_stopped",
+        "filter_blocked"
+      ]
+    },
+    {
+      "key": "rtg_tyre_pressure_kpa",
+      "type": "number",
+      "unit": "kPa",
+      "normal_op": "gte",
+      "normal_value": 900,
+      "margin": 20,
+      "label": "Lowest tyre pressure",
+      "aliases": [
+        "tyre_pressure"
+      ],
+      "range": [
+        0,
+        1300
+      ]
+    },
+    {
+      "key": "rtg_tyre_condition",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "good",
+      "margin": null,
+      "label": "Tyre condition",
+      "aliases": [],
+      "values": [
+        "good",
+        "cut",
+        "bulge",
+        "uneven_wear"
+      ]
+    },
+    {
+      "key": "rtg_drive_chain_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "good",
+      "margin": null,
+      "label": "Wheel drive chain",
+      "aliases": [],
+      "values": [
+        "good",
+        "slack",
+        "dry_or_worn"
+      ]
+    },
+    {
+      "key": "rtg_wheel_turn_signal",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "at_position",
+      "margin": null,
+      "label": "Wheel turning position signal",
+      "aliases": [],
+      "values": [
+        "at_position",
+        "between_positions",
+        "missing"
+      ]
+    },
+    {
+      "key": "rtg_turn_hyd_pressure_bar",
+      "type": "number",
+      "unit": "bar",
+      "normal_op": "gte",
+      "normal_value": 140,
+      "margin": 5,
+      "label": "Wheel turning hydraulic pressure",
+      "aliases": [],
+      "range": [
+        0,
+        250
+      ]
+    },
+    {
+      "key": "rtg_turn_lock_pin",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "engaged",
+      "margin": null,
+      "label": "Wheel turning lock pin",
+      "aliases": [],
+      "values": [
+        "engaged",
+        "not_engaged",
+        "stuck"
+      ]
+    },
+    {
+      "key": "rtg_guide_sensor_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "clear",
+      "margin": null,
+      "label": "Lane guide sensor",
+      "aliases": [],
+      "values": [
+        "clear",
+        "dirty",
+        "misaligned"
+      ]
+    },
+    {
+      "key": "rtg_guide_signal",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "steady",
+      "margin": null,
+      "label": "Lane guide signal",
+      "aliases": [],
+      "values": [
+        "steady",
+        "drops_at_one_place",
+        "absent"
+      ]
+    },
+    {
+      "key": "rtg_gantry_encoder_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "steady",
+      "margin": null,
+      "label": "Gantry wheel encoder signal",
+      "aliases": [],
+      "values": [
+        "steady",
+        "jumping",
+        "no_signal"
+      ]
+    },
+    {
+      "key": "rtg_sway_sensor_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "steady",
+      "margin": null,
+      "label": "Sway angle sensor",
+      "aliases": [],
+      "values": [
+        "steady",
+        "offset",
+        "no_signal"
+      ]
+    },
+    {
+      "key": "rtg_antisway_rope_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "tight",
+      "margin": null,
+      "label": "Anti-sway rope",
+      "aliases": [],
+      "values": [
+        "tight",
+        "slack"
+      ]
+    },
+    {
+      "key": "rtg_antisway_damper_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "holding",
+      "margin": null,
+      "label": "Anti-sway damper",
+      "aliases": [],
+      "values": [
+        "holding",
+        "no_torque",
+        "overheated"
+      ]
+    },
+    {
+      "key": "rtg_hoist_brake_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "full_release",
+      "margin": null,
+      "label": "Hoist brake release",
+      "aliases": [],
+      "values": [
+        "full_release",
+        "slow_release",
+        "not_releasing"
+      ]
+    },
+    {
+      "key": "rtg_trolley_cable_chain",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "good",
+      "margin": null,
+      "label": "Trolley cable chain",
+      "aliases": [],
+      "values": [
+        "good",
+        "snagged",
+        "broken_link"
+      ]
+    },
+    {
+      "key": "rtg_stack_laser_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "clear",
+      "margin": null,
+      "label": "Stack height laser distance sensor",
+      "aliases": [],
+      "values": [
+        "clear",
+        "dirty_window",
+        "misaligned"
+      ]
+    },
+    {
+      "key": "rtg_row_flag_switch",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "made_at_row",
+      "margin": null,
+      "label": "Trolley row position switch",
+      "aliases": [],
+      "values": [
+        "made_at_row",
+        "not_made",
+        "stuck_on"
+      ]
+    },
+    {
+      "key": "rtg_bay_position_state",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "matches",
+      "margin": null,
+      "label": "Gantry bay position against the yard marks",
+      "aliases": [],
+      "values": [
+        "matches",
+        "drifting",
+        "no_signal"
+      ]
+    },
+    {
+      "key": "rtg_hoist_height_ref",
+      "type": "enum",
+      "unit": null,
+      "normal_op": "eq",
+      "normal_value": "valid",
+      "margin": null,
+      "label": "Hoist height reference",
+      "aliases": [],
+      "values": [
+        "valid",
+        "lost"
+      ]
     }
   ],
   "evidence_types": [
@@ -1081,6 +1516,94 @@
         "anemometer_state",
         "boom_latch_by_eye"
       ]
+    },
+    {
+      "id": "rtg_power_screen",
+      "name": "Engine, battery and DC bus screen in the yard crane monitoring system",
+      "category": "monitoring_screen",
+      "cost": 0.1,
+      "r": 0.7,
+      "allowed": true,
+      "provides": [
+        "rtg_fuel_level_pct",
+        "rtg_start_battery_v",
+        "rtg_cell_balance_state",
+        "rtg_pack_contactor_state",
+        "rtg_dc_precharge_state",
+        "rtg_brake_resistor_state"
+      ]
+    },
+    {
+      "id": "rtg_travel_screen",
+      "name": "Gantry travel and steering screen in the yard crane monitoring system",
+      "category": "monitoring_screen",
+      "cost": 0.1,
+      "r": 0.7,
+      "allowed": true,
+      "provides": [
+        "rtg_wheel_turn_signal",
+        "rtg_turn_hyd_pressure_bar",
+        "rtg_guide_signal",
+        "rtg_gantry_encoder_state",
+        "rtg_sway_sensor_state"
+      ]
+    },
+    {
+      "id": "rtg_position_screen",
+      "name": "Position and stacking screen in the yard crane monitoring system",
+      "category": "monitoring_screen",
+      "cost": 0.1,
+      "r": 0.7,
+      "allowed": true,
+      "provides": [
+        "rtg_row_flag_switch",
+        "rtg_bay_position_state",
+        "rtg_hoist_height_ref"
+      ]
+    },
+    {
+      "id": "rtg_engine_walkround",
+      "name": "Engine room and electrical room inspection with the engine stopped",
+      "category": "external_visual",
+      "cost": 0.4,
+      "r": 0.5,
+      "allowed": true,
+      "provides": [
+        "rtg_fuel_filter_state",
+        "rtg_radiator_state",
+        "rtg_battery_cooling_state",
+        "rtg_drive_cabinet_cooling"
+      ]
+    },
+    {
+      "id": "rtg_wheel_walkround",
+      "name": "Wheel, tyre and turning gear inspection at ground level",
+      "category": "external_visual",
+      "cost": 0.4,
+      "r": 0.5,
+      "allowed": true,
+      "provides": [
+        "rtg_tyre_pressure_kpa",
+        "rtg_tyre_condition",
+        "rtg_drive_chain_state",
+        "rtg_turn_lock_pin",
+        "rtg_guide_sensor_state"
+      ]
+    },
+    {
+      "id": "rtg_trolley_walkround",
+      "name": "Trolley, hoist and anti-sway inspection from the trolley platform",
+      "category": "external_visual",
+      "cost": 0.5,
+      "r": 0.5,
+      "allowed": true,
+      "provides": [
+        "rtg_hoist_brake_state",
+        "rtg_trolley_cable_chain",
+        "rtg_antisway_rope_state",
+        "rtg_antisway_damper_state",
+        "rtg_stack_laser_state"
+      ]
     }
   ],
   "manuals": [
@@ -1110,6 +1633,17 @@
       "source": "data/synthetic/manuals/SYN-STS40-v1.md",
       "pages": 31,
       "sha256": "1fd351123fcb44135b90cd74e11c79b8ac1ee6a19ec8f7bec1864ba1bf24d1b1"
+    },
+    {
+      "id": "SYN-RTG16",
+      "version": "1",
+      "applies_to": [
+        "PL-RTG16"
+      ],
+      "effective_date": "2026-12-08",
+      "source": "data/synthetic/manuals/SYN-RTG16-v1.md",
+      "pages": 25,
+      "sha256": "04fbc2f7022d2050677a95b4445833ead5ede7536e51aadfa0174c7f09c81d63"
     }
   ],
   "faults": [
@@ -3422,6 +3956,1342 @@
       "code": "OTHER",
       "description": "No fault code, or a symptom not in the manual",
       "manual": "SYN-STS40",
+      "page": null,
+      "causes": []
+    },
+    {
+      "model": "PL-RTG16",
+      "code": "EG01",
+      "description": "Engine generator set fault",
+      "manual": "SYN-RTG16",
+      "page": 5,
+      "causes": [
+        {
+          "name": "fuel_low",
+          "title": "Fuel tank nearly empty",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "rtg_fuel_level_pct",
+              "cell": "ABNORMAL",
+              "op": "lt",
+              "value": 15,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_fuel_filter_state",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rtg_start_battery_v",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Fuel system",
+          "signs": "The engine surges and then stops under a heavy lift; it restarts and runs for a short time only; the refuelling round was missed or the crane worked a long shift.",
+          "procedure": {
+            "title": "Refuel and bleed the fuel system",
+            "steps": [
+              "Park the crane at the refuelling point and stop the engine",
+              "Fill the tank and check the tank cap seal",
+              "Bleed the fuel line with the hand pump until no air comes out",
+              "Start the engine and run it without load for five minutes"
+            ],
+            "preconditions": [
+              "Engine stopped and start battery isolated",
+              "Crane parked clear of the truck lane with wheels chocked"
+            ]
+          }
+        },
+        {
+          "name": "fuel_filter_blocked",
+          "title": "Fuel filter clogged or water in the bowl",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_fuel_filter_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "clogged",
+                "water_in_bowl"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_fuel_level_pct",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rtg_start_battery_v",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Fuel system",
+          "signs": "The engine loses power when hoisting a heavy container but idles normally; there is plenty of fuel in the tank; water or dark sludge can be seen in the filter bowl.",
+          "procedure": {
+            "title": "Drain the water bowl and replace the fuel filter",
+            "steps": [
+              "Drain the water bowl into a container",
+              "Replace the filter element and its seal",
+              "Bleed the fuel line with the hand pump",
+              "Run the engine and hoist a heavy container to confirm full power"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Engine stopped and start battery isolated",
+              "Crane parked clear of the truck lane with wheels chocked"
+            ]
+          }
+        },
+        {
+          "name": "start_battery_weak",
+          "title": "Engine start battery weak",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_start_battery_v",
+              "cell": "ABNORMAL",
+              "op": "lt",
+              "value": 24,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_fuel_level_pct",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Engine start battery",
+          "signs": "The starter turns slowly or only clicks; the cab lights dim when the start key is turned; the crane stood unused for some days or the morning is cold.",
+          "procedure": {
+            "title": "Charge or replace the engine start batteries",
+            "steps": [
+              "Clean and tighten the battery terminals",
+              "Measure each battery after a rest of ten minutes",
+              "Charge the pair, or replace both if one will not hold charge",
+              "Start the engine three times in a row and check the charging voltage"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane parked clear of the truck lane with wheels chocked"
+            ]
+          }
+        },
+        {
+          "name": "radiator_blocked",
+          "title": "Radiator fins blocked or coolant low",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_radiator_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "fins_blocked",
+                "coolant_low"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_fuel_level_pct",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Engine cooling",
+          "signs": "The engine temperature warning comes on in the afternoon or after a run of lifts; dust and paper are packed into the radiator face; a sweet smell or a wet patch under the engine.",
+          "procedure": {
+            "title": "Clean the radiator and restore the coolant level",
+            "steps": [
+              "Let the engine cool before opening the coolant cap",
+              "Blow the radiator fins clean from the fan side",
+              "Find and repair any coolant leak, then top up to the mark",
+              "Run the engine under load and watch the temperature settle"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Engine stopped and start battery isolated",
+              "Crane parked clear of the truck lane with wheels chocked"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-RTG16",
+      "code": "BP02",
+      "description": "Hybrid battery pack fault",
+      "manual": "SYN-RTG16",
+      "page": 7,
+      "causes": [
+        {
+          "name": "pack_cooling_lost",
+          "title": "Battery pack cooling fan stopped or filter blocked",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "rtg_battery_cooling_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "fan_stopped",
+                "filter_blocked"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_cell_balance_state",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rtg_pack_contactor_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Battery pack",
+          "signs": "The pack temperature warning appears on hot days; the crane limits hoist speed by itself; no air moves at the battery room outlet or the inlet filter is grey with dust.",
+          "procedure": {
+            "title": "Restore battery pack cooling",
+            "steps": [
+              "Check the cooling fan breaker and that the fan turns freely",
+              "Clean or replace the inlet filter",
+              "Replace a seized fan",
+              "Run the crane and confirm the pack temperature falls"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Battery pack isolated and DC bus discharged"
+            ]
+          }
+        },
+        {
+          "name": "module_out_of_balance",
+          "title": "One battery module lower than the others",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_cell_balance_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "one_module_low",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_battery_cooling_state",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rtg_pack_contactor_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Battery pack",
+          "signs": "The pack shows full but empties quickly; the engine starts more often than it used to; the same module is always the lowest on the screen.",
+          "procedure": {
+            "title": "Balance or replace the low battery module",
+            "steps": [
+              "Note which module reads low and by how much",
+              "Run the balancing charge and compare again",
+              "Replace the module if it is still low after balancing",
+              "Work ten lifts and confirm the modules stay together"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Battery pack isolated and DC bus discharged"
+            ]
+          }
+        },
+        {
+          "name": "pack_contactor_open",
+          "title": "Battery pack main contactor not closing",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "rtg_pack_contactor_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "stays_open",
+                "chattering"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_battery_cooling_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Battery pack contactor",
+          "signs": "The crane runs on the engine alone and fuel use is high; no clunk from the battery room at start-up, or a rattling sound; lowering a container no longer charges the pack.",
+          "procedure": {
+            "title": "Repair the battery pack main contactor circuit",
+            "steps": [
+              "Check the contactor control fuse and the coil supply",
+              "Inspect the contactor tips for burning",
+              "Replace the contactor or the failed fuse",
+              "Start up and confirm the pack charges while lowering"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Battery pack isolated and DC bus discharged"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-RTG16",
+      "code": "DB03",
+      "description": "DC bus and drive fault",
+      "manual": "SYN-RTG16",
+      "page": 9,
+      "causes": [
+        {
+          "name": "precharge_timeout",
+          "title": "DC bus pre-charge not completing",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_dc_precharge_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "times_out",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_brake_resistor_state",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rtg_drive_cabinet_cooling",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "DC bus",
+          "signs": "The drives never become ready after start-up; the fault comes at once, before any motion; often after the crane was switched off and on again quickly.",
+          "procedure": {
+            "title": "Repair the DC bus pre-charge circuit",
+            "steps": [
+              "Wait the discharge time on the cabinet label and prove the bus dead",
+              "Check the pre-charge resistor and its fuse",
+              "Check that the pre-charge contactor pulls in",
+              "Replace the failed part and start up three times"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Battery pack isolated and DC bus discharged"
+            ]
+          }
+        },
+        {
+          "name": "brake_resistor_failed",
+          "title": "Braking resistor open or overheated",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_brake_resistor_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "open_circuit",
+                "overheated"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_dc_precharge_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Braking resistor",
+          "signs": "The trip comes while lowering a heavy container or stopping the gantry; hot air or a burnt smell from the resistor bank on the roof; hoisting works normally.",
+          "procedure": {
+            "title": "Replace the failed braking resistor element",
+            "steps": [
+              "Let the resistor bank cool",
+              "Measure each element and find the open one",
+              "Replace the element and clean the air path through the bank",
+              "Lower a heavy container at full speed and confirm no trip"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Battery pack isolated and DC bus discharged",
+              "Fall protection worn and anchored"
+            ]
+          }
+        },
+        {
+          "name": "drive_cabinet_hot",
+          "title": "Drive cabinet fan stopped or filter blocked",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "rtg_drive_cabinet_cooling",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "fan_stopped",
+                "filter_blocked"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_dc_precharge_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Drive cabinet",
+          "signs": "Drive trips come after an hour or more of work and clear after a rest; the electrical room is hot to walk into; the cabinet filter mat is dark with dust.",
+          "procedure": {
+            "title": "Restore drive cabinet cooling",
+            "steps": [
+              "Replace the cabinet filter mats",
+              "Check each cabinet fan runs and replace a stopped one",
+              "Check the electrical room air conditioner is cooling",
+              "Work for an hour and confirm the drive temperature stays normal"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-RTG16",
+      "code": "GW04",
+      "description": "Gantry wheel drive fault",
+      "manual": "SYN-RTG16",
+      "page": 11,
+      "causes": [
+        {
+          "name": "tyre_pressure_low",
+          "title": "Tyre pressure low",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "rtg_tyre_pressure_kpa",
+              "cell": "ABNORMAL",
+              "op": "lt",
+              "value": 900,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_tyre_condition",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rtg_drive_chain_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Tyres",
+          "signs": "One corner sits lower and the tyre bulges at the ground; the crane pulls to that side when travelling; the gantry motor on that side draws more current.",
+          "procedure": {
+            "title": "Inflate the tyre and find the leak",
+            "steps": [
+              "Stand to the side of the tyre, never in front of the rim",
+              "Inflate inside the safety cage or with a clip-on chuck and a long hose",
+              "Check the valve and the rim seat with soapy water",
+              "Measure the pressure again after one hour"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane parked clear of the truck lane with wheels chocked",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "tyre_damaged",
+          "title": "Tyre cut, bulged or unevenly worn",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_tyre_condition",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "cut",
+                "bulge",
+                "uneven_wear"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_drive_chain_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Tyres",
+          "signs": "A thump once per wheel turn; cord showing in a cut or a lump on the side wall; one tyre worn smooth on one edge.",
+          "procedure": {
+            "title": "Replace the damaged tyre",
+            "steps": [
+              "Take the crane out of service and keep people away from the tyre",
+              "Deflate the tyre fully before loosening any wheel nut",
+              "Jack and support the corner on rated stands",
+              "Fit the replacement wheel and tighten the nuts in the cross pattern",
+              "Inflate to the pressure on the plate and check the nuts again after the first shift"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Crane parked clear of the truck lane with wheels chocked",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "drive_chain_slack",
+          "title": "Wheel drive chain slack or worn",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_drive_chain_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "slack",
+                "dry_or_worn"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_tyre_condition",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Wheel drive",
+          "signs": "A clatter from one wheel corner when the gantry starts or reverses; the chain hangs in a belly or looks dry and red; the crane jerks at low gantry speed.",
+          "procedure": {
+            "title": "Tension and lubricate the wheel drive chain",
+            "steps": [
+              "Remove the chain guard",
+              "Measure the chain sag and the wear against the marks",
+              "Replace a chain past the wear mark, otherwise set the tension",
+              "Lubricate and refit the guard",
+              "Travel both ways and listen at that corner"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Crane parked clear of the truck lane with wheels chocked"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-RTG16",
+      "code": "WT05",
+      "description": "Wheel turning fault",
+      "manual": "SYN-RTG16",
+      "page": 13,
+      "causes": [
+        {
+          "name": "turn_sensor_not_seen",
+          "title": "Wheel turning position sensor not seen",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "rtg_wheel_turn_signal",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "between_positions",
+                "missing"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_turn_hyd_pressure_bar",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rtg_turn_lock_pin",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Wheel turning gear",
+          "signs": "All wheels have turned fully by eye, but the screen does not show the new direction; gantry travel stays blocked after the turn; mud or a bent bracket at one corner.",
+          "procedure": {
+            "title": "Reset the wheel turning position sensor",
+            "steps": [
+              "Find the corner whose position is not seen",
+              "Clean the sensor and its target",
+              "Set the gap and lock the bracket",
+              "Turn the wheels to both positions three times and confirm the signals"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Crane parked clear of the truck lane with wheels chocked"
+            ]
+          }
+        },
+        {
+          "name": "turn_pressure_low",
+          "title": "Wheel turning hydraulic pressure low",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_turn_hyd_pressure_bar",
+              "cell": "ABNORMAL",
+              "op": "lt",
+              "value": 140,
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_turn_lock_pin",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Wheel turning hydraulic unit",
+          "signs": "The wheels turn slowly or stop part way; the turning pump whines; oil on the ground under a turning cylinder or a low level in the tank sight glass.",
+          "procedure": {
+            "title": "Restore wheel turning hydraulic pressure",
+            "steps": [
+              "Check the oil level and look for leaking hoses and cylinders",
+              "Repair the leak and refill to the mark",
+              "Check the pump and the relief valve setting against the plate",
+              "Turn the wheels to both positions and confirm the pressure holds"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Crane parked clear of the truck lane with wheels chocked"
+            ]
+          }
+        },
+        {
+          "name": "turn_lock_pin_out",
+          "title": "Wheel turning lock pin not engaged",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_turn_lock_pin",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "not_engaged",
+                "stuck"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_turn_hyd_pressure_bar",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Wheel turning lock pin",
+          "signs": "The wheels reach the new position but one pin stays out; the pin is rusty or packed with dirt; the crane refuses to travel after turning.",
+          "procedure": {
+            "title": "Free and grease the wheel turning lock pin",
+            "steps": [
+              "Find the corner whose pin is out",
+              "Clean the pin and its hole and remove burrs",
+              "Grease the pin and check its cylinder or spring",
+              "Turn the wheels both ways and confirm every pin drops in"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Crane parked clear of the truck lane with wheels chocked"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-RTG16",
+      "code": "AS06",
+      "description": "Gantry auto-steering fault",
+      "manual": "SYN-RTG16",
+      "page": 15,
+      "causes": [
+        {
+          "name": "guide_sensor_dirty",
+          "title": "Lane guide sensor dirty or knocked out of line",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "rtg_guide_sensor_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "dirty",
+                "misaligned"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_guide_signal",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rtg_gantry_encoder_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Lane guide sensor",
+          "signs": "The crane wanders in every lane and the operator must correct by hand; mud or rubber dust covers the sensor under the sill beam; the bracket shows a fresh knock.",
+          "procedure": {
+            "title": "Clean and align the lane guide sensor",
+            "steps": [
+              "Clean the sensor face",
+              "Check the bracket and the height above the ground against the plate",
+              "Align the sensor to the centre mark",
+              "Travel one full lane on auto-steering and watch the offset"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane parked clear of the truck lane with wheels chocked"
+            ]
+          }
+        },
+        {
+          "name": "guide_line_broken",
+          "title": "Lane guide line damaged in the pavement",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_guide_signal",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "drops_at_one_place",
+                "absent"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_guide_sensor_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Yard lane guide line",
+          "signs": "Auto-steering drops out at the same place in one lane every time; other lanes are fine; new pavement repair or a deep rut at that place.",
+          "procedure": {
+            "title": "Report and bridge the damaged lane guide line",
+            "steps": [
+              "Mark the place where the signal drops",
+              "Steer by hand through that place at low speed",
+              "Report the location to the yard civil team for repair",
+              "After the repair, travel the lane on auto-steering"
+            ],
+            "preconditions": []
+          }
+        },
+        {
+          "name": "gantry_encoder_fault",
+          "title": "Gantry wheel encoder signal unstable",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_gantry_encoder_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "jumping",
+                "no_signal"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_guide_sensor_state",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rtg_guide_signal",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Gantry encoder",
+          "signs": "The crane crabs, with one side ahead of the other; the two side speeds on the screen do not agree at steady travel; the steering corrects in jerks.",
+          "procedure": {
+            "title": "Repair the gantry wheel encoder",
+            "steps": [
+              "Find the side whose speed reading jumps",
+              "Check the encoder coupling, cable and plug",
+              "Replace the faulty part",
+              "Travel one lane and confirm both sides read the same speed"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Crane parked clear of the truck lane with wheels chocked"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-RTG16",
+      "code": "SW07",
+      "description": "Anti-sway fault",
+      "manual": "SYN-RTG16",
+      "page": 17,
+      "causes": [
+        {
+          "name": "sway_sensor_offset",
+          "title": "Sway angle sensor out of calibration or not reading",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "rtg_sway_sensor_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "offset",
+                "no_signal"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_antisway_rope_state",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rtg_antisway_damper_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Sway angle sensor",
+          "signs": "The spreader hangs still but the screen shows an angle; the trolley makes small corrections with no sway to correct; the fault started after work on the trolley.",
+          "procedure": {
+            "title": "Calibrate the sway angle sensor",
+            "steps": [
+              "Hang the empty spreader free in calm wind",
+              "Check the sensor mounting and its plug",
+              "Zero the sensor with the spreader still",
+              "Make three trolley moves and confirm the spreader settles"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Wind below the working limit",
+              "Fall protection worn and anchored"
+            ]
+          }
+        },
+        {
+          "name": "antisway_rope_slack",
+          "title": "Anti-sway rope slack",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_antisway_rope_state",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "slack",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_antisway_damper_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Anti-sway rope",
+          "signs": "The spreader keeps swinging for a long time after the trolley stops; one of the diagonal ropes hangs loose; landing on a container takes several tries.",
+          "procedure": {
+            "title": "Tension the anti-sway rope",
+            "steps": [
+              "Land the spreader",
+              "Inspect the slack rope along its length and at both ends",
+              "Tension to the mark on the tensioner",
+              "Make three trolley moves and time how fast the swing dies"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack",
+              "Fall protection worn and anchored"
+            ]
+          }
+        },
+        {
+          "name": "antisway_damper_failed",
+          "title": "Anti-sway damper gives no torque",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "rtg_antisway_damper_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "no_torque",
+                "overheated"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_antisway_rope_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Anti-sway damper",
+          "signs": "The anti-sway ropes are tight but the swing is not damped; one damper drum turns freely by hand; a hot or burnt smell at the damper.",
+          "procedure": {
+            "title": "Replace the anti-sway damper",
+            "steps": [
+              "Land the spreader and take the tension off the anti-sway rope",
+              "Check the damper supply and its plug",
+              "Replace the damper unit if the supply is good",
+              "Tension the rope and make three trolley moves"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack",
+              "Fall protection worn and anchored"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-RTG16",
+      "code": "HT08",
+      "description": "Hoist and trolley fault",
+      "manual": "SYN-RTG16",
+      "page": 19,
+      "causes": [
+        {
+          "name": "hoist_speed_feedback",
+          "title": "Hoist speed feedback unstable or lost",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "hoist_encoder_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "jumping",
+                "no_signal"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_hoist_brake_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist encoder",
+          "signs": "The hoist hunts at steady speed or trips as soon as it is commanded; a ticking sound at the back of the hoist motor; the fault started after rain or washing.",
+          "procedure": {
+            "title": "Repair the hoist speed feedback",
+            "steps": [
+              "Remove the encoder cover",
+              "Check the coupling, the plug and the cable for water and looseness",
+              "Replace the worn or wet part",
+              "Run the hoist slowly up and down and confirm a steady speed reading"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "hoist_brake_slow",
+          "title": "Hoist brake slow to release",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_hoist_brake_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "slow_release",
+                "not_releasing"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "hoist_encoder_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist brake",
+          "signs": "The hoist motor hums and strains before the load moves; a hot smell from the brake after a few lifts; the first lift of a cold morning is the worst.",
+          "procedure": {
+            "title": "Service the hoist brake release",
+            "steps": [
+              "Confirm the spreader is landed and the ropes are slack",
+              "Check the brake supply and the release unit",
+              "Set the air gap to the value on the brake plate",
+              "Release and close the brake ten times without load",
+              "Lift a light container and confirm a clean start"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "cable_chain_snagged",
+          "title": "Trolley cable chain snagged or broken",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_trolley_cable_chain",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "snagged",
+                "broken_link"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Trolley cable chain",
+          "signs": "Trolley trips come at the same place on the girder; the cable chain lies twisted in its trough; a cracking noise when the trolley passes that place.",
+          "procedure": {
+            "title": "Free and repair the trolley cable chain",
+            "steps": [
+              "Stop trolley travel",
+              "Clear the trough and lay the chain straight",
+              "Replace broken links and any cable with a damaged sheath",
+              "Travel the full girder length slowly and watch the chain"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Fall protection worn and anchored"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-RTG16",
+      "code": "SL09",
+      "description": "Spreader lock fault",
+      "manual": "SYN-RTG16",
+      "page": 21,
+      "causes": [
+        {
+          "name": "landing_sensor_bent",
+          "title": "Landing sensor bracket bent or its pin seized",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "landed_signal",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "partial",
+                "none"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "spreader_link",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Spreader landing sensor",
+          "signs": "The spreader sits flat on the container but the locks stay blocked; one landed light is off; that corner took a knock from a cell guide or a container edge.",
+          "procedure": {
+            "title": "Straighten the landing sensor bracket and free the pin",
+            "steps": [
+              "Find the corner without a landed signal",
+              "Free the pin and check that it springs back",
+              "Straighten or replace the bracket and set the sensor gap",
+              "Land on a container three times and confirm all four signals"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "lock_signal_disagrees",
+          "title": "One twistlock signal disagrees with the others",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "twistlock_feedback",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "one_differs",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "spreader_link",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "landed_signal",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Spreader twistlock",
+          "signs": "All four locks turn by eye; one lock light is the odd one out; the fault follows a hard landing in the stack.",
+          "procedure": {
+            "title": "Reset the odd twistlock signal sensor",
+            "steps": [
+              "Find the corner whose signal is the odd one",
+              "Check the sensor, its target and its plug",
+              "Set the gap and lock the bracket",
+              "Lock and unlock five times on a container and confirm the signals"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        },
+        {
+          "name": "headblock_plug_loose",
+          "title": "Spreader cable plug loose at the headblock",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "spreader_link",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "intermittent",
+                "lost"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            }
+          ],
+          "component": "Spreader cable",
+          "signs": "Several spreader lights flicker together; the fault comes when the spreader swings or just after a spreader change; the plug latch is not fully home.",
+          "procedure": {
+            "title": "Re-seat the spreader cable plug",
+            "steps": [
+              "Land the spreader and switch off spreader power",
+              "Open the plug and check for water and bent pins",
+              "Dry or replace the plug, then close the latch fully",
+              "Confirm every spreader signal with the spreader hanging and landed"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Spreader landed and ropes slack"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-RTG16",
+      "code": "CP10",
+      "description": "Container position detection fault",
+      "manual": "SYN-RTG16",
+      "page": 23,
+      "causes": [
+        {
+          "name": "stack_laser_dirty",
+          "title": "Stack height laser distance sensor dirty or out of line",
+          "frequency": "common",
+          "conditions": [
+            {
+              "key": "rtg_stack_laser_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "dirty_window",
+                "misaligned"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_hoist_height_ref",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rtg_row_flag_switch",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Stack height sensor",
+          "signs": "The crane slows far above the stack or refuses to lower over an empty slot; the stack height on the screen is wrong in every row; worse after rain or on dusty days.",
+          "procedure": {
+            "title": "Clean and align the stack height laser distance sensor",
+            "steps": [
+              "Clean the sensor window with a soft cloth",
+              "Check the bracket for knocks and loose bolts",
+              "Align the sensor to the reference mark on the ground",
+              "Compare the measured height with a stack of known height"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Fall protection worn and anchored"
+            ]
+          }
+        },
+        {
+          "name": "row_switch_not_made",
+          "title": "Trolley row position switch not made or stuck",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_row_flag_switch",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "not_made",
+                "stuck_on"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_stack_laser_state",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rtg_hoist_height_ref",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Trolley row switch",
+          "signs": "The trolley stops over the row, but the row number on the screen is wrong or blank; the trouble is at one row only; the switch flag on the girder is bent or loose.",
+          "procedure": {
+            "title": "Reset the trolley row position switch",
+            "steps": [
+              "Park the trolley at the row that is not seen",
+              "Check the switch, its flag and its cable",
+              "Set the gap, or replace a switch that does not change state",
+              "Travel across all rows and confirm each row number"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane isolated, locked out and tagged",
+              "Fall protection worn and anchored"
+            ]
+          }
+        },
+        {
+          "name": "bay_position_drift",
+          "title": "Gantry bay position drifting from the yard marks",
+          "frequency": "occasional",
+          "conditions": [
+            {
+              "key": "rtg_bay_position_state",
+              "cell": "ABNORMAL",
+              "op": "in",
+              "value": [
+                "drifting",
+                "no_signal"
+              ],
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_row_flag_switch",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rtg_stack_laser_state",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Gantry position encoder",
+          "signs": "The crane stops a little short of the bay mark or a little past it; the error grows with the distance travelled and is worse on wet pavement; the truck driver has to move to meet the spreader.",
+          "procedure": {
+            "title": "Re-reference the gantry bay position",
+            "steps": [
+              "Check the measuring wheel or encoder for slip and wear",
+              "Check the encoder cable and plug",
+              "Replace the worn part",
+              "Drive to the reference mark and set the bay position",
+              "Travel five bays and compare with the yard marks"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Crane parked clear of the truck lane with wheels chocked"
+            ]
+          }
+        },
+        {
+          "name": "height_reference_lost",
+          "title": "Hoist height reference lost",
+          "frequency": "rare",
+          "conditions": [
+            {
+              "key": "rtg_hoist_height_ref",
+              "cell": "ABNORMAL",
+              "op": "eq",
+              "value": "lost",
+              "strength": "strong",
+              "exclusive": false
+            },
+            {
+              "key": "rtg_stack_laser_state",
+              "cell": "NORMAL"
+            },
+            {
+              "key": "rtg_row_flag_switch",
+              "cell": "NORMAL"
+            }
+          ],
+          "component": "Hoist position encoder",
+          "signs": "After a power cut or an encoder change the hoist moves only at creep speed; the height on the screen shows dashes; stacking is blocked in every row.",
+          "procedure": {
+            "title": "Re-reference the hoist height",
+            "steps": [
+              "Raise the empty spreader slowly to the upper reference limit switch",
+              "Confirm the height value is taken over at the switch",
+              "Lower to the ground and compare the reading with the zero mark",
+              "Stack one container on a stack of known height"
+            ],
+            "preconditions": [
+              "Work permit issued",
+              "Wind below the working limit"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "model": "PL-RTG16",
+      "code": "OTHER",
+      "description": "No fault code, or a symptom not in the manual",
+      "manual": "SYN-RTG16",
       "page": null,
       "causes": []
     }

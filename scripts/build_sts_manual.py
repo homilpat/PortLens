@@ -6,9 +6,11 @@ Writes data/synthetic/manuals/SYN-STS40-v1.md and replaces the PL-STS40 entries 
 """
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 MODEL, MANUAL, VERSION = "PL-STS40", "SYN-STS40", "1"
+VARIANT, ASSETS = "ship-to-shore container crane", ["QC-01", "QC-02"]
 PERMIT = "Work permit issued"
 LOTO = "Crane isolated, locked out and tagged"
 GROUND = "Spreader landed and ropes slack"
@@ -486,13 +488,16 @@ Rope discard decisions follow the current rope inspection standard used by the t
 """
 
 
-def build():
+def build(data=None):
+    """data: a module holding MODEL, MANUAL, VERSION, VARIANT, ASSETS, KEYS, EVIDENCE, FAULTS, INTRO, APPENDIX."""
+    d = data or sys.modules[__name__]
+    MODEL, MANUAL, VERSION, KEYS, EVIDENCE, FAULTS = d.MODEL, d.MANUAL, d.VERSION, d.KEYS, d.EVIDENCE, d.FAULTS
     labels = {k["key"]: k for k in KEYS}
     seed_path = Path("data/synthetic/seed.json")
     seed = json.loads(seed_path.read_text(encoding="utf-8"))
     labels = {**{k["key"]: k for k in seed["observation_keys"] if k["key"] not in labels}, **labels}
     provided = {key for e in EVIDENCE for key in e[5]} | {key for e in seed["evidence_types"] for key in e["provides"]}
-    md, page, faults = [INTRO], 4, []
+    md, page, faults = [d.INTRO], 4, []
     for e in EVIDENCE:
         md.append(f"- **{e[1]}**: " + "; ".join(labels[k]["label"] for k in e[5]))
     for code, description, causes in FAULTS:
@@ -517,7 +522,7 @@ def build():
                       + "\n".join(f"{n}. {s}" for n, s in enumerate(c["procedure"]["steps"], 1)))
         faults.append({"model": MODEL, "code": code, "description": description, "manual": MANUAL, "page": start,
                        "causes": causes})
-    md.append(f"\n<!-- page {page + 1} -->\n" + APPENDIX)
+    md.append(f"\n<!-- page {page + 1} -->\n" + d.APPENDIX)
     faults.append({"model": MODEL, "code": "OTHER", "description": "No fault code, or a symptom not in the manual",
                    "manual": MANUAL, "page": None, "causes": []})
     out = Path("data/synthetic/manuals") / f"{MANUAL}-v{VERSION}.md"
@@ -527,10 +532,10 @@ def build():
     # replace this model's entries, leave everything else in the seed untouched
     new_keys, new_ev = {k["key"] for k in KEYS}, {e[0] for e in EVIDENCE}
     seed["models"] = [m for m in seed["models"] if m["id"] != MODEL] + [
-        {"id": MODEL, "manufacturer": "PortLens Synthetic", "variant": "ship-to-shore container crane",
+        {"id": MODEL, "manufacturer": "PortLens Synthetic", "variant": d.VARIANT,
          "firmware_scope": ["1.0"]}]
     seed["assets"] = [a for a in seed["assets"] if a["model"] != MODEL] + [
-        {"asset_id": "QC-01", "model": MODEL}, {"asset_id": "QC-02", "model": MODEL}]
+        {"asset_id": a, "model": MODEL} for a in d.ASSETS]
     seed["observation_keys"] = [k for k in seed["observation_keys"] if k["key"] not in new_keys] + KEYS
     seed["evidence_types"] = [e for e in seed["evidence_types"] if e["id"] not in new_ev] + [
         {"id": i, "name": n, "category": c, "cost": cost, "r": r, "allowed": True, "provides": p}
