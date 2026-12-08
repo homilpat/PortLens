@@ -492,7 +492,8 @@ function meansSelect(sel, parts, signs) {
 }
 async function refreshWords() {
   let w; try { w = await api("GET", "/api/wordings?asset_id=" + encodeURIComponent($("asset").value || "")); } catch { return; }  // not a records manager
-  show("wordNone", !w.view.items.length);
+  show("wordNone", !w.view.items.length); listenWords();
+  text("manualCount", (n => n ? ` (${n})` : "")(w.view.items.length + $("manualList").children.length));
   if (document.activeElement && $("wordList").contains(document.activeElement)) return;  // do not redraw under the manager's hands
   if (document.activeElement !== $("wordNewMeans")) meansSelect($("wordNewMeans"), w.view.parts, w.view.signs);
   $("wordList").replaceChildren(...w.view.items.map((x, i) => {
@@ -513,7 +514,13 @@ $("wordAdd").onclick = async () => {
   const done = (await api("POST", "/api/wordings", { word: $("wordNew").value, kind, target: t.join("|"), asset_id: $("asset").value })).view.message;
   $("wordNew").value = ""; await refreshWords(); say(done);
 };
-setInterval(() => { if (!$("manualTab").hidden) refreshWords(); }, 5000);
+let wordPush = null;   // the server tells this screen the moment a word comes in; no asking every few seconds
+function listenWords() {
+  if (wordPush || !window.EventSource) return;
+  wordPush = new EventSource("/api/wordings/stream");
+  wordPush.onmessage = () => refreshWords();
+  wordPush.onerror = () => { wordPush.close(); wordPush = null; };   // not a manager, or signed out
+}
 async function refreshManual() {
   let m; try { m = await api("GET", "/api/manual/pending"); } catch { say(""); return; }  // not a records manager
   show("manualTab"); show("manualNone", !m.view.items.length); text("manualCount", m.view.items.length ? ` (${m.view.items.length})` : "");

@@ -6,11 +6,26 @@ becomes a lasting link when a manager approves it; a wording a manager enters is
 wordings are looked up by the word itself, like a dictionary: slang has no useful vector.
 """
 import re
+import threading
 
 from core.common import DomainError, new_id, now_iso, require_role
 from core.graph import repository as repo
 
 KINDS = {"sign": ("Sign", "text"), "part": ("Component", "name")}
+_changed, _version = threading.Condition(), [0]   # open manager screens wait on this and are told at once
+
+
+def _tell():
+    with _changed:
+        _version[0] += 1
+        _changed.notify_all()
+
+
+def wait(seen, timeout=20):
+    """Block until the waiting list has changed since `seen` (or the timeout passes) -> the current version."""
+    with _changed:
+        _changed.wait_for(lambda: _version[0] != seen, timeout)
+        return _version[0]
 
 
 def _key(model, word):
@@ -30,7 +45,9 @@ def note(db, model, word, said, by, explanation=None, now=None):
         return repo.create(conn, "Wording", f"wording:{new_id()}", key=_key(model, word), text=" ".join(word.split()),
                            model_scope=model, status="pending", said=said, said_by=by, explained=explanation, asked=1,
                            used=0, created_at=now_iso(now), updated_at=now_iso(now))
-    return db.write(tx)
+    out = db.write(tx)
+    _tell()
+    return out
 
 
 def explained(db, model, question, answer):
@@ -38,6 +55,7 @@ def explained(db, model, question, answer):
     for r in db.query("MATCH (w:Wording {model_scope: $m, status: 'pending'}) RETURN w.id AS id, w.text AS t", {"m": model}):
         if r["t"].lower() in question.lower():
             db.write(lambda conn, i=r["id"]: repo.update(conn, "Wording", i, explained=answer[:300]))
+            _tell()
 
 
 def pending(db, actor):
@@ -74,7 +92,9 @@ def approve(db, actor, model, word, kind, target, wid=None, now=None):
                      "CREATE (w)-[:MEANS {approved_by: $by, approved_at: $ts}]->(t)",
                      {"id": id_, "t": found[0]["id"], "by": actor["username"], "ts": now_iso(now)})
         return id_
-    return db.write(tx)
+    out = db.write(tx)
+    _tell()
+    return out
 
 
 def reject(db, actor, wid, now=None):
@@ -82,6 +102,7 @@ def reject(db, actor, wid, now=None):
     if not repo.get(db, "Wording", wid):
         raise DomainError("not_found", "This wording is not in the list any more.")
     db.write(lambda conn: repo.update(conn, "Wording", wid, status="rejected", updated_at=now_iso(now)))
+    _tell()
 
 
 def known(db, model, text):

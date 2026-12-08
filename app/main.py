@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Request, Response, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
 from core import auth, conversation, presenter, wording
@@ -354,6 +354,21 @@ def create_app(store_path=None, seed_path=None):
                          "parts": lists[mine[0]["m"]]["part"] if mine else [],
                          "signs": lists[mine[0]["m"]]["sign"] if mine else []},
                 "refs": {"ids": [r["id"] for r in rows]}}
+
+    @app.get("/api/wordings/stream")
+    def wording_stream(a=Depends(actor)):
+        """Push to the manager's open screen (server-sent events): one line whenever the waiting list changes.
+        shortcut: each open screen holds one worker thread while it waits; fine for a handful of managers on a
+        site server, move to an async queue if many screens stay open."""
+        require_role(a, "manager")
+
+        def events():
+            seen = -1
+            while True:
+                now = wording.wait(seen)
+                yield "data: changed\n\n" if now != seen else ": still here\n\n"   # a comment line keeps the link open
+                seen = now
+        return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
     @app.post("/api/wordings")
     def wording_add(body: WordingIn, a=Depends(actor)):

@@ -84,3 +84,15 @@ def test_managers_see_waiting_words_over_http_and_technicians_do_not(tmp_path):
     assert code == 200 and call(out["rev1"], "GET", "/api/wordings")[1]["view"]["items"] == []
     assert call(out["tech1"], "POST", "/api/wordings", json={"word": "x1", "kind": "part", "target": "y", "asset_id": asset})[0] == 403
     db.close()
+
+
+def test_open_manager_screens_are_told_the_moment_the_waiting_list_changes(db):
+    import threading
+    seen = wording.wait(-1, timeout=0)
+    got = []
+    t = threading.Thread(target=lambda: got.append(wording.wait(seen, timeout=5)))
+    t.start()
+    wording.note(db, "PL-RTG16", "doofer", "the doofer's knackered", "tech")
+    t.join(6)
+    assert got and got[0] != seen                                       # woken by the new word, not by the timeout
+    assert wording.wait(got[0], timeout=0) == got[0]                    # nothing new: the version stays
