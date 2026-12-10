@@ -16,7 +16,7 @@ Port and industrial equipment makers have to support field maintenance remotely,
 
 PortLens runs entirely inside the site network on a local server (with an open-weights OpenAI-compatible model hosted on-site, so nothing leaves the site). PortLens was built and tested against self-hosted **Qwen3-VL 8B** on vLLM; for reproducibility, the demo runs on the hosted **Meta Model API** through the same OpenAI-compatible interface, standing in for the on-site model:
 
-- **Technicians** describe faults in plain, informal words (or upload a photo of a drive fault screen) in a clean role-specific chat UI.
+- **Technicians** describe faults in plain, informal words (or upload a photo of a drive fault screen, with a vision-capable model) in a clean role-specific chat UI.
 - **The model decides** what to look up, ask, record, and propose through four tools (`look_up`, `ask`, `record`, `conclude`), while **the Relate knowledge graph deterministically verifies every step** (fail-closed): manual causes only, confirmed readings rule out causes, checkable readings cannot be bypassed, live-equipment/bypass instructions are refused, and approved manual repair procedures are shown **word for word** (never rewritten by an LLM).
 - **Records managers** watch live conversations, pause the assistant mid-turn, link site slang to real equipment parts or manual signs in real time, and let the turn re-run on the updated graph.
 - **Verified repairs become reusable knowledge** only after before/after readings are recorded and a records manager *who did not perform the repair* approves promotion (two-person rule). Past experience is reused only when equipment model and conditions match, with bounded influence, automatic recurrence decay/quarantine, revocation, and a tamper-evident SHA-256 audit chain.
@@ -33,12 +33,21 @@ PortLens runs entirely inside the site network on a local server (with an open-w
   - **Runtime & Verified Experience Lineage:** `Incident` -> `Observation` (`before`/`after`), `Evidence`, `Hypothesis`, `Recommendation`, `ExecutedAction` -> `Outcome`, `Report` (SHA-256 tamper-checked), `Experience` -[:DERIVED_FROM]-> `Incident` (with `VERIFIED_BY`, `CONFLICTS_WITH`, `RECURRENCE_OF`), `Conversation`, `Wording` -[:MEANS]-> `Component|Sign`, and a global append-only `AuditEvent` hash chain.
   - **Per-Technician Word Layer & Sync:** Each technician has their own `.rl` file (`OwnWord` nodes) merged word-by-word with the server (`/api/sync`) using validated last-write-wins + removal tombstones; managers see aggregated usage across technicians and promote common terms into the site graph.
 
+### The actual graph in the committed store
+
+Drawn from `data/synthetic/portlens.rl` with plain Cypher (`python scripts/draw_graph.py`); the queries are printed under each image.
+
+![Every node and relationship in the committed Relate store](docs/relate-graph-full.png)
+
+![One crane model in the actual Relate store: fault codes, causes, and the signs, parts, readings and repair steps each cause links to](docs/relate-graph-PL-CR01.png)
+
 ---
 
 ## Setup and Run
 
 ### Requirements
 - Python `>= 3.11` (`relate-db==1.5.0`, `fastapi`, `uvicorn`, `langgraph`, `langchain-openai`, `fastembed`)
+- The first run downloads a small local embedding model (`fastembed`, 384-dim); after that everything runs offline.
 
 ```bash
 python -m venv .venv
@@ -104,7 +113,7 @@ Then start the server with the same `uvicorn` command above.
 | Path | Purpose |
 |---|---|
 | `data/synthetic/seed.json` | Synthetic crane models, fault codes, causes, shared/own signs, readings, and approved repair procedures (merged idempotently on startup) |
-| `data/synthetic/portlens.rl` | Pre-built single-file Relate store committed in the repo (1,591 nodes, 2,576 relationships, 384-dim vector indexes — inspect directly or set `PORTLENS_STORE=data/synthetic/portlens.rl`) |
+| `data/synthetic/portlens.rl` | Pre-built single-file Relate store committed in the repo (1,591 nodes, 2,576 relationships, 384-dim vector indexes — inspect directly, or copy it to `storage/portlens.rl` before starting the server, which writes to its store) |
 | `storage/portlens.rl` | Runtime single-file Relate store for the live site graph, incidents, verified experiences, and audit hash chain (git-ignored) |
 | `storage/layers/<user>.rl` | Per-technician single-file Relate store for personal site-word mappings (runtime, git-ignored) |
 | `storage/reports/<year>/PL-*.html` | Immutable issued HTML fault/repair reports with SHA-256 integrity checks |
