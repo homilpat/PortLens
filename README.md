@@ -4,6 +4,8 @@
 
 A closed-network, graph-gated fault-finding assistant for industrial equipment maintenance — built on embedded single-file **Relate**.
 
+**Demo Video (1:55):** [Watch PortLens — Connected Context Demo on YouTube](https://youtu.be/R3dWSN_Jyps)
+
 > **Note:** The company (*Homil Inc.*), equipment models (`PL-CR01`, `PL-ST01`, `PL-STS40`, `PL-RTG16`), fault manuals, and incident examples in this repository are fictional synthetic data created for this demonstration.
 
 ---
