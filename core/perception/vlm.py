@@ -52,7 +52,12 @@ def judge(prompt, name, description, properties):
         return None
     tool = {"type": "function", "function": {"name": name, "description": description, "parameters": {
         "type": "object", "properties": properties, "required": list(properties)}}}
-    msg = llm.bind_tools([tool], tool_choice={"type": "function", "function": {"name": name}}).invoke(prompt)
+    try:
+        msg = llm.bind_tools([tool], tool_choice={"type": "function", "function": {"name": name}}).invoke(prompt)
+    except Exception as e:  # some servers (the Meta Model API) accept only "auto": the prompt asks for the tool instead
+        if "tool_choice" not in str(e):
+            raise
+        msg = llm.bind_tools([tool]).invoke(f"{prompt}\nAnswer only by calling the tool {name}.")
     calls = [c for c in (getattr(msg, "tool_calls", None) or []) if c.get("name") == name]
     return calls[0]["args"] if calls else None
 
