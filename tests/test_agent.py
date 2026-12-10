@@ -1,3 +1,4 @@
+import re
 """Agent (spec §16): the model chooses each step with tool calls; the knowledge graph only gates proposed causes."""
 from typing import Any, Callable
 
@@ -821,8 +822,11 @@ def test_words_that_point_to_no_part_clearly_are_answered_by_choosing_the_part(d
     assert q["text"] == agent.PICK and q["choices"][-1] == agent.NONE_OF_THESE and not asked
     assert t["memory"]["turns"] == 0 and len(q["choices"]) <= agent.PARTS + 1
     part = q["choices"][0]
-    history = [{"q": q["text"], "a": f"the {part.lower()}, yes"}]
-    t = agent.run(db, "PL-CR01", {}, words, history, llm=llm, memory=t["memory"])
+    # words typed instead of a tap are searched again; still unclear: the list once more, no guess
+    again = agent.run(db, "PL-CR01", {}, words, [{"q": q["text"], "a": f"the {part.lower()}, yes"}], llm=llm,
+                      memory=t["memory"])
+    assert again["question"]["text"] == agent.PICK and not asked
+    t = agent.run(db, "PL-CR01", {}, words, [{"q": q["text"], "a": part}], llm=llm, memory=t["memory"])
     assert t["memory"]["state"]["part_picked"] == part and f"chose the part: {part}" in asked[0]
     # a clear description goes straight to the model
     clear = dict(flat, **{probe.order[0]: 0.95})
@@ -931,25 +935,106 @@ def test_the_part_the_technician_chose_limits_the_causes_until_they_name_another
                   [{"q": agent.PICK, "a": part}, {"q": "Is it the left one?", "a": f"no, it's the {other.lower()}"}],
                   llm=Scripted(policy=lambda m: [("ask_technician", {"question": "Which side?"})]),
                   memory={"state": t["memory"]["state"]})
-    assert t["memory"]["state"]["part_picked"] == other
+    assert t["memory"]["state"]["part_picked"] == part           # the harness reads nothing into their words
+    said = []
+
+    def moves(m):  # the model judges their answer is about the other part and records it, then asks
+        said.extend(results(m)[-1:])
+        return [("record", {"their_words": f"it's the {other.lower()}", "about": "part", "value": other})]             if not said else [("ask", {"question": "Which side?"})]
+    t = agent.run(db, "PL-STS40", {}, "the disc is dragging",
+                  [{"q": agent.PICK, "a": part}, {"q": "Is it the left one?", "a": f"no, it's the {other.lower()}"}],
+                  llm=Scripted(policy=moves), memory={"state": t["memory"]["state"]})
+    assert t["memory"]["state"]["part_picked"] == other and said[0].startswith("Recorded")
+    assert t["question"]["text"] == "Which side?"
 
 
-def test_after_none_of_these_the_part_they_type_is_taken(db):
+def test_after_none_of_these_they_say_it_in_their_own_words_and_the_model_judges_it(db, monkeypatch):
     words = "the thing is dragging"
+    monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: None)   # nothing to search with
+    asked = []
     t = agent.run(db, "PL-STS40", {}, words, [{"q": agent.PICK, "a": agent.NONE_OF_THESE}],
-                  llm=Scripted(policy=lambda m: [("ask_technician", {"question": "Which part do you mean?"})]),
+                  llm=Scripted(policy=lambda m: asked.append(1) or [("ask", {"question": "?"})]),
                   memory={"state": {"parts_offered": ["Hoist motor", "Gantry brake"]}})
-    assert t["memory"]["state"]["part_picked"] == ""                      # no part yet: nothing is narrowed
+    assert t["question"]["text"] == agent.SAY_IT and not asked and t["memory"]["state"]["part_picked"] == ""
+    said = []
+
+    def policy(m):
+        said.extend(results(m)[-1:])
+        return [("record", {"their_words": "not the gantry one, the hoist brake", "about": "part",
+                            "value": "Hoist brake"})] if not said else [("ask", {"question": "Is the disc hot?"})]
     t = agent.run(db, "PL-STS40", {}, words, [{"q": agent.PICK, "a": agent.NONE_OF_THESE},
-                                              {"q": "Which part do you mean?", "a": "the hoist brake on the left"}],
-                  llm=Scripted(policy=lambda m: [("ask_technician", {"question": "Is the disc hot?"})]),
-                  memory={"state": t["memory"]["state"]})
-    assert t["memory"]["state"]["part_picked"] == "Hoist brake"
+                                              {"q": agent.SAY_IT, "a": "not the gantry one, the hoist brake"}],
+                  llm=Scripted(policy=policy), memory={"state": t["memory"]["state"]})
+    assert t["memory"]["state"]["part_picked"] == "Hoist brake" and t["question"]["text"] == "Is the disc hot?"
 
 
-def test_a_part_the_technician_denies_is_not_taken_as_chosen():
-    parts = ["Hoist brake", "Gantry brake", "Boom hoist brake"]
-    assert agent.named_parts("it's not the hoist brake, it's the gantry brake", parts) == ["Gantry brake"]
-    assert agent.named_parts("isn't the hoist brake", parts) == []
-    assert agent.named_parts("no, hoist brake for sure. the gantry is fine", parts) == ["Hoist brake"]
-    assert agent.named_parts("the hoist brake on the left", parts) == ["Hoist brake"]
+def test_record_checks_their_words_and_the_part_but_leaves_the_meaning_to_the_model(db):
+    s = agent.Session(db, "PL-STS40", {}, "it's not the hoist brake, it's the gantry brake", [], None)
+    record = {t.name: t for t in agent.build_tools(s)}["record"]
+    assert record.invoke({"their_words": "the gantry brake is hot", "about": "part",
+                          "value": "Gantry brake"}).startswith("Refused: give the technician's own words")
+    assert record.invoke({"their_words": "it's the gantry brake", "about": "part",
+                          "value": "Gantry thing"}).startswith("Refused: that is not a part")
+    assert record.invoke({"their_words": "it's the gantry brake", "about": "part",
+                          "value": "Gantry brake"}).startswith("Recorded")
+    assert {m["component"] for m in s.matrix.values()} == {"Gantry brake"}
+
+
+def test_the_model_sees_four_tools_and_never_the_inner_step_names(db):
+    bound, prompts = [], []
+
+    class Seen(Scripted):
+        def bind_tools(self, tools, **kw):
+            bound.extend(t.name for t in tools)
+            return self
+
+    def policy(m):
+        prompts.append(" ".join(str(x.content) for x in m))
+        if len(prompts) == 1:
+            return [("look_up", {"what": "readings"})]
+        if len(prompts) == 2:
+            return [("look_up", {"what": "nonsense"})]
+        return [("ask", {"question": "Is the brake disc hot?", "choices": ["Hot", "Cold"]})]
+    t = agent.run(db, "PL-CR01", {}, "the hoist kicks out", llm=Seen(policy=policy))
+    assert bound == list(agent.FOUR)
+    assert t["question"]["text"] == "Is the brake disc hot?" and t["question"]["choices"] == ["Hot", "Cold"]
+    inner = {"check_readings", "related_causes", "heard_symptom", "propose_cause", "not_in_manual", "request_reading",
+             "ask_technician", "site_word_answer", "make_plan"}
+    assert not [n for n in inner if re.search(rf"\b{n}\b", " ".join(prompts))]
+    assert 'Refused: what can be: "causes for their words"' in prompts[-1]
+
+
+def test_conclude_goes_through_the_same_checks_as_before(db):
+    s = agent.Session(db, "PL-CR01", {}, "the hoist kicks out", [], None)
+    four = {t.name: t for t in agent.build_tools(s)}
+    assert four["conclude"].invoke({"cause_number": 999, "reason": "x"}).startswith("Refused")
+    assert agent.plain("use propose_cause or check_readings") == 'use conclude or look_up("readings")'
+
+
+def test_the_search_uses_what_the_model_read_as_facts_not_their_guess(db, monkeypatch):
+    queries = []
+    monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: queries.append(text) or None)
+    judge = lambda prompt, name, desc, fields: {"facts": "trips as soon as the stick is pulled; burning smell",  # noqa: E731
+                                                 "guesses": "the drive is cooked", "unknown": ["zorp"]}
+    t = agent.run(db, "PL-CR01", {}, "drive's cooked i reckon, zorp trips on the stick, smells burnt",
+                  llm=Scripted(policy=lambda m: [("ask", {"question": "When did it start?"})]), judge=judge)
+    assert queries and queries[0].startswith("trips as soon as the stick is pulled")
+    assert t["memory"]["state"]["reading"]["guesses"] == "the drive is cooked"
+
+
+def test_a_model_read_works_on_a_server_that_only_accepts_auto_tool_choice(monkeypatch):
+    from core.perception import vlm
+    seen = []
+
+    class Auto:
+        def bind_tools(self, tools, tool_choice=None):
+            if tool_choice:
+                raise ValueError('only "auto" is supported for `tool_choice`')
+            return self
+
+        def invoke(self, prompt):
+            seen.append(prompt)
+            return AIMessage(content="", tool_calls=[{"name": "reading", "args": {"facts": "x"}, "id": "1"}])
+    monkeypatch.setattr(vlm, "chat_model", lambda: Auto())
+    assert vlm.judge("read it", "reading", "d", {"facts": {"type": "string"}}) == {"facts": "x"}
+    assert "calling the tool reading" in seen[0]
