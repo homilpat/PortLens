@@ -6,6 +6,7 @@ import pytest
 from core.audit import chain
 from core.common import DomainError
 from core.experience import service as exp
+from core.graph import repository as repo
 from core.incident import observations as obsmod
 from core.incident import service as svc
 
@@ -237,3 +238,19 @@ def test_outcome_in_the_same_clock_tick_as_the_action_is_accepted(db):
     svc.record_outcome(db, TECH, iid, "success", root_cause_confirmed=False,
                        after=[{"key": "cooling_fan_status", "value": "running"}], now=t)
     assert exp.promote(db, REV, iid, now=t)["created"] is True
+
+
+def test_a_repair_that_did_not_work_reopens_diagnosis_without_the_cause_tried(db):
+    clock = Clock()
+    ok = fan_incident(db, clock, asset="CR-01")
+    with pytest.raises(DomainError):          # only a repair that did not fix the fault can be diagnosed again
+        svc.reopen(db, TECH, ok, now=clock())
+    iid = fan_incident(db, clock, asset="CR-01", result="failure")
+    assert svc.reopen(db, TECH, iid, now=clock()) == [FAN]
+    inc = repo.get(db, "Incident", iid)
+    assert inc["status"] == "AWAITING_EVIDENCE" and inc["requests_made"] == 0
+    d = svc.run_diagnosis(db, TECH, iid, now=clock())
+    assert d["result"]["scored"][FAN]["state"] == "ELIMINATED" and d["result"].get("cause") != FAN
+    # the failed repair stays on record
+    assert db.query("MATCH (:Incident {id: $i})-[:HAS_ACTION]->(:ExecutedAction)-[:HAS_OUTCOME]->(o:Outcome) "
+                    "RETURN o.result AS r", {"i": iid})[0]["r"] == "failure"

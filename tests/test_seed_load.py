@@ -49,6 +49,10 @@ def test_fault_key_separates_models(db):
     assert not set(cr) & set(st)
 
 
-def test_any_cells_have_no_node(db):
-    rows = db.query("MATCH (d:DiagnosticCondition) WHERE d.cell = 'ANY' RETURN count(d) AS c")
-    assert rows[0]["c"] == 0
+def test_symptoms_are_one_graph_and_any_cells_have_no_link(db):
+    """What a reading shows is a Sign node like a sign that is seen or heard; there is no separate condition node."""
+    assert db.query("MATCH (d:DiagnosticCondition) RETURN count(d) AS c")[0]["c"] == 0
+    measured = db.query("MATCH (c:Cause)-[r:SHOWS]->(g:Sign)-[:ON_KEY]->(k:ObservationKey) "
+                        "RETURN count(r) AS n, count(DISTINCT g) AS signs")[0]
+    felt = db.query("MATCH (:Cause)-[:SHOWS]->(g:Sign) WHERE g.key IS NULL RETURN count(DISTINCT g) AS c")[0]["c"]
+    assert measured["n"] > measured["signs"] > 0 and felt > 0     # causes share measured symptoms, as they share signs

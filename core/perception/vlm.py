@@ -44,6 +44,19 @@ def chat_model():
                       model=os.environ.get("PORTLENS_VLM_MODEL", "local"), temperature=0, timeout=_timeout())
 
 
+def judge(prompt, name, description, properties):
+    """A separate model call that must answer by filling in one tool's fields, so there is no free text to parse.
+    -> the fields, or None when no model is configured or it did not answer with that tool."""
+    llm = chat_model()
+    if llm is None:
+        return None
+    tool = {"type": "function", "function": {"name": name, "description": description, "parameters": {
+        "type": "object", "properties": properties, "required": list(properties)}}}
+    msg = llm.bind_tools([tool], tool_choice={"type": "function", "function": {"name": name}}).invoke(prompt)
+    calls = [c for c in (getattr(msg, "tool_calls", None) or []) if c.get("name") == name]
+    return calls[0]["args"] if calls else None
+
+
 def tracing():
     """Langfuse callbacks when a (self-hosted) Langfuse is configured; otherwise no tracing leaves the machine."""
     if not os.environ.get("LANGFUSE_PUBLIC_KEY"):

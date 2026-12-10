@@ -18,3 +18,13 @@ def db(tmp_path):
     repo.load_seed(g, SEED)
     yield g
     g.close()
+
+
+@pytest.fixture(autouse=True)
+def own_word_files(tmp_path):
+    """Each test gets its own folder for the technicians' own Relate files."""
+    from core import layer
+    layer.ROOT = tmp_path / "layers"
+    yield
+    layer.close_all()
+    layer.ROOT = None

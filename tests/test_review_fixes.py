@@ -47,7 +47,8 @@ def test_agent_doubts_a_fault_code_from_what_the_graph_shows_and_asks_to_read_it
         if not seen:
             return [("related_causes", {})]
         assert "Graph check" not in seen[0]                 # the graph shows links; it passes no verdict
-        if "read again by" not in messages[1].content and "read it again" not in messages[1].content:
+        now = next(m.content for m in reversed(messages) if m.type == "human")   # the conversation as it is now
+        if "read again by" not in now and "read it again" not in now:
             assert "Also pointed to by a reading so far (a different fault code)" in seen[0]
             return [("recheck_fault_code", {"reason": "A lock light problem is on the spreader, not on the hoist brake."})]
         return [("propose_cause", {"cause_number": number(messages, "Twistlock position sensor out of place"),
@@ -58,10 +59,12 @@ def test_agent_doubts_a_fault_code_from_what_the_graph_shows_and_asks_to_read_it
     assert q["text"].startswith("A lock light problem is on the spreader, not on the hoist brake. Please read")
     assert q["text"].endswith("Which code does it show?") and "SP06" in q["choices"] and "HB01" in q["choices"]
     # the technician reads SP06: the corrected code is used and nothing is flagged any more
-    t = agent.run(db, "PL-STS40", readings, words, [{"q": t["question"]["text"], "a": "it says SP06"}], fault_code="HB01", llm=llm)
+    asked = t["memory"]  # that the code was asked for again is kept with the conversation, not read from the sentence
+    t = agent.run(db, "PL-STS40", readings, words, [{"q": "Any wording at all?", "a": "it says SP06"}], fault_code="HB01",
+                  llm=llm, memory=asked)
     assert t["stage"] == "ready" and t["cause"]["fault_code"] == "SP06" and t["code_given"] is None
     # the technician reads HB01 again: asked only once, and the mismatch is still pointed out with the guidance
-    t = agent.run(db, "PL-STS40", readings, words, [{"q": q["text"], "a": "HB01"}], fault_code="HB01", llm=llm)
+    t = agent.run(db, "PL-STS40", readings, words, [{"q": q["text"], "a": "HB01"}], fault_code="HB01", llm=llm, memory=asked)
     assert t["stage"] == "ready" and t["code_given"] == "HB01"
 
 
@@ -71,7 +74,7 @@ def test_a_conversation_is_kept_can_wait_on_hold_and_resumes_with_what_the_agent
 
     def policy(messages):
         seen = results(messages)
-        if "The technician replied" not in str(messages[-1].content) and not seen:
+        if "no cause looked at yet" in str(messages[1].content) and not seen:   # the board says nothing was looked at
             return [("list_manual_causes", {})]
         lookups.append(len(seen))
         if not any("Is the stop button out" in str(m.content) for m in messages[1:] if m.type == "human"):
@@ -86,7 +89,7 @@ def test_a_conversation_is_kept_can_wait_on_hold_and_resumes_with_what_the_agent
     # a second one cannot start while the first is in progress; someone else's conversation cannot be touched
     assert call(tech, "POST", "/api/triage", json={**ask, "text": "another fault"})[0] == 409
     assert call(other, "POST", f"/api/conversations/{cid}/hold")[0] == 404
-    # next turn: the agent still has its earlier lookup, so it does not open the manual again
+    # next turn: where the diagnosis stands is worked out again, so it does not open the manual again
     _, b = call(tech, "POST", "/api/triage", json={**ask, "conversation_id": cid,
                                                    "answers": [{"q": "Is the stop button out?", "a": "Yes"}]})
     assert b["view"]["question"]["text"] == "Is the chain intact?" and "Looked at all causes in the manual." not in b["view"]["steps"]
@@ -172,9 +175,9 @@ def test_shared_evidence_does_not_settle_a_cause_until_its_rivals_are_ruled_out_
         return [("ask_technician", {"question": "Is the lining thin?"})]
     t = agent.run(db, "PL-STS40", {key: {"value": value, "status": "CONFIRMED"}}, "the brake is not right",
                   llm=Scripted(policy=policy))
-    assert "Refused for now: the readings so far also fit Hoist brake thruster not lifting" in seen[2]
-    assert "tells them apart" in seen[2] and t["stage"] == "narrowing"
-    assert "abnormal fits" in seen[1] and "do not yet tell them apart" in seen[1]
+    assert "Not accepted yet: the readings so far also fit Hoist brake thruster not lifting" in seen[2]
+    assert "would tell them apart" in seen[2] and t["stage"] == "narrowing"
+    assert "points to" in seen[1] and "do not yet tell them apart" in seen[1]
     # its own tell-tale settles it
     lining = next(c for c in a["conditions"] if c["key"] == own)
     t = agent.run(db, "PL-STS40", {key: {"value": value, "status": "CONFIRMED"},
@@ -195,7 +198,7 @@ def test_signs_only_some_remaining_causes_show_are_listed_as_things_to_ask(db):
             [("ask_technician", {"question": "Do you smell it only after lowering?"})]
     agent.run(db, "PL-STS40", {}, "the hoist is not right", llm=Scripted(policy=policy))
     block = seen[1].split("Signs in the manual that only some of them show")[1]
-    assert block.count("\n- \"") == 10 and " of 105 (" in block
+    assert block.count("\n- [") == 10 and " of 105 (" in block
     assert "cause:" not in seen[1] and "sign:" not in seen[1]      # titles and statements only, no graph ids
 
 
@@ -249,7 +252,7 @@ def test_causes_that_cannot_be_told_apart_are_both_shown_and_the_technician_choo
     q = t["question"]
     assert t["stage"] == "narrowing" and A in q["text"] and B in q["text"] and q["choices"] == [A, B]
     history = [{"q": q["text"], "a": A}]
-    t = agent.run(db, "PL-STS40", obs, "the brake is not right", history, llm=Scripted(policy=policy))
+    t = agent.run(db, "PL-STS40", obs, "the brake is not right", history, llm=Scripted(policy=policy), memory=t["memory"])
     assert t["stage"] == "likely" and t["cause"]["title"] == A and t["one_of"] == [B]
     view = presenter.triage(t, obs, presenter.labels(db))
     assert "as you chose" in view["headline"] and B.lower() in view["headline"]
@@ -257,7 +260,7 @@ def test_causes_that_cannot_be_told_apart_are_both_shown_and_the_technician_choo
     assert not re.search(r"cause:|[{}\[\]]|\b[A-Z]{4,}_", view["headline"] + view["guidance"] + view["question"]["text"])
     history.append({"q": t["question"]["text"], "a": "It is not this one"})
     want[0] = B
-    t = agent.run(db, "PL-STS40", obs, "the brake is not right", history, llm=Scripted(policy=policy))
+    t = agent.run(db, "PL-STS40", obs, "the brake is not right", history, llm=Scripted(policy=policy), memory=t["memory"])
     assert t["stage"] == "likely" and t["cause"]["title"] == B and t["one_of"] == [] and not t.get("question")
     db.close()
 
@@ -315,5 +318,6 @@ def test_two_problems_at_once_are_both_named_with_the_link_between_them(db):
     assert not re.search(r"cause:|[{}\[\]]|\b[A-Z]{4,}_|from_this", view["headline"] + view["guidance"] + view["question"]["text"])
     want[0] = b["title"]
     t = agent.run(db, "PL-STS40", obs, "two things look wrong",
-                  [{"q": t["question"]["text"], "a": view["question"]["choices"][0]}], llm=Scripted(policy=policy))
+                  [{"q": t["question"]["text"], "a": view["question"]["choices"][0]}], llm=Scripted(policy=policy),
+                  memory=t["memory"])
     assert t["stage"] == "ready" and t["cause"]["title"] == b["title"] and t["also"] == [] and not t.get("question")

@@ -19,6 +19,24 @@ BOTH = pytest.mark.parametrize("model,manual,n_codes,n_causes", [("PL-STS40", "S
                                                                  ("PL-RTG16", "SYN-RTG16", 10, 32)])
 
 
+def meaning(monkeypatch):
+    """Fake vectors stand in for the embedding model, so links from the technician's words can be tested."""
+    import re as _re
+    import zlib
+    from core.perception import embed
+
+    def fake(texts):  # a test stand-in only: texts with the same words get close vectors
+        out = []
+        for t in texts:
+            v = [0.0] * embed.DIM
+            for w in _re.findall(r"[a-z]{4,}", t.lower()):
+                v[zlib.crc32(w.encode()) % embed.DIM] += 1.0
+            out.append(v if any(v) else [1.0] + [0.0] * (embed.DIM - 1))
+        return out
+    monkeypatch.setenv("PORTLENS_EMBED", "1")
+    monkeypatch.setattr(embed, "vectors", fake)
+
+
 @BOTH
 def test_graph_seed_points_at_the_manual_text_it_was_built_from(model, manual, n_codes, n_causes):
     MAN = next(m for m in SEED["manuals"] if m["id"] == manual)
@@ -116,8 +134,9 @@ def test_agent_can_still_list_the_whole_larger_manual(db):
     assert listed[0].count("\n") == 104 and len(listed[0]) < vlm.input_budget()
 
 
-def test_agent_starts_from_the_connected_part_of_the_graph_and_can_widen(db):
+def test_agent_starts_from_the_connected_part_of_the_graph_and_can_widen(db, monkeypatch):
     """The fault code and readings give a small starting set; the agent widens by part when the words do not fit."""
+    meaning(monkeypatch)
     seen = []
 
     def policy(messages):
@@ -135,18 +154,21 @@ def test_agent_starts_from_the_connected_part_of_the_graph_and_can_widen(db):
     assert start[0] == "Fault code given: HB01." and sum("(fault HB01)" in l for l in start) == 4
     assert "Also pointed to by a reading so far" in seen[0] and "Twistlock position sensor out of place (fault SP06)" in seen[0]
     assert "Graph check" not in seen[0]                       # the graph shows links; it passes no verdict
-    assert "share words with the description" in seen[0]                 # links from the technician's own words
-    assert len(start) <= 11 and len(seen[0]) < len("\n".join(["x" * 150] * 46)) / 4     # a fraction of the manual
+    assert "closest in meaning to the description" in seen[0]            # links from the technician's own words
+    causes = [ln for ln in start if ln[:1].isdigit()]   # a fraction of the 105: by code, by reading, nearest in meaning
+    assert len(causes) <= 4 + 1 + 6
     assert "Hoist brake (4 cause(s))" in seen[1]
     assert seen[2].count("\n") == 0 and "Cable reel tension wrong (fault CR10)" in seen[2]   # widened by part
 
-    # nothing known yet: the agent is told so instead of being handed the whole manual
-    agent.run(db, "PL-STS40", {}, "something is off", llm=Scripted(policy=policy))
-    assert seen[0].startswith("Nothing is connected yet")
+    # searching by meaning is down: the agent is told so, and nothing is matched by letters instead
+    monkeypatch.setenv("PORTLENS_EMBED", "0")
+    agent.run(db, "PL-STS40", {}, "the emergency stop is pressed", llm=Scripted(policy=policy))
+    assert "Searching by meaning is not available right now" in seen[0] and "Emergency stop" not in seen[0]
+    monkeypatch.setenv("PORTLENS_EMBED", "1")
     # the technician's own words link to causes: shown as links, with no verdict
     agent.run(db, "PL-STS40", {}, "the controls are dead, someone pressed the emergency stop", fault_code="HB01",
               llm=Scripted(policy=policy))
-    other = seen[0].split("Causes under other fault codes whose typical signs share words with the description:")[1]
+    other = seen[0].split("Causes under other fault codes whose typical signs are closest in meaning to the description:")[1]
     assert "Emergency stop pressed or its chain open (fault CM13)" in other and "Graph check" not in seen[0]
 
 
@@ -191,20 +213,9 @@ def test_guidance_names_the_manual_page_and_the_page_can_be_read(clients, monkey
 
 def test_meaning_search_runs_inside_the_graph_and_follows_past_symptoms_to_their_cause(db, monkeypatch):
     """Vectors live on Cause and Symptom nodes and are queried through the database's vector index."""
-    import re as _re
-    import zlib
     from core.perception import embed
 
-    def fake(texts):  # shared words -> close vectors; stands in for the embedding model
-        out = []
-        for t in texts:
-            v = [0.0] * embed.DIM
-            for w in _re.findall(r"[a-z]{4,}", t.lower()):
-                v[zlib.crc32(w.encode()) % embed.DIM] += 1.0
-            out.append(v if any(v) else [1.0] + [0.0] * (embed.DIM - 1))
-        return out
-    monkeypatch.setenv("PORTLENS_EMBED", "1")
-    monkeypatch.setattr(embed, "vectors", fake)
+    meaning(monkeypatch)
     near = embed.search(db, "the controls are dead, someone pressed the emergency stop button", "PL-STS40")
     assert repo.get(db, "Cause", near["causes"][0])["title"] == "Emergency stop pressed or its chain open"
     assert db.query("MATCH (c:Cause) WHERE c.embedding IS NULL AND c.title IS NOT NULL RETURN count(c) AS n")[0]["n"] == 0
@@ -220,12 +231,13 @@ def test_meaning_search_runs_inside_the_graph_and_follows_past_symptoms_to_their
     assert "Emergency stop pressed or its chain open (fault CM13)" in other.splitlines()[1]
     # the starting points: the nearest signs, each with every cause the graph links to it; no graph ids shown
     start = seen[0].split("Signs in the manual closest in meaning to what the technician said")[1]
-    assert near["nearest_signs"] and f'- "{near["nearest_signs"][0]}": ' in start
+    assert near["nearest_signs"] and f'] "{near["nearest_signs"][0]}": ' in start
     assert "sign:PL" not in seen[0] and "cause:PL" not in seen[0]
 
 
-def test_the_path_the_agent_followed_is_drawn_from_plain_words_only(db):
+def test_the_path_the_agent_followed_is_drawn_from_plain_words_only(db, monkeypatch):
     """Fault code -> its cause, the technician's words -> a cause under another code, cause -> reading, cause -> result."""
+    meaning(monkeypatch)
     import re as _re
     from core import presenter
 
@@ -241,7 +253,7 @@ def test_the_path_the_agent_followed_is_drawn_from_plain_words_only(db):
     labels = [n["label"] for n in p["nodes"]]
     assert "Fault code HB01" in labels and "What the technician said" in labels
     drawn = {(labels[x["from"]], x["label"], labels[x["to"]]) for x in p["links"]}
-    assert ("What the technician said", "shared words", "Emergency stop pressed or its chain open") in drawn
+    assert ("What the technician said", "close in meaning", "Emergency stop pressed or its chain open") in drawn
     assert any(a == "Emergency stop pressed or its chain open" and how == "proposed" for a, how, _ in drawn)
     for text in labels + [x["label"] for x in p["links"]]:  # no ids, codes of ours or brackets on the screen
         assert not _re.search(r"[{}\[\]_]|\b[a-z]+:[A-Za-z0-9]|\b[A-Z]{2,}_[A-Z]", text), text

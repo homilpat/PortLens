@@ -78,27 +78,14 @@ PROC = {"title": "Replace the cooling fan", "preconditions": ["Work permit issue
         "steps": ["Remove the fan cover", "Replace the fan unit"]}
 
 
-def say(*rows):
-    return json.dumps({"sentences": [{"covers": list(c), "text": t} for c, t in rows]})
-
-
-def test_model_rephrases_the_manual_only_when_it_covers_everything_in_order(db):
-    ok = say((["S1", "S2"], "First, get your work permit and lock out the power."),
-             (["P1"], "Then take the fan cover off."), (["P2"], "Fit the new fan unit."))
-    out = guide.speak("cooling fan failure", PROC, ask=lambda p: ok)
-    assert out["by"] == "model" and out["text"].startswith("First, get your work permit")
-    ids = {"S1", "S2", "P1", "P2"}
-    assert guide.parse(say((["S1", "P1", "P2"], "x")), ids) is None                      # a safety item left out
-    assert guide.parse(say((["P1"], "a"), (["S1", "S2"], "b"), (["P2"], "c")), ids) is None  # safety after a step
-    assert guide.parse(say((["S1", "S2", "P1", "P2", "P9"], "x")), ids) is None          # cites something unknown
-    assert guide.parse(say((["S1", "S2", "P1", "P2"], "x" * 300)), ids) is None          # too long
-
-
-def test_guidance_falls_back_to_the_manual_text(db):
-    out = guide.speak("cooling fan failure", PROC, ask=lambda p: "Just swap the fan, no need to lock out.")
-    assert out["by"] == "manual"
+def test_safety_items_and_steps_are_shown_word_for_word_never_rewritten(db):
+    """A rewrite tagged with the right item numbers could still say the opposite; the model is never asked."""
+    asked = []
+    out = guide.speak("cooling fan failure", PROC, ask=lambda p: asked.append(p) or "Bypass the interlock and go on.")
+    assert out["by"] == "manual" and not asked and "bypass" not in out["text"].lower()
     for t in ("work permit issued", "power isolated and locked out", "remove the fan cover", "replace the fan unit"):
         assert t in out["text"]
+    assert out["text"].index("work permit") < out["text"].index("remove the fan cover")   # safety first
 
 
 def test_bad_model_output_is_rejected_then_given_up(db):
@@ -199,7 +186,20 @@ def test_unknown_symptom_becomes_new_knowledge_through_other(clients):
     code, b = call(tech, "POST", f"/api/incidents/{iid}/outcome", json={
         "result": "success", "root_cause_confirmed": True, "reported_cause_text": "Loose trolley rail clamp",
         "after": [{"key": "load_pct", "value": 50}]})
+    assert code == 200 and "report can be written" in b["view"]["message"]
+    # the summary: drafted from the recorded data (no model here), corrected by the technician, then issued
+    _, d = call(tech, "GET", f"/api/incidents/{iid}/report/draft")
+    assert "CR-01" in d["view"]["summary"] and "Loose trolley rail clamp" in d["view"]["summary"]
+    # a model draft that guesses the technician's gender is asked again once, then the facts are used
+    from core.report import service as report
+    db = tech.app.state.db
+    drafts = iter(["tech1 said he fixed it.", "tech1 fixed the clamp."])
+    assert report.draft(db, iid, ask=lambda p: next(drafts)) == "tech1 fixed the clamp."
+    assert " he " not in " " + report.draft(db, iid, ask=lambda p: "he did it.") + " "
+    code, b = call(tech, "POST", f"/api/incidents/{iid}/report", json={"summary": "The clamp was loose; re-seated it."})
     assert code == 200 and "PL-" in b["view"]["message"]  # report issued
+    page = tech.get(b["refs"]["url"]).text
+    assert "The clamp was loose; re-seated it." in page and "read and corrected by tech1" in page
     code, b = call(rev, "POST", f"/api/incidents/{iid}/promote", json={})
     assert code == 200, b
     leaks = [(p.pattern, s) for s in test_api.shown for p in FORBIDDEN if p.search(s)]

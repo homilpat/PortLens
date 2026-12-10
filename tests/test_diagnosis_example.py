@@ -92,8 +92,7 @@ def test_graph_data_drives_the_request(db):
     assert ev(before)["ev:filter_check"] < 0
     db.write(lambda c: c.execute(
         "MATCH (c:Cause {id: $cause}), (k:ObservationKey {key: 'fan_filter_condition'}) "
-        "CREATE (c)-[:DISTINGUISHED_BY]->(:DiagnosticCondition {id: 'cond:test', cell: 'NORMAL', "
-        "strength: 'weak', exclusive: false})-[:ON_KEY]->(k)", {"cause": FAN}))
+        "CREATE (c)-[:NEEDS_NORMAL {id: 'cond:test', strength: 'weak', exclusive: false}]->(k)", {"cause": FAN}))
     after = diagnose(db, FK, obs, acquired=["ev:trend_screen"], requests_made=1)
     assert ev(after)["ev:filter_check"] > 0
 

@@ -11,12 +11,19 @@ manual, injected instruction) run the same way.
     python scripts/eval_agent.py --limit 10 --out storage/eval.json
 
 Needs PORTLENS_VLM_URL (and key/model). Uses throw-away copies of the synthetic graph.
+
+    python scripts/eval_agent.py --script data/synthetic/eval/technician-PL-STS40.json --sim model
+
+--sim model: another model plays the technician from the script's facts (PORTLENS_SIM_URL, PORTLENS_SIM_KEY,
+PORTLENS_SIM_MODEL; any OpenAI-compatible server), so a good question about what they meant gets a real answer
+instead of the keyword script's shrug. Its failed calls are counted and printed.
 shortcut: the technician is played by the same model that is being tested, and causes whose readings look
 alike in the manual cannot be told apart by any agent; use a stronger simulator and report those pairs
 separately when the numbers go into a document.
 """
 import argparse
 import json
+import os
 import statistics
 import sys
 import tempfile
@@ -32,7 +39,8 @@ from core.agent import triage_agent as agent  # noqa: E402
 from core.graph import repository as repo  # noqa: E402
 from core.perception import vlm  # noqa: E402
 
-MODEL_ID, TURNS = "PL-STS40", agent.MAX_QUESTIONS + 1  # the turn after the last question gives the closing answer
+# the turn after the last question gives the closing answer; questions about what they meant are not counted
+MODEL_ID, TURNS = "PL-STS40", agent.MAX_QUESTIONS + agent.MAX_CLARIFY + 1
 KEEP = "--no-memory" not in sys.argv  # the agent keeps its earlier steps between turns, as in the application
 SEED = json.loads((ROOT / "data/synthetic/seed.json").read_text(encoding="utf-8"))
 KEYS = {k["key"]: k for k in SEED["observation_keys"]}
@@ -80,11 +88,44 @@ def first_report(cause):
 
 
 SCRIPT = {}  # cause title -> hand-written technician report and answers (--script), instead of the model's
+SIM, SIM_FAILS = None, []  # --sim model: the model that plays the technician; calls it could not answer
+
+SIM_PROMPT = """You are a port crane technician talking to a colleague's assistant about a fault. Stay in role.
+What you said first: "{said}"
+Everything you know or can see from where you stand (nothing else):
+{facts}
+When you cannot say from these, answer like this: "{shrug}"
+Answer the question in one short, informal sentence, in your own words. If they ask what you mean or which
+machine or part you are talking about, say it plainly from what you said first and what you know. Never name a
+cause or a repair, never make up readings, numbers or things you did not see.
+Question: {question}"""
+
+
+def sim_model():
+    if not os.environ.get("PORTLENS_SIM_URL"):
+        return None
+    from langchain_openai import ChatOpenAI
+    return ChatOpenAI(base_url=os.environ["PORTLENS_SIM_URL"].rstrip("/") + "/v1",
+                      api_key=os.environ.get("PORTLENS_SIM_KEY") or "not-needed",
+                      model=os.environ.get("PORTLENS_SIM_MODEL", "local"), temperature=0, timeout=60)
 
 
 def answer(question, signs, truth, code=None, title=None):
     if question.endswith(agent.RECHECK):  # the technician looks again and reads the code that is really shown
         return code or "No code is shown."
+    if title in SCRIPT and SIM:  # the simulating model answers from the script's facts only
+        t = SCRIPT[title]
+        facts = "\n".join(f"- {k['answer']}" for k in t["knows"])
+        try:
+            said = SIM.invoke(SIM_PROMPT.format(said=t["said"], shrug=t["else"], question=question, facts=facts))
+            said = said.content.strip().strip('"')
+        except Exception as e:
+            said = None
+            SIM_FAILS.append(type(e).__name__)
+        if said:
+            return said
+        if said == "":
+            SIM_FAILS.append("empty answer")
     if title in SCRIPT:  # first entry whose keyword appears in the question; otherwise the technician's shrug
         q = question.lower()
         return next((k["answer"] for k in SCRIPT[title]["knows"] if any(w in q for w in k["about"])),
@@ -116,6 +157,7 @@ def dialogue(text, truth, signs, code, llm, shown=None, title=None):
         t = agent.run(graph(), MODEL_ID, readings, text, history=history, fault_code=code, llm=llm,
                       memory=memory if KEEP else None)
         memory = t.get("memory")
+        history += t.get("noted") or []
         fell_back += not t.get("agent", True)
         steps += t.get("trace", [])
         q = t.get("question")
@@ -142,6 +184,8 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", help="write every dialogue to this JSON file")
     ap.add_argument("--no-memory", action="store_true", help="every turn starts from the conversation alone")
+    ap.add_argument("--sim", choices=["script", "model"], default="script",
+                    help="who answers the agent's questions with --script: keyword matching, or a model (PORTLENS_SIM_*)")
     ap.add_argument("--script", help="hand-written technician reports and answers (data/synthetic/eval/*.json) "
                                      "instead of ones the model makes up")
     args = ap.parse_args()
@@ -153,6 +197,11 @@ def main():
     faults = [f for f in SEED["faults"] if f["model"] == MODEL_ID and f["causes"]]
     codes = [f["code"] for f in faults]
     cases = [(f["code"], c) for f in faults for c in f["causes"]][:args.limit or None]
+    global SIM
+    if args.sim == "model":
+        SIM = sim_model()
+        if SIM is None or not args.script:
+            sys.exit("--sim model needs --script and PORTLENS_SIM_URL.")
     if args.script:
         written = json.loads(Path(args.script).read_text(encoding="utf-8"))["causes"]
         SCRIPT.update({c["title"]: written[c["name"]] for _, c in cases if c["name"] in written})
@@ -166,7 +215,9 @@ def main():
         got = (t.get("cause") or {}).get("title") if t["stage"] in ("ready", "likely") else None
         verdict = ("correct" if got == cause["title"] else "wrong cause" if got else
                    "gave up" if t["stage"] == "unknown" else "unresolved")
-        return {"cause": cause["title"], "fault_code": code, "code_given": given, "said": text, "verdict": verdict,
+        st = (t.get("memory") or {}).get("state") or {}
+        return {"g3": st.get("g3", 0), "agree": st.get("agree", [0, 0]),
+                "cause": cause["title"], "fault_code": code, "code_given": given, "said": text, "verdict": verdict,
                 "proposed": got, "stage": t["stage"], "turns": turns, "steps": calls, "seconds": round(secs, 1),
                 "fixed_step_turns": fell, "trace": steps}
 
@@ -192,6 +243,11 @@ def main():
           f"seconds: median {statistics.median(r['seconds'] for r in rows)}, "
           f"max {max(r['seconds'] for r in rows)}; turns answered by the fixed steps: "
           f"{sum(r['fixed_step_turns'] for r in rows)} of {sum(r['turns'] for r in rows)}")
+    asked_for, matched = (sum(r["agree"][i] for r in rows) for i in (0, 1))
+    print(f"tool-call check (G3) stepped in {sum(r['g3'] for r in rows)} time(s); readings the agent chose that were "
+          f"the graph's best split: {matched} of {asked_for}")
+    if SIM_FAILS:
+        print(f"technician model could not answer {len(SIM_FAILS)} time(s); the keyword script answered instead")
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(json.dumps({"code": args.code, "causes": rows, "probes": probes}, indent=2),

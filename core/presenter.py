@@ -197,6 +197,20 @@ def path(edges):
     return {"nodes": nodes, "links": links} if links else None
 
 
+def understood(t, lab):
+    """What the assistant took from the technician's own words this turn: readings first, then signs."""
+    return [": ".join(_value(lab, h["key"], h["value"])) for h in t.get("heard") or []] + \
+        [f'{n["q"].split(chr(34), 1)[1][:-1]}: {n["a"]}' for n in t.get("noted") or [] if n["a"] in ("seen", "not seen")]
+
+
+def reading_question(label, unit=""):
+    """A label that is itself a question ("When the fault comes") is asked as it is, not as "What is the when ..."."""
+    low = label[:1].lower() + label[1:]
+    if low.split(" ", 1)[0] in ("when", "where", "how", "which", "whether", "who", "what"):
+        return f"{label}{unit}?"
+    return f"What is the {low}{unit}?"
+
+
 def triage(t, observations, lab, read_note=None):
     """Plain-language triage: narrow down with one question at a time; guide only when one cause stands out."""
     def because(c):
@@ -218,8 +232,8 @@ def triage(t, observations, lab, read_note=None):
         question = {"text": q["text"], "choices": q.get("choices") or ["Yes", "No", "Not sure"], "free_answer": True}
     elif q:
         unit = f" ({q['unit']})" if q.get("unit") and q["unit"] != "%" else (" (%)" if q.get("unit") == "%" else "")
-        question = {"text": f"Please look at the {q['check'][:1].lower() + q['check'][1:]}. "
-                            f"What is the {q['label'][:1].lower() + q['label'][1:]}{unit}?",
+        question = {"text": q.get("ask") or f"Please look at the {q['check'][:1].lower() + q['check'][1:]}. "
+                                            f"{reading_question(q['label'], unit)}",
                     "choices": [v.replace("_", " ") for v in q["values"]] if q.get("values") else []}
     guidance = ""
     if t["stage"] == "likely" and t.get("one_of"):  # the technician chose between causes that cannot be told apart
@@ -283,3 +297,31 @@ def triage(t, observations, lab, read_note=None):
             "question": question,
             "guidance": guidance, "because": because(t["cause"]) if t["stage"] in ("ready", "likely") else [],
             "answer": t.get("said") or "", "readings": readings, "note": " ".join(notes), "steps": t.get("trace") or [], "path": path(t.get("path"))}
+
+
+LIVE_PARTS = 8  # parts shown at once on the watching screen; the rest are counted and can be searched (a site setting)
+STANDING = {"settled": "the readings point to it alone", "backed": "a reading supports it",
+            "owed": "waiting for a reading", "planned": "the assistant suspects it", "looked": "looked at"}
+
+
+def live(c, lists):
+    """One conversation in progress, for a manager watching: what was said, the question now, and where the
+    diagnosis stands (causes still possible grouped by part, the closest first; causes ruled out and why)."""
+    from core.agent.triage_agent import ASKS, NOTED
+    board = (c.get("memory") or {}).get("board") or {}
+    req, last = c.get("request") or {}, (c.get("last") or {}).get("view") or {}
+    talk = [f"Technician asked: {x['a']}" if x["q"] == ASKS else f"Assistant: {x['q']} / Technician: {x['a']}"
+            for x in req.get("answers", []) if not x["q"].startswith(NOTED)]
+    parts = {}
+    for r in board.get("remaining", []):
+        parts.setdefault(r["part"] or "Part not recorded", []).append(f"{r['title']} ({STANDING[r['status']]})")
+    shown = list(parts.items())
+    return {"technician": c.get("owner"), "equipment": c.get("asset_id"), "said": req.get("text") or "",
+            "talk": talk, "question": (last.get("question") or {}).get("text"),
+            "parts": [{"part": p, "causes": cs} for p, cs in shown[:LIVE_PARTS]],
+            "more": [{"part": p, "causes": cs} for p, cs in shown[LIVE_PARTS:]],
+            "ruled_out": [f"{r['part'] or 'Part not recorded'}: {r['title']} ({r['reading']} was {r['was']}; "
+                          f"this cause needs {r['needs']})" for r in board.get("ruled_out", [])],
+            "pointed": (c.get("before") or {}).get("state", {}).get("pointed") or board.get("pointed"),
+            "path": path(board.get("path")), "stopped": bool(c.get("paused_by")),
+            "all_parts": lists["part"], "all_signs": lists["sign"]}

@@ -1,10 +1,13 @@
 """Fault and repair report: generated from the graph, issued once per incident, never edited (audit record).
 
-The document is filled from recorded data only (no model writes text). Its file hash goes into the graph and the
-audit chain, so any later change to the file is detectable. Reports are never archived or deleted.
+The record tables are filled from recorded data only. A short summary in plain words may lead it: the model drafts
+it from the same recorded data (draft()), the technician reads and corrects it, and the report says who checked it.
+The file hash goes into the graph and the audit chain, so any later change to the file is detectable. Reports are
+never archived or deleted.
 """
 import hashlib
 import html
+import re
 import os
 from pathlib import Path
 
@@ -110,6 +113,39 @@ COMPANY = "Homil Inc."
 LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Homil Inc. logo"><rect width="48" height="48" rx="10" fill="#0b6e6e"/><path d="M13 38V12M27 38V12M9 20h32M13 30h14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M37 20v7" fill="none" stroke="#fff" stroke-width="2"/><rect x="32.5" y="27" width="9" height="6" rx="1" fill="#f0b765"/></svg>'
 
 
+SUMMARY = ("Write the summary of a fault and repair report for a port crane, in plain English for a maintenance "
+           "supervisor: 4 to 6 sentences, past tense, no headings, no lists, no guessing beyond the facts given. Name people by their user name only and never write he, she, him or her. Say what "
+           "was reported, what was checked and found, the cause, what was done, and whether it worked.\n\nFacts:\n{facts}")
+
+
+def _facts(data):
+    a, o = data["action"], data["outcome"]
+    lines = [f"Equipment: {data['equipment']} ({data['model']}), fault code {data['fault_code']}.",
+             f"Reported by {data['opened_by']}: {data['symptom'] or 'no description'}."]
+    lines += [f"Readings before: " + "; ".join(f"{k} {v}" for k, v, _ in data["before"])] if data["before"] else []
+    lines += [f"Possible causes: " + "; ".join(f"{t} ({w})" for t, w in data["candidates"])] if data["candidates"] else []
+    lines += [f"Repair: {a['text']} by {a['by']}."] if a else []
+    lines += [f"Readings after: " + "; ".join(f"{k} {v}" for k, v, _ in data["after"])] if data["after"] else []
+    lines += [f"Result: {o['result']}; cause: {o['cause']}."] if o else []
+    return "\n".join(lines)
+
+
+def draft(db, incident_id, ask=None):
+    """A summary in plain words from the recorded data, for the technician to check. ask(prompt) -> text is the
+    model; without it (or if it fails) the same facts are joined into sentences."""
+    data = db.write(lambda conn: gather(_Q(conn), incident_id))   # read only; write() is the one way to a connection
+    facts = _facts(data)
+    gendered = re.compile(r"\b(he|she|him|her|his|hers)\b", re.I)   # the record never guesses a person's gender
+    for note in ("", "\nYour last draft used he, she, him, her or his. Use the user name instead.") if ask else ():
+        try:
+            text = " ".join(str(ask(SUMMARY.format(facts=facts) + note)).split())
+            if text and not gendered.search(text):
+                return text
+        except Exception:  # the summary is a help; the technician can always write it
+            break
+    return " ".join(facts.splitlines())
+
+
 def render(number, issued, data, integrity):
     e = html.escape
 
@@ -129,6 +165,7 @@ table{{border-collapse:collapse;width:100%;table-layout:fixed}}td:first-child{{w
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">{LOGO}<div><b style="font-size:16px">{COMPANY}</b><br><span class=m>Terminal maintenance</span></div></div>
 <h1>Fault and repair report</h1>
 <p class=m>Report {e(number)} · issued {e(issued)} · generated from recorded data; not edited after issue</p>
+{f"<h2>Summary</h2><p>{e(data['summary'])}</p><p class=m>Drafted by the assistant from the recorded data; read and corrected by {e(data['summary_by'])}.</p>" if data.get("summary") else ""}
 <h2>Equipment and fault</h2>
 <table>{rows([("Equipment", f"{data['equipment']} ({data['model']})", ""), ("Fault code", data["fault_code"], ""),
               ("Reported", data["opened"], f"by {data['opened_by']}"),
@@ -159,8 +196,9 @@ table{{border-collapse:collapse;width:100%;table-layout:fixed}}td:first-child{{w
 """
 
 
-def issue(db, actor, incident_id, reports_root, now=None):
-    """Issue the report once. Idempotent: returns the existing number if already issued."""
+def issue(db, actor, incident_id, reports_root, now=None, summary=None):
+    """Issue the report once. Idempotent: returns the existing number if already issued. summary: the text the
+    technician checked, shown first."""
     inc = repo.get(db, "Incident", incident_id)
     if not inc:
         raise DomainError("not_found", "This incident does not exist.")
@@ -179,7 +217,10 @@ def issue(db, actor, incident_id, reports_root, now=None):
             return done["n"]
         seq = q.query("MATCH (r:Report {year: $y}) RETURN count(r) AS n", {"y": year})[0]["n"] + 1
         number = f"PL-{year}-{seq:05d}"
-        body = render(number, _when(ts), gather(q, incident_id), integrity).encode("utf-8")
+        data = gather(q, incident_id)
+        if summary and summary.strip():
+            data.update(summary=" ".join(summary.split()), summary_by=actor["username"])
+        body = render(number, _when(ts), data, integrity).encode("utf-8")
         sha = hashlib.sha256(body).hexdigest()
         rel = Path("reports") / year / f"{number}.html"
         tmp = Path(reports_root) / rel.with_suffix(".tmp")

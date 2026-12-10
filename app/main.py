@@ -6,6 +6,9 @@ Single worker only: the Relate store allows one writer process.
 import json
 import logging
 import os
+import threading
+import time
+import urllib.request
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -13,7 +16,7 @@ from fastapi import Depends, FastAPI, File, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from core import auth, conversation, presenter, wording
+from core import auth, conversation, layer, presenter, sync, wording
 from core.audit import chain
 from core.common import DomainError, require_role
 from core.agent import triage_agent
@@ -29,7 +32,8 @@ from core.storage import store as storage
 ROOT = Path(__file__).resolve().parents[1]
 log = logging.getLogger("portlens")
 COOKIE = "portlens_session"
-STATUS = {"not_found": 404, "forbidden": 403, "conflict": 409, "invalid": 422}
+STATUS = {"not_found": 404, "forbidden": 403, "conflict": 409, "invalid": 422, "too_many": 429}
+PHOTO_LIMIT = 10 * 1024 * 1024
 STAGE = {
     "OPEN": "New — add readings, then run the diagnosis.",
     "AWAITING_EVIDENCE": "Waiting for the requested check.",
@@ -63,6 +67,7 @@ class Reading(BaseModel):
     value: str | float
     evidence_type: str | None = None
     needs_check: bool = False  # read automatically (description or photo): a person must still confirm it
+    heard: bool = False  # understood from the technician's words, not measured: it never rules a cause out
 
 
 class Answer(BaseModel):
@@ -80,6 +85,35 @@ class TriageIn(BaseModel):
     conversation_id: str | None = None
 
 
+class OwnWordIn(BaseModel):  # a word in a technician's own list
+    word: str
+    model: str = ""      # for remove and promote: as the list gave it
+    asset_id: str = ""   # for add: the equipment chosen on the screen
+    kind: str = ""
+    target: str = ""
+
+
+class SyncIn(BaseModel):  # from a technician's device
+    words: list[dict] = []
+    unsure: list[dict] = []
+    version: str | None = None
+
+
+class CommonIn(BaseModel):
+    model: str
+    word: str
+    kind: str
+    target: str
+
+
+class SummaryIn(BaseModel):  # the report summary as the technician checked it
+    summary: str = ""
+
+
+class LookIn(BaseModel):  # a manager watching asks the assistant to look at a part first
+    part: str
+
+
 class WordingIn(BaseModel):  # a manager says what a site wording stands for, or leaves a waiting one out
     word: str = ""
     kind: str = ""
@@ -87,6 +121,7 @@ class WordingIn(BaseModel):  # a manager says what a site wording stands for, or
     wording_id: str | None = None
     asset_id: str | None = None
     reject: str | None = None
+    scope: str = "everyone"  # while stepping in: "everyone" (the site's graph) or "technician" (their own file only)
 
 
 class Confirm(BaseModel):
@@ -139,12 +174,45 @@ class ManualIn(BaseModel):
     same_as: str | None = None
 
 
+_model_seen = {}  # model server address -> (when asked, whether it answered)
+
+
+def model_answers():
+    """Whether the model server answers right now (False when none is set). A short request, remembered for a
+    while so health calls do not hammer the server."""
+    if not vlm.enabled():
+        return False
+    url = os.environ["PORTLENS_VLM_URL"].rstrip("/")
+    at, ok = _model_seen.get(url, (None, False))
+    if at is not None and time.monotonic() - at < float(os.environ.get("PORTLENS_HEALTH_CACHE_SECONDS", "30")):
+        return ok
+    try:  # /v1/models is part of every OpenAI-compatible server (llama.cpp, vLLM) and costs no generation
+        req = urllib.request.Request(url + "/v1/models", headers=vlm._headers())
+        with urllib.request.urlopen(req, timeout=float(os.environ.get("PORTLENS_HEALTH_TIMEOUT_SECONDS", "2"))) as r:
+            ok = 200 <= r.status < 300
+    except Exception:  # refused, timed out or an error answer: all mean it does not answer
+        ok = False
+    _model_seen[url] = (time.monotonic(), ok)
+    return ok
+
+
+async def read_photo(file):
+    """Read an upload piece by piece and stop as soon as it passes the limit, so a huge file never sits in memory."""
+    data = bytearray()
+    while chunk := await file.read(1024 * 1024):
+        data += chunk
+        if len(data) > PHOTO_LIMIT:
+            raise DomainError("invalid", "Please use a JPEG or PNG photo under 10 MB.")
+    return bytes(data)
+
+
 def create_app(store_path=None, seed_path=None):
     store = Path(store_path or os.environ.get("PORTLENS_STORE", "storage/portlens.rl"))
     store.parent.mkdir(parents=True, exist_ok=True)
     if storage.needs_compaction(store):  # spec §13.3: rebuild before opening when the file has bloated
         log.info("compacting store: %s", storage.compact(store))
     db = repo.GraphDB(store)
+    layer.ROOT = store.parent / "layers"  # each technician's own Relate file, next to the site's
     repo.ensure_schema(db)
     repo.load_seed(db, json.loads(Path(seed_path or ROOT / "data/synthetic/seed.json").read_text(encoding="utf-8")))
     sessions = auth.Sessions()
@@ -177,10 +245,37 @@ def create_app(store_path=None, seed_path=None):
     def index():
         return FileResponse(ROOT / "app/static/index.html")
 
+    # shortcut: failed sign-ins are counted in this process only and forgotten on restart; fine for the single
+    # worker this app runs as, move to the store if it ever runs as several processes
+    fails, fails_lock = {}, threading.Lock()
+
     @app.post("/api/login")
-    def login(body: Login, response: Response):
-        token = sessions.login(db, body.username, body.password)
-        response.set_cookie(COOKIE, token, httponly=True, samesite="strict", max_age=auth.SESSION_SECONDS)
+    def login(body: Login, request: Request, response: Response):
+        limits = {("name", body.username): int(os.environ.get("PORTLENS_LOGIN_MAX_FAILS", "5")),
+                  ("address", request.client.host if request.client else ""):
+                      int(os.environ.get("PORTLENS_LOGIN_MAX_FAILS_PER_ADDRESS", "20"))}
+        with fails_lock:
+            cut = time.time() - float(os.environ.get("PORTLENS_LOGIN_WINDOW_SECONDS", "300"))
+            for k in list(fails):  # forget failures older than the window
+                fails[k] = [t for t in fails[k] if t > cut]
+                if not fails[k]:
+                    del fails[k]
+            if any(len(fails.get(k, [])) >= n for k, n in limits.items()):
+                raise DomainError("too_many", "Too many sign-in attempts. Please wait a few minutes and try again.")
+        try:
+            token = sessions.login(db, body.username, body.password)
+        except DomainError:
+            with fails_lock:
+                for k in limits:
+                    fails.setdefault(k, []).append(time.time())
+            raise
+        with fails_lock:
+            fails.pop(("name", body.username), None)
+        # Secure only over https (directly, or behind an https proxy that PORTLENS_HTTPS=1 declares): plain http
+        # on a developer's machine would otherwise never get its cookie back
+        secure = request.url.scheme == "https" or os.environ.get("PORTLENS_HTTPS") == "1"
+        response.set_cookie(COOKIE, token, httponly=True, samesite="strict", secure=secure,
+                            max_age=auth.SESSION_SECONDS)
         return {"view": {"message": "Signed in."}}
 
     @app.post("/api/logout")
@@ -191,12 +286,25 @@ def create_app(store_path=None, seed_path=None):
 
     @app.get("/api/me")
     def me(a=Depends(actor)):
-        return {"view": {"name": a["username"], "role": ROLE_NAME[a["role"]]}}
+        return {"view": {"name": a["username"], "role": ROLE_NAME[a["role"]]}, "refs": {"role": a["role"]}}
+
+    @app.get("/api/repairs/to-check")
+    def repairs_to_check(a=Depends(actor)):
+        """Repairs whose result was checked, waiting for a records manager to decide on reuse (not their own)."""
+        require_role(a, "manager")
+        rows = db.query("MATCH (i:Incident {status: 'OUTCOME_VERIFIED'}) WHERE i.opened_by <> $u "
+                        "RETURN i.id AS id, i.asset_id AS asset, i.fault_key AS fault, i.opened_by AS by, "
+                        "i.opened_at AS at ORDER BY at DESC", {"u": a["username"]})
+        return {"view": {"items": [f"{r['asset']} · fault {r['fault'].split(':', 1)[-1]} · repaired by {r['by']} "
+                                   f"on {r['at'][:10]}" for r in rows]},
+                "refs": {"items": [r["id"] for r in rows]}}
 
     @app.get("/api/health")
     def health():
         n, r = repo.counts(db)
+        # vlm: a model server is set; model_answers: it answered just now; meaning_search: search by meaning is on
         return {"view": {"ready": True, "knowledge_items": n, "links": r, "vlm": vlm.enabled(),
+                         "model_answers": model_answers(), "meaning_search": embed.enabled(),
                          "records": presenter.chain_status(chain.verify(db)),
                          "storage": presenter.storage_status(storage.capacity(store))}}
 
@@ -265,7 +373,7 @@ def create_app(store_path=None, seed_path=None):
 
     @app.post("/api/incidents/{iid}/photo")
     async def photo(iid: str, file: UploadFile = File(...), a=Depends(actor)):
-        data = await file.read()
+        data = await read_photo(file)
         eid = svc.add_evidence(db, a, iid, data, file.content_type, store.parent)
         notes = ["Photo saved."]
         if vlm.enabled():
@@ -279,7 +387,8 @@ def create_app(store_path=None, seed_path=None):
                 notes.append("Could not read: " + ", ".join(read["unreadable"]) + ".")
         return {**incident_view(iid), "notes": notes}
 
-    def triage_view(asset_id, typed, read, note=None, text="", answers=(), fault_code=None, memory=None):
+    def triage_view(asset_id, typed, read, note=None, text="", answers=(), fault_code=None, memory=None, owner=None,
+                    stopped=None):
         model = db.query("MATCH (e:Equipment {asset_id: $a}) RETURN e.model_id AS m", {"a": asset_id})
         if not model:
             raise DomainError("not_found", "This equipment is not registered.")
@@ -290,12 +399,15 @@ def create_app(store_path=None, seed_path=None):
         for r in typed:
             if r.key not in registry:
                 raise DomainError("invalid", "This reading is not known for this equipment.")
-            obs[r.key] = {"value": obsmod.normalize_value(registry[r.key], r.value), "status": "CONFIRMED"}
+            obs[r.key] = {"value": obsmod.normalize_value(registry[r.key], r.value), "status": "CONFIRMED",
+                          **({"heard": True} if r.heard else {})}
         history = [{"q": x.q, "a": x.a} for x in answers]
         # the agent chooses its own steps; without a model the fixed steps answer
         t = triage_agent.run(db, model[0]["m"], obs, text, history, callbacks=vlm.tracing(), fault_code=fault_code,
-                             memory=memory)
+                             memory=memory, owner=owner, stopped=stopped)
         view = presenter.triage(t, obs, presenter.labels(db), note)
+        # what was taken from the technician's own words this turn, so they can say at once that it is wrong
+        view["understood"] = presenter.understood(t, presenter.labels(db))
         # where the guidance comes from: the technician can open the manual page and read it themselves
         src = manual_source(t["cause"]["cause_id"]) if t["stage"] in ("ready", "likely") else None
         view["source"] = f"Manual page {src['page']}" if src else None
@@ -306,12 +418,21 @@ def create_app(store_path=None, seed_path=None):
             "collect(DISTINCT y.name) AS tools LIMIT 1", {"c": t["cause"]["cause_id"]})) \
             if t["stage"] in ("ready", "likely") else []
         return {"view": view, "memory": t.get("memory"), "unsure": t.get("unsure") or [], "model": model[0]["m"],
-                "refs": {"stage": t["stage"], "source": src and {"asset_id": asset_id, "page": src["page"]},
+                "refs": {"stage": t["stage"], "heard": t.get("heard") or [], "noted": t.get("noted") or [], "unheard": t.get("unheard") or [], "source": src and {"asset_id": asset_id, "page": src["page"]},
                          "fault_code": t["cause"]["fault_code"] if t["stage"] in ("ready", "likely") else None,
+                         "cause_id": t["cause"]["cause_id"] if t["stage"] in ("ready", "likely") else None,
+                         "procedure": procedure_of(t["cause"]["cause_id"]) if t["stage"] in ("ready", "likely") else None,
                          "question": None if not t.get("question") else
                          {"follow_up": t["question"]["text"]} if t["question"].get("model") else
                          {"key": t["question"]["key"], "values": t["question"]["values"]},
                          "readings": [{"key": k, **v} for k, v in obs.items()]}}
+
+    def procedure_of(cause_id):
+        """The approved repair for a cause, step by step, for the technician to follow in the conversation."""
+        rows = db.query("MATCH (:Cause {id: $c})-[:HAS_PROCEDURE]->(p:Procedure) WHERE p.approval_status = 'approved' "
+                        "RETURN p.id AS id, p.title AS title, p.steps AS steps, p.preconditions AS safety_checks "
+                        "LIMIT 1", {"c": cause_id})
+        return rows[0] if rows else None
 
     def manual_source(cause_id):
         """The manual page a cause's procedure is documented on, when the manual's text is on file."""
@@ -397,7 +518,7 @@ def create_app(store_path=None, seed_path=None):
         read = symptoms.extract(body.text, obsmod.key_registry(db)) if body.text.strip() else {"observations": []}
         if not body.keep:
             out = triage_view(body.asset_id, body.readings, read["observations"], text=body.text, answers=body.answers,
-                              fault_code=body.fault_code)
+                              fault_code=body.fault_code, owner=a["username"])
             map_wordings(out, body, a)
             return {"view": out["view"], "refs": out["refs"]}
         cid = body.conversation_id
@@ -405,12 +526,176 @@ def create_app(store_path=None, seed_path=None):
             raise DomainError("conflict", "You already have a conversation in progress. Continue it, or put it on "
                                           "hold before you start another.")
         before = next((c for c in conversation.mine(db, a["username"], "active") if c["id"] == cid), None) if cid else None
-        out = triage_view(body.asset_id, body.readings, read["observations"], text=body.text, answers=body.answers,
-                          fault_code=body.fault_code, memory=before and before["memory"])
-        map_wordings(out, body, a)
         request = body.model_dump(exclude={"keep", "conversation_id"})
-        cid = conversation.keep(db, a["username"], cid, request, {"view": out["view"], "refs": out["refs"]}, out["memory"])
+        # what this turn answers is kept first: a turn a manager stops is made again from it when they are done
+        stopped = conversation.start_turn(db, a["username"], cid, request, before["memory"]) if before else None
+        if before and before.get("paused_by"):  # stopped by a manager: nothing is asked of the model meanwhile
+            raise DomainError("conflict", conversation.PAUSED)
+        try:
+            out = triage_view(body.asset_id, body.readings, read["observations"], text=body.text, answers=body.answers,
+                              fault_code=body.fault_code, memory=before and before["memory"], owner=a["username"],
+                              stopped=stopped)
+        except triage_agent.Stopped:   # a manager stepped in while it was running
+            raise DomainError("conflict", conversation.PAUSED)
+        map_wordings(out, body, a)
+        cid = conversation.keep(db, a["username"], cid, request, {"view": out["view"], "refs": out["refs"]}, out["memory"],
+                                before=before and before["memory"])
         return {"view": out["view"], "refs": {**out["refs"], "conversation_id": cid}}
+
+    # a manager watching: every conversation in progress, where its diagnosis stands, and two ways to step in
+    def rerun(cid):
+        """Run the conversation's last turn again on the graph as it is now, from the memory it started from (with
+        what a manager pointed at), and let the conversation go on."""
+        c = conversation.get(db, cid)
+        req, before = c["request"], c["before"] or {}
+        read = symptoms.extract(req["text"], obsmod.key_registry(db)) if req.get("text", "").strip() else {"observations": []}
+        out = triage_view(req["asset_id"], [Reading(**r) for r in req.get("readings", [])], read["observations"],
+                          text=req.get("text", ""), answers=[Answer(**x) for x in req.get("answers", [])],
+                          fault_code=req.get("fault_code"), memory=before or None, owner=c["owner"])
+        conversation.keep(db, c["owner"], cid, req, {"view": out["view"], "refs": out["refs"]}, out["memory"],
+                          before=before or None, revised=True)
+
+    def stopped(cid, a):
+        """A manager changes the graph for a conversation only after stopping the assistant on it."""
+        require_role(a, "manager")
+        c = conversation.get(db, cid)
+        if not c.get("paused_by"):
+            raise DomainError("conflict", "Stop the assistant on this conversation first.")
+        model = db.query("MATCH (e:Equipment {asset_id: $a}) RETURN e.model_id AS m", {"a": c["asset_id"]})
+        if not model:
+            raise DomainError("not_found", "This equipment is not registered.")
+        return model[0]["m"]
+
+    @app.get("/api/live")
+    def live(a=Depends(actor)):
+        require_role(a, "manager")
+        rows = conversation.active(db)
+        models = {r["asset_id"]: (db.query("MATCH (e:Equipment {asset_id: $a}) RETURN e.model_id AS m",
+                                           {"a": r["asset_id"]}) or [{"m": None}])[0]["m"] for r in rows}
+        lists = {m: wording.targets(db, m) for m in set(models.values()) if m}
+        return {"view": {"items": [presenter.live(c, lists.get(models[c["asset_id"]], {"part": [], "sign": []}))
+                                   for c in rows]},
+                "refs": {"ids": [c["id"] for c in rows]}}
+
+    # stepping in: stop the assistant, change the graph (any number of times), then let it go on: the last turn is
+    # made again once, on the changed graph
+    @app.post("/api/live/{cid}/stop")
+    def live_stop(cid: str, a=Depends(actor)):
+        require_role(a, "manager")
+        conversation.pause(db, cid, a["username"])
+        return {"view": {"message": "Stopped. The technician is asked to wait. Make your changes, then let it go on."}}
+
+    @app.post("/api/live/{cid}/look")
+    def live_look(cid: str, body: LookIn, a=Depends(actor)):
+        if body.part not in wording.targets(db, stopped(cid, a))["part"]:
+            raise DomainError("invalid", "Choose the part from the list.")
+        conversation.point(db, cid, f'the part "{body.part}"')   # this conversation only; never rules a cause out
+        return {"view": {"message": f"Noted: the assistant will look at the {body.part} first."}}
+
+    @app.post("/api/live/{cid}/word")
+    def live_word(cid: str, body: WordingIn, a=Depends(actor)):
+        model, word = stopped(cid, a), " ".join(body.word.split())
+        if body.scope == "technician":   # into this technician's own file only
+            owner = conversation.get(db, cid)["owner"]
+            layer.add(db, a, owner, model, word, body.kind, body.target)
+            conversation.linked(db, cid, word, body.target if body.kind == "part" else None)
+            return {"view": {"message": f"Saved for {owner} only: \"{word}\"."}}
+        wording.approve(db, a, model, word, body.kind, body.target)
+        conversation.linked(db, cid, word, body.target if body.kind == "part" else None)
+        return {"view": {"message": f"Saved for everyone: \"{word}\"."}}
+
+    # each technician's own words: they see and change what they added; managers see and change everyone's
+    def own_view(owner):
+        rows = layer.items(owner)
+        return ({"items": [f"\"{w['word']}\" stands for {w['means']} (added by "
+                           f"{'you' if w['added_by'] == owner else 'a manager'})" for w in rows]},
+                {"items": [{"word": w["word"], "model": w["model"]} for w in rows]})
+
+    @app.get("/api/words/mine")
+    def my_words(a=Depends(actor)):
+        view, refs = own_view(a["username"])
+        return {"view": view, "refs": refs}
+
+    @app.post("/api/words/mine/remove")
+    def my_word_remove(body: OwnWordIn, a=Depends(actor)):
+        layer.remove(db, a, a["username"], body.model, body.word)
+        return {"view": {"message": "Removed from your words."}}
+
+    @app.post("/api/sync")
+    def sync_device(body: SyncIn, a=Depends(actor)):
+        """A technician's device: its copy of their own words and its unsure words in; the merged words and, when
+        the site's graph changed, the new copy out."""
+        return sync.receive(db, a["username"], body.words, body.unsure, body.version)
+
+    @app.get("/api/words/common")
+    def common_words(a=Depends(actor)):
+        """Words in the technicians' own lists, gathered: how many people use each with each meaning, and how often."""
+        require_role(a, "manager")
+        people = [r["u"] for r in db.query("MATCH (u:User {role: 'technician'}) RETURN u.username AS u")]
+        seen = {}
+        for p in people:
+            for w in layer.items(p):
+                g = seen.setdefault((w["model"], w["word"].lower()), {"word": w["word"], "model": w["model"], "means": {}})
+                m = g["means"].setdefault((w["kind"], w["means"]), {"people": [], "uses": 0})
+                m["people"].append(p)
+                m["uses"] += w.get("uses") or 0
+        rows = sorted(seen.values(), key=lambda g: -sum(len(m["people"]) for m in g["means"].values()))
+        view = [{"word": g["word"], "split": len(g["means"]) > 1, "means": [
+            f"{t}: {len(m['people'])} {'person' if len(m['people']) == 1 else 'people'} ({', '.join(m['people'])}), "
+            f"used {m['uses']} times" for (_, t), m in sorted(g["means"].items(), key=lambda x: -len(x[1]["people"]))]}
+            for g in rows]
+        refs = [{"model": g["model"], "word": g["word"], "means": [{"kind": k, "target": t} for (k, t), _ in sorted(
+            g["means"].items(), key=lambda x: -len(x[1]["people"]))]} for g in rows]
+        return {"view": {"items": view}, "refs": {"items": refs}}
+
+    @app.post("/api/words/common/approve")
+    def common_approve(body: CommonIn, a=Depends(actor)):
+        """For everyone: into the site's graph, and out of every technician's own list where it means the same."""
+        require_role(a, "manager")
+        wording.approve(db, a, body.model, body.word, body.kind, body.target)
+        for p in [r["u"] for r in db.query("MATCH (u:User {role: 'technician'}) RETURN u.username AS u")]:
+            for w in layer.items(p, body.model):
+                if w["word"].lower() == body.word.lower() and w["means"] == body.target:
+                    layer.remove(db, a, p, body.model, w["word"])
+        return {"view": {"message": f"\"{body.word}\" now holds for everyone."}}
+
+    @app.get("/api/words/people")
+    def people_words(a=Depends(actor)):
+        require_role(a, "manager")
+        people = [r["u"] for r in db.query("MATCH (u:User {role: 'technician'}) RETURN u.username AS u ORDER BY u")]
+        views = [own_view(p) for p in people]
+        return {"view": {"people": [{"technician": p, **v} for p, (v, _) in zip(people, views)]},
+                "refs": {"people": [{"technician": p, **r} for p, (_, r) in zip(people, views)]}}
+
+    def model_of(asset_id):
+        found = db.query("MATCH (e:Equipment {asset_id: $a}) RETURN e.model_id AS m", {"a": asset_id})
+        if not found:
+            raise DomainError("not_found", "Choose the equipment first.")
+        return found[0]["m"]
+
+    @app.post("/api/words/people/{owner}/{what}")
+    def people_word_change(owner: str, what: str, body: OwnWordIn, a=Depends(actor)):
+        require_role(a, "manager")
+        if what == "add":
+            layer.add(db, a, owner, model_of(body.asset_id), body.word, body.kind, body.target)
+            return {"view": {"message": f"Added to {owner}'s words."}}
+        if what == "remove":
+            layer.remove(db, a, owner, body.model, body.word)
+            return {"view": {"message": f"Removed from {owner}'s words."}}
+        if what == "promote":   # into the site's graph, for everyone
+            w = next((x for x in layer.items(owner, body.model) if x["word"] == body.word), None)
+            if not w:
+                raise DomainError("not_found", "That word is not in the list any more.")
+            wording.approve(db, a, w["model"], w["word"], w["kind"], w["means"])
+            layer.remove(db, a, owner, w["model"], w["word"])
+            return {"view": {"message": f"\"{w['word']}\" now holds for everyone."}}
+        raise DomainError("not_found", "That is not possible.")
+
+    @app.post("/api/live/{cid}/go")
+    def live_go(cid: str, a=Depends(actor)):
+        stopped(cid, a)
+        rerun(cid)
+        return {"view": {"message": "The assistant went on with your changes. The technician has its new answer."}}
 
     @app.get("/api/conversations")
     def conversations(a=Depends(actor)):
@@ -418,7 +703,9 @@ def create_app(store_path=None, seed_path=None):
         held = conversation.mine(db, a["username"], "on_hold")
         label = lambda c: f"{c['asset_id']}: {c['text'] or 'no description'}"  # noqa: E731
         return {"view": {"active": label(now[0]) if now else None, "on_hold": [label(c) for c in held]},
-                "refs": {"active": now[0] and {"id": now[0]["id"], "request": now[0]["request"], "last": now[0]["last"]}
+                "refs": {"active": now[0] and {"id": now[0]["id"], "request": now[0]["request"], "last": now[0]["last"],
+                                              "revised": now[0].get("revised") or 0,
+                                              "paused": bool(now[0].get("paused_by"))}
                          if now else None, "on_hold": [c["id"] for c in held]}}
 
     @app.post("/api/conversations/{cid}/{to}")
@@ -434,9 +721,9 @@ def create_app(store_path=None, seed_path=None):
     async def triage_photo(asset_id: str, file: UploadFile = File(...), a=Depends(actor)):
         if not vlm.enabled():
             raise DomainError("invalid", "Photo reading is not available. Please describe what you see.")
-        data = await file.read()
-        if file.content_type not in ("image/jpeg", "image/png") or len(data) > 10 * 1024 * 1024:
+        if file.content_type not in ("image/jpeg", "image/png"):
             raise DomainError("invalid", "Please use a JPEG or PNG photo under 10 MB.")
+        data = await read_photo(file)
         codes = [r["c"] for r in db.query("MATCH (f:FaultCode) RETURN f.code AS c")]
         read = vlm.normalize(vlm.extract(data, file.content_type), obsmod.key_registry(db), codes)
         note = f"Fault code on the screen: {read['fault_code_candidates'][0]}." if read["fault_code_candidates"] else None
@@ -469,16 +756,33 @@ def create_app(store_path=None, seed_path=None):
         svc.record_action(db, a, iid, body.action_text, procedure_id=body.procedure_id, checked=body.checked)
         return {"view": {"message": "Repair recorded. Now check the equipment and record the result."}}
 
+    @app.post("/api/incidents/{iid}/reopen")
+    def reopen(iid: str, a=Depends(actor)):  # the repair did not work: diagnose again without the cause tried
+        svc.reopen(db, a, iid)
+        return incident_view(iid)
+
     @app.post("/api/incidents/{iid}/outcome")
     def outcome(iid: str, body: OutcomeIn, a=Depends(actor)):
         svc.record_outcome(db, a, iid, body.result, root_cause_confirmed=body.root_cause_confirmed,
                            confirmed_cause_id=body.confirmed_cause_id, reported_cause_text=body.reported_cause_text,
                            after=[x.model_dump() for x in body.after])
         svc.record_symptoms(db, iid)  # the technician's words, refined, go into the graph and the report
-        number = report.issue(db, a, iid, store.parent)
-        return {"view": {"message": f"Result verified. Report {number} was issued and stored. A records manager who "
-                                    "did not do the repair can now save it as knowledge."},
-                "refs": {"report": number}}
+        return {"view": {"message": "Result recorded. The report can be written now."}}
+
+    @app.get("/api/incidents/{iid}/report/draft")
+    def report_draft(iid: str, a=Depends(actor)):
+        """The summary for the report, drafted by the model from the recorded data, for the technician to check."""
+        ask = (lambda prompt: vlm.chat_model().invoke(prompt).content) if vlm.enabled() else None
+        return {"view": {"summary": report.draft(db, iid, ask)}}
+
+    @app.post("/api/incidents/{iid}/report")
+    def report_issue(iid: str, body: SummaryIn, a=Depends(actor)):
+        number = report.issue(db, a, iid, store.parent, summary=body.summary)
+        r, state = report.check(db, number, store.parent)
+        return {"view": {"message": f"Report {number} was issued and stored. A records manager who did not do the "
+                                    "repair can now save it as knowledge.", "number": number,
+                         "integrity": presenter.report_status(state)},
+                "refs": {"url": f"/api/reports/{number}"}}
 
     @app.get("/api/incidents/{iid}/report")
     def incident_report(iid: str, a=Depends(actor)):

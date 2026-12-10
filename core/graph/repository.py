@@ -5,8 +5,9 @@ All queries are fixed and parameterized; labels and relationship types come from
 from concurrent.futures import ThreadPoolExecutor
 
 import relate
+from core.diagnosis import engine
 
-LABELS = ["EquipmentModel", "Equipment", "FaultCode", "Cause", "DiagnosticCondition", "ObservationKey",
+LABELS = ["EquipmentModel", "Equipment", "FaultCode", "Cause", "ObservationKey",
           "EvidenceType", "ManualVersion", "SourceSection", "Procedure", "Component", "Part", "Tool", "Inspection", "Sign"]
 RUNTIME_LABELS = ["Conversation", "Wording", "Incident", "Evidence", "Observation", "Hypothesis", "Recommendation",
                   "ExecutedAction", "Outcome", "Experience", "AuditEvent", "User", "Report", "Symptom"]
@@ -58,6 +59,14 @@ def ensure_schema(db):
     db.run(create)
 
 
+def symptom_text(key, cond):
+    """The standing wording of a measured symptom: the reading's name and the value a cause shows."""
+    v, shown = cond["value"], lambda x: f"{x:g}" if isinstance(x, (int, float)) else str(x).replace("_", " ")
+    said = " or ".join(shown(x) for x in v) if isinstance(v, list) else shown(v)
+    return (f"{key['label']}{ {'gt': ' above ', 'lt': ' below '}.get(cond['op'], ': ') }{said}"
+            + (f" {key['unit']}" if key.get("unit") and cond["op"] in ("gt", "lt") else ""))
+
+
 def split_signs(text):
     """A cause's typical signs as separate statements (the manual separates them with semicolons)."""
     return [p.strip(" .") for p in (text or "").split(";") if p.strip(" .")]
@@ -103,6 +112,7 @@ def expand_seed(seed):
         for model in man["applies_to"]:
             rel("ManualVersion", mid, "APPLIES_TO", "EquipmentModel", f"model:{model}")
 
+    keys = {k["key"]: k for k in seed["observation_keys"]}
     for f in seed["faults"]:
         model = f["model"]
         fid = node("FaultCode", f"fault:{model}:{f['code']}", key=f"{model}:{f['code']}", code=f["code"],
@@ -138,14 +148,20 @@ def expand_seed(seed):
             for cond in c["conditions"]:
                 if cond["cell"] == "ANY":  # ANY cells have no node (spec §12.4)
                     continue
-                did = node("DiagnosticCondition", f"cond:{model}:{c['name']}:{cond['key']}@v1",
-                           lineage_id=f"cond:{model}:{c['name']}:{cond['key']}", cell=cond["cell"],
-                           op=cond.get("op"), value=cond.get("value"), margin=cond.get("margin"),
-                           strength=cond.get("strength", "weak"), exclusive=cond.get("exclusive", False),
-                           source_id=sid)
-                rel("Cause", cid, "DISTINGUISHED_BY", "DiagnosticCondition", did)
-                rel("DiagnosticCondition", did, "ON_KEY", "ObservationKey", f"key:{cond['key']}")
-                rel("DiagnosticCondition", did, "DOCUMENTED_IN", "SourceSection", sid)
+                did = f"cond:{model}:{c['name']}:{cond['key']}@v1"
+                how = dict(id=did, lineage_id=did[:-3], margin=cond.get("margin"),
+                           exclusive=cond.get("exclusive", False), source_id=sid)
+                if cond["cell"] == "NORMAL":  # the cause needs this reading normal
+                    rel("Cause", cid, "NEEDS_NORMAL", "ObservationKey", f"key:{cond['key']}", **how)
+                    continue
+                # one symptom graph: what a reading shows is a symptom node like a sign that is seen or heard,
+                # shared by every cause that shows the same value; how strongly it speaks for a cause is on the link
+                gid = f"sign:{model}:{cond['key']}:{cond['op']}:{cond['value']}".lower()
+                if not any(n["id"] == gid for n in nodes["Sign"]):
+                    node("Sign", gid, text=symptom_text(keys[cond["key"]], cond), model_scope=model, also_said="",
+                         key=cond["key"], op=cond["op"], value=cond["value"])
+                    rel("Sign", gid, "ON_KEY", "ObservationKey", f"key:{cond['key']}")
+                rel("Cause", cid, "SHOWS", "Sign", gid, **how)
             p = c["procedure"]
             pid = node("Procedure", f"proc:{model}:{c['name']}@v1", lineage_id=f"proc:{model}:{c['name']}",
                        title=p["title"], steps=p["steps"], preconditions=p["preconditions"],
@@ -224,24 +240,49 @@ def counts(db):
 
 # --- diagnosis queries -------------------------------------------------------
 
-def fault_matrix(db, fault_key):
-    """Causes of one {model}:{fault} with base score and signature-matrix conditions."""
-    rows = db.query(
-        "MATCH (f:FaultCode {key: $fk})-[p:POSSIBLE_CAUSE]->(c:Cause) "
-        "OPTIONAL MATCH (c)-[:DISTINGUISHED_BY]->(d:DiagnosticCondition)-[:ON_KEY]->(k:ObservationKey) "
-        "WHERE d.valid_to IS NULL "
-        "RETURN c.id AS cause, c.title AS title, c.signs AS signs, p.frequency AS frequency, d.id AS cond, k.key AS key, "
-        "d.cell AS cell, d.op AS op, d.value AS value, d.margin AS margin, d.strength AS strength, "
-        "d.exclusive AS exclusive ORDER BY cause, key",
-        {"fk": fault_key})
-    causes = {}
-    for r in rows:
-        c = causes.setdefault(r["cause"], {"title": r["title"], "signs": r["signs"], "base": FREQUENCY_BASE.get(r["frequency"], 0.5),
-                                           "conditions": []})
-        if r["cond"]:
-            c["conditions"].append({k: r[k] for k in ("cond", "key", "cell", "op", "value", "margin",
-                                                      "strength", "exclusive")})
+def mark_own(causes):
+    """Whether a measured symptom is the cause's own ("strong") or shared ("weak"), read from the graph instead of
+    written by hand: shared when some result of the reading is abnormal for another cause too."""
+    def results(c):  # values that can tell two symptoms on one reading apart
+        vs = c["value"] if isinstance(c["value"], list) else [c["value"]]
+        return [x for v in vs for x in ((v - 1, v, v + 1) if isinstance(v, (int, float)) and not isinstance(v, bool) else (v,))]
+
+    def meets(a, b):
+        return any(engine.eval_predicate(a["op"], a["value"], None, {"value": v, "status": "CONFIRMED"}) and
+                   engine.eval_predicate(b["op"], b["value"], None, {"value": v, "status": "CONFIRMED"})
+                   for v in results(a) + results(b))
+    by_key = {}
+    for cid, c in causes.items():
+        for x in c["conditions"]:
+            if x["cell"] == "ABNORMAL":
+                by_key.setdefault(x["key"], []).append((cid, x))
+    for rows in by_key.values():
+        for cid, x in rows:
+            x["strength"] = "weak" if any(o != cid and meets(x, y) for o, y in rows) else "strong"
     return causes
+
+
+def fault_matrix(db, fault_key):
+    """Causes of one {model}:{fault} with base score and the symptoms that tell them apart: a measured symptom
+    the cause shows (ABNORMAL), or a reading it needs normal (NORMAL). Whether a symptom is the cause's own
+    ("strong") or shared with other causes ("weak") is read from the graph, not written by hand."""
+    causes = {r["cause"]: {"title": r["title"], "signs": r["signs"], "base": FREQUENCY_BASE.get(r["frequency"], 0.5),
+                           "conditions": []}
+              for r in db.query("MATCH (f:FaultCode {key: $fk})-[p:POSSIBLE_CAUSE]->(c:Cause) RETURN c.id AS cause, "
+                                "c.title AS title, c.signs AS signs, p.frequency AS frequency", {"fk": fault_key})}
+    rows = db.query(
+        "MATCH (:FaultCode {key: $fk})-[:POSSIBLE_CAUSE]->(c:Cause)-[r:SHOWS]->(g:Sign) "
+        "WHERE g.key IS NOT NULL AND r.valid_to IS NULL "
+        "RETURN c.id AS cause, r.id AS cond, g.key AS key, 'ABNORMAL' AS cell, g.op AS op, g.value AS value, "
+        "r.margin AS margin, r.exclusive AS exclusive", {"fk": fault_key}) + db.query(
+        "MATCH (:FaultCode {key: $fk})-[:POSSIBLE_CAUSE]->(c:Cause)-[r:NEEDS_NORMAL]->(k:ObservationKey) "
+        "WHERE r.valid_to IS NULL "
+        "RETURN c.id AS cause, r.id AS cond, k.key AS key, 'NORMAL' AS cell, null AS op, null AS value, "
+        "r.margin AS margin, r.exclusive AS exclusive", {"fk": fault_key})
+    for r in sorted(rows, key=lambda r: (r["cause"], r["key"])):
+        causes[r["cause"]]["conditions"].append({**{k: r[k] for k in ("cond", "key", "cell", "op", "value", "margin",
+                                                                      "exclusive")}, "strength": "weak"})
+    return mark_own(dict(sorted(causes.items())))
 
 
 def model_matrix(db, model_id):
@@ -254,7 +295,7 @@ def model_matrix(db, model_id):
             "RETURN c.id AS c, x.name AS n", {"k": f["k"]})}
         for cid, c in fault_matrix(db, f["k"]).items():
             out[cid] = {**c, "fault_code": f["code"], "fault": f["d"], "component": comps.get(cid)}
-    return out
+    return mark_own(out)  # across every fault code of the model
 
 
 def observation_keys(db):
@@ -274,14 +315,13 @@ def discriminating_pairs(db, candidates, acquired):
     """Spec §12.6: cause pairs in H that some unacquired, allowed evidence can tell apart."""
     rows = db.query(
         "MATCH (e:EvidenceType {allowed: true})-[:PROVIDES]->(k:ObservationKey), "
-        "(c1:Cause)-[:DISTINGUISHED_BY]->(d1:DiagnosticCondition)-[:ON_KEY]->(k), "
-        "(c2:Cause)-[:DISTINGUISHED_BY]->(d2:DiagnosticCondition)-[:ON_KEY]->(k) "
-        "WHERE c1.id IN $H AND c2.id IN $H AND c1.id < c2.id AND NOT e.id IN $acquired "
-        "AND d1.valid_to IS NULL AND d2.valid_to IS NULL AND d1.cell <> d2.cell "
+        "(c1:Cause)-[r1:SHOWS]->(:Sign)-[:ON_KEY]->(k), (c2:Cause)-[r2:NEEDS_NORMAL]->(k) "
+        "WHERE c1.id IN $H AND c2.id IN $H AND c1.id <> c2.id AND NOT e.id IN $acquired "
+        "AND r1.valid_to IS NULL AND r2.valid_to IS NULL "
         "RETURN e.id AS evidence, c1.id AS a, c2.id AS b",
         {"H": list(candidates), "acquired": list(acquired)})
     # shortcut: two ABNORMAL cells with non-overlapping ranges also discriminate (spec §5.1); none in the P0 seed
     pairs = {}
     for r in rows:
-        pairs.setdefault(r["evidence"], set()).add((r["a"], r["b"]))
+        pairs.setdefault(r["evidence"], set()).add((min(r["a"], r["b"]), max(r["a"], r["b"])))
     return pairs

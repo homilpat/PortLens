@@ -17,7 +17,7 @@ TRANSITIONS = {
     "RECOMMENDED": {"AWAITING_EVIDENCE", "RECOMMENDED", "ESCALATED", "ACTION_RECORDED", "CANCELLED"},
     "ESCALATED": {"AWAITING_EVIDENCE", "RECOMMENDED", "ESCALATED", "ACTION_RECORDED", "CANCELLED"},
     "ACTION_RECORDED": {"OUTCOME_VERIFIED"},
-    "OUTCOME_VERIFIED": {"CLOSED"},
+    "OUTCOME_VERIFIED": {"CLOSED", "AWAITING_EVIDENCE"},  # back to diagnosis only after a repair that did not work
     "CLOSED": set(),
     "CANCELLED": set(),
 }
@@ -168,7 +168,8 @@ def run_diagnosis(db, actor, incident_id, now=None):
     experience_view = exp.applicable_for(db, inc["fault_key"], observations)
     r = diagnose(db, inc["fault_key"], observations, acquired=inc["acquired"], requests_made=inc["requests_made"],
                  identity_confirmed=inc["identity_confirmed"], priors=experience_view["priors"],
-                 unresolved_conflict=conflict, conflict_already_requested=inc["reconfirm_requested"])
+                 unresolved_conflict=conflict, conflict_already_requested=inc["reconfirm_requested"],
+                 tried=inc.get("tried") or ())
     action = r["action"]
     procedures = procedures_for(db, r["cause"]) if action == "RECOMMENDED" else []
     ts, version = now_iso(now), inc["diagnostic_version"] + 1
@@ -290,6 +291,41 @@ def record_outcome(db, actor, incident_id, result, *, root_cause_confirmed, conf
                      [("incident", incident_id)])
     db.write(tx)
     return oid
+
+
+def reopen(db, actor, incident_id, now=None):
+    """The repair did not work: the incident goes back to diagnosis. The cause that was repaired without effect is
+    ruled out for this incident, and the request budget starts again. The failed repair stays recorded (action,
+    outcome, report, audit). Instead of reopening, a records manager can still save it as "did not help"."""
+    require_role(actor, *ACTOR_ROLES)
+    inc = _incident(db, incident_id)
+    status = _transition(inc, "AWAITING_EVIDENCE")
+    last = db.query("MATCH (:Incident {id: $id})-[:HAS_ACTION]->(a:ExecutedAction)-[:HAS_OUTCOME]->(o:Outcome) "
+                    "RETURN o.result AS r, o.confirmed_cause_id AS c, a.procedure_id AS p ORDER BY o.timestamp DESC "
+                    "LIMIT 1", {"id": incident_id})
+    if not last or last[0]["r"] != "failure":
+        raise DomainError("conflict", "Only a repair that did not fix the fault can be diagnosed again.")
+    # the cause that was tried: named in the outcome, else the one whose procedure was followed, else the one
+    # the last diagnosis recommended
+    tried = last[0]["c"]
+    if not tried and last[0]["p"]:
+        tried = next((r["c"] for r in db.query("MATCH (c:Cause)-[:HAS_PROCEDURE]->(:Procedure {id: $p}) "
+                                               "RETURN c.id AS c", {"p": last[0]["p"]})), None)
+    if not tried:
+        tried = next((r["c"] for r in db.query(
+            "MATCH (:Incident {id: $id})-[:RECOMMENDED]->(r:Recommendation {diagnostic_version: $v}) "
+            "RETURN r.cause_id AS c", {"id": incident_id, "v": inc["diagnostic_version"]})), None)
+    done = list(inc.get("tried") or []) + ([tried] if tried and tried not in (inc.get("tried") or []) else [])
+    ts = now_iso(now)
+
+    def tx(conn):
+        _guard(conn, incident_id, inc)
+        repo.update(conn, "Incident", incident_id, status=status, tried=done, requests_made=0, last_request=None,
+                    reconfirm_requested=False)
+        chain.append(conn, "reopened", actor["username"], ts, {"repaired_without_effect": tried},
+                     [("incident", incident_id)])
+    db.write(tx)
+    return done
 
 
 def add_evidence(db, actor, incident_id, data, media_type, store_dir, now=None):

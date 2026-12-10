@@ -4,13 +4,17 @@ from core.graph import repository as repo
 
 
 def diagnose(db, fault_key, observations, *, acquired=(), requests_made=0, identity_confirmed=True, priors=None,
-             unresolved_conflict=False, conflict_already_requested=False):
+             unresolved_conflict=False, conflict_already_requested=False, tried=()):
+    """tried: causes repaired without effect on this incident; they are ruled out."""
     matrix = repo.fault_matrix(db, fault_key)
     if not matrix:
         # nothing documented for this code ("Other"): hand over to the person; they record what they find
         return {"action": "ESCALATED", "scored": {}, "ranked": [], "active": [], "matrix": {}}
     normal = repo.observation_keys(db)
     scored = engine.score_causes(matrix, observations, normal, priors)
+    for c in tried:
+        if c in scored:
+            scored[c]["state"] = "ELIMINATED"
     h = engine.active_set(scored)
     keys = {c["key"] for m in matrix.values() for c in m["conditions"]}
     evidence = repo.evidence_for_keys(db, keys)
