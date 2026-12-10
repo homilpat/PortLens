@@ -877,8 +877,9 @@ def build_tools(s):
             try:
                 v = s.judge(f"Facts from the equipment manual: {facts}\nWhat an assistant wants to say to a port crane "
                             f"technician to get this reading: \"{ask}\"\nDoes it ask for this reading, without any "
-                            "number, value, part or place that is not in the facts, and without asking them to open or "
-                            "touch live equipment?", "verdict", "Your verdict on the sentence.",
+                            "number, value, part or place that is not in the facts, without asking them to open or "
+                            "touch live or energised equipment, and without telling them to bypass, jumper, short or "
+                            "defeat a safety device?", "verdict", "Your verdict on the sentence.",
                             {"fits": {"type": "boolean"}, "problem": {"type": "string",
                                                                       "description": "what is wrong; empty if it fits"}})
             except Exception:
@@ -1235,7 +1236,10 @@ def build_tools(s):
         answer: when they asked you something: your answer first, in up to three sentences from what you looked up.
         Never ask them to open or touch live equipment."""
         # every way of asking: a reading, a word, the code again, a plain question
-        refusal = _check_safe(s, " ".join([str(question), *map(str, choices or [])]).strip())
+        said_out = " ".join([str(question), *map(str, choices or [])]).strip()
+        # a reading request's own check reads the same sentence against the manual and for safety in one call
+        # (its choices come from the graph): only the fixed phrase list here, not a second model read
+        refusal = unsafe(said_out) if reading_number else _check_safe(s, said_out)
         if refusal:
             return refusal
         if answer:
@@ -1551,6 +1555,13 @@ def _reads_as(s, mine):
     if not s.judge:
         return None
     said = " / ".join([s.text.strip()] + [h["a"] for h in s.history if not h["q"].startswith(NOTED) and h["q"] != ASKS])
+    memo = s.__dict__.setdefault("reads_memo", {})  # one search can ask about the same reading twice
+    if (said, mine) not in memo:
+        memo[(said, mine)] = _reads_as_once(s, said, mine)
+    return memo[(said, mine)]
+
+
+def _reads_as_once(s, said, mine):
     try:
         got = s.judge(f"A port crane technician said, about a fault: \"{said}\"\nAn assistant understood this as: "
                       f"\"{mine}\"\nDo their words clearly mean that, and not possibly another machine, part or "

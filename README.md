@@ -189,4 +189,5 @@ See [benchmarks/results.md](benchmarks/results.md) for the per-scenario breakdow
 
 - **Relate capabilities used:** Embedded single-file persistence, Cypher pattern traversal, uniqueness constraints, in-database vector indexes (`db.index.vector.queryNodes`), atomic multi-statement transactions, and JSONL snapshot/compaction.
 - **Third-party libraries & datasets:** See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Prior work:** None. The project was started during the Contest Period; open-source libraries are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - **AI-assisted development:** Parts of the codebase, synthetic manuals, and tests were developed with AI coding assistants (Claude Code, Codex, and Antigravity).

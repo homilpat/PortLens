@@ -181,3 +181,26 @@ def test_graph_fallback_after_picking_a_part_ignores_causes_outside_that_part(db
         "causes": [foreign], "signs": {}, "symptoms": [], "nearest_signs": [], "scores": {foreign: 0.9}})
     t = agent.run(db, "PL-STS40", {}, "gantry brake drags", llm=None, memory={"state": {"part_picked": "Gantry brake"}})
     assert not t["agent"] and t["stage"] in ("narrowing", "unknown", "open", "ready", "likely")
+
+
+def test_a_reading_question_is_checked_once_for_the_manual_and_safety_together(db):
+    calls = []
+
+    def judge(prompt, name, desc, fields):
+        calls.append((name, prompt))
+        return {"fits": "jumper" not in prompt, "problem": "it tells them to defeat a safety device", "safe": True}
+    s, tools = session(db, judge=judge)
+    n = next(i for i, r in enumerate(s.open_readings, 1) if s.tells(r["key"], [c for c in s.order]))
+    tools["ask"].invoke({"question": "What does the brake lamp show?", "reading_number": n})
+    assert [c[0] for c in calls] == ["verdict"] and "safety device" in calls[0][1]   # one call, not two
+    calls.clear()
+    s, tools = session(db, judge=judge)                                     # that question ended the turn
+    out = tools["ask"].invoke({"question": "Jumper the brake contact and read the lamp?", "reading_number": n})
+    assert out.startswith("Not sent: it tells them to defeat a safety device") and [c[0] for c in calls] == ["verdict"]
+
+
+def test_the_same_reading_of_the_same_words_is_checked_once(db):
+    calls = []
+    s, _ = session(db, judge=lambda p, n, d, f: calls.append(n) or {"follows": True, "other": ""})
+    assert agent._reads_as(s, "hoist brake stuck") is None and agent._reads_as(s, "hoist brake stuck") is None
+    assert calls == ["reading"]
