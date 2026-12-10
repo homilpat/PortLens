@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PortLens</title>
+<style>
+  :root { --ink:#142133; --muted:#657184; --line:#dce2e9; --bg:#f5f7f8; --accent:#164f91; --navy:#0a2850; --warn:#a56207; --bad:#a33c3c; --ok:#19744d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; justify-content:space-between; align-items:center; padding:12px 20px; background:var(--navy); color:#fff; }
+  header .muted { color:#c9d6e6; }
+  #tabs { display:flex; gap:4px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+  #tabs button { background:none; color:var(--muted); border:0; border-bottom:3px solid transparent; border-radius:0; padding:10px 14px; }
+  #tabs button.on { color:var(--navy); border-bottom-color:var(--accent); font-weight:600; }
+  [data-tab] { display:grid; gap:16px; }
+  header h1 { font-size:18px; margin:0; letter-spacing:.02em; }
+  main { max-width:1040px; margin:0 auto; padding:20px; display:grid; gap:16px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px 18px; }
+  h2 { font-size:15px; margin:0 0 10px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .headline { font-size:20px; font-weight:600; margin:0 0 4px; }
+  .muted { color:var(--muted); }
+  label { display:block; font-size:14px; color:var(--muted); margin:8px 0 4px; }
+  input, select, textarea { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; width:100%; background:#fff; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; align-items:end; }
+  button { font:inherit; padding:9px 16px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid #8bb8e8; outline-offset:1px; }
+  ul { margin:6px 0; padding-left:20px; }
+  .cand { padding:8px 0; border-top:1px solid var(--line); }
+  .cand:first-child { border-top:0; }
+  .tag { display:inline-block; font-size:13px; padding:1px 8px; border-radius:10px; border:1px solid var(--line); margin-left:6px; }
+  .tag.most { border-color:var(--ok); color:var(--ok); }
+  .tag.out { border-color:var(--bad); color:var(--bad); }
+  .note { padding:10px 12px; border-left:4px solid var(--accent); background:#eef4fb; border-radius:4px; }
+  .error { border-left-color:var(--bad); background:#fbeeee; }
+  .check { display:flex; gap:8px; align-items:center; margin:4px 0; }
+  .check input { width:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  [hidden] { display:none !important; }
+  textarea#symText { font-size:17px; min-height:5.5em; }
+  .actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .filebtn { display:inline-block; margin:0; padding:9px 16px; border:1px solid var(--accent); border-radius:6px; color:var(--accent); background:#fff; cursor:pointer; font-size:16px; }
+  .filebtn input { position:absolute; width:1px; height:1px; opacity:0; }
+  .filebtn:focus-within { outline:3px solid #8bb8e8; outline-offset:1px; }
+  details.more { margin-top:12px; } details.more summary { cursor:pointer; color:var(--muted); }
+
+  .chat { display:flex; flex-direction:column; gap:10px; }
+  .chatbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .chatbar select { width:auto; min-width:220px; } label.inline { margin:0; }
+  .grow { flex:1; }
+  #chatLog { display:flex; flex-direction:column; gap:10px; max-height:60vh; overflow:auto; padding:4px 2px; }
+  .bubble { max-width:80%; padding:10px 14px; border-radius:14px; white-space:pre-wrap; }
+  .bubble.bot { align-self:flex-start; background:#eef2f7; border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .bubble.me { align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:4px; }
+  #triOut.bubble { white-space:normal; max-width:88%; }
+  #triOut p { margin:4px 0; } .strong { font-weight:600; }
+  .choices { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
+  .choices button { background:#fff; color:var(--accent); }
+  .composer { border-top:1px solid var(--line); padding-top:10px; }
+  .composer textarea { font-size:17px; }
+  details.inline { margin:0; }
+  #chatWrap { display:grid; gap:16px; grid-template-columns:1fr; }
+  #chatWrap.repairing { grid-template-columns:minmax(0,1fr) 300px; align-items:start; }
+  #stepsPanel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; position:sticky; top:12px; }
+  #stepsList { padding-left:22px; } #stepsList li { margin:6px 0; color:var(--muted); }
+  #stepsList li.now { color:var(--ink); font-weight:600; } #stepsList li.done { color:var(--ok); text-decoration:line-through; }
+  .cards { display:grid; gap:8px; margin:8px 0; }
+  .card-ev { background:#fff; border:1px solid var(--line); border-left:4px solid var(--ok); border-radius:6px; padding:8px 10px; white-space:normal; }
+  .bubble textarea { margin-top:6px; color:var(--ink); }
+  details.card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px 18px; }
+  details.card summary { cursor:pointer; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>PortLens</h1>
+  <div style="display:flex;gap:12px;align-items:center"><span id="who" class="muted"></span>
+    <button id="logoutBtn" class="secondary" hidden style="color:#fff;border-color:#fff;background:transparent">Sign out</button></div>
+</header>
+<main>
+  <div id="msg" class="note" role="status" aria-live="polite" hidden></div>
+
+  <section id="welcome">
+    <h2>Before you start</h2>
+    <p>PortLens suggests likely causes and approved repair steps from your readings. It does not replace
+       your judgement or your site's safety rules. Only repairs whose result was checked, and then accepted by a
+       records manager who did not do the repair, are kept for reuse.</p>
+    <p class="muted">All equipment and fault data in this demo are made up.</p>
+  </section>
+
+  <section id="login">
+    <h2>Sign in</h2>
+    <div class="row">
+      <div><label for="user">Username</label><input id="user" autocomplete="username"></div>
+      <div><label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password"></div>
+      <div><button id="loginBtn">Sign in</button></div>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <nav id="tabs" aria-label="Sections">
+      <button data-go="assistant" data-for="technician">Assistant</button>
+      <button data-go="held" data-for="technician">On hold<span id="heldCount"></span></button>
+      <button data-go="mywords" data-for="technician">My words</button>
+      <button data-go="live" data-for="manager">Live<span id="liveCount"></span></button>
+      <button data-go="words" data-for="manager">Words<span id="wordCount"></span></button>
+      <button data-go="manual" data-for="manager">New causes<span id="manualCount"></span></button>
+      <button data-go="repairs" data-for="manager">Repairs to check<span id="repairCount"></span></button>
+      <button data-go="records">Work records</button>
+    </nav>
+    <div data-tab="assistant">
+    <div id="chatWrap">
+    <section id="triageBox" class="chat">
+      <div class="chatbar">
+        <span class="grow"></span>
+        <button id="triHold" class="secondary" hidden>Put on hold</button>
+        <button id="chatNew" class="secondary">New conversation</button>
+      </div>
+      <div id="chatLog" aria-live="polite"></div>
+      <div id="triOut" class="bubble bot" hidden>
+        <p id="triAnswer" hidden></p>
+        <p id="triHead" class="strong"></p>
+        <p id="triGuide"></p>
+        <ul id="triNeeds"></ul>
+        <p><button id="triSource" class="secondary" hidden></button></p>
+        <pre id="triPage" hidden style="white-space:pre-wrap;max-height:22rem;overflow:auto"></pre>
+        <div id="triAsk"><p id="triQ" class="strong"></p><div id="triChoices" class="choices"></div>
+          <div id="triNum" hidden><input id="triNumVal"><button id="triNumBtn">Answer</button></div></div>
+        <div hidden><input id="triOwnQ"><button id="triOwnBtn">Ask</button></div>
+        <button id="triOpen" hidden>Open an incident and record the repair</button>
+        <div id="triUnderstoodBox" hidden><p class="muted">Understood from your words:</p><ul id="triUnderstood"></ul></div>
+        <details class="more"><summary>Where the diagnosis stands</summary>
+          <p class="muted" id="triPossibleHead">Still possible:</p><ul id="triList"></ul>
+          <p class="muted">What I know so far:</p><ul id="triReadings"></ul>
+          <details><summary>What the assistant did</summary><ol id="triSteps"></ol></details>
+          <details id="triPathBox" hidden><summary>The path it followed in the knowledge graph</summary>
+            <div style="overflow:auto"><svg id="triPath" role="img" aria-label="The connections the assistant followed"></svg></div></details>
+        </details>
+      </div>
+      <p id="triPaused" class="note" hidden>A manager is stepping in on this conversation right now. Your answer is kept and will come as soon as they are done.</p>
+      <p id="chatWait" class="muted" hidden>The assistant is working on it…</p>
+      <textarea id="symText" hidden></textarea>
+      <div class="composer">
+        <textarea id="chatIn" rows="2" aria-label="Your message" placeholder="Describe the problem, answer the question, or ask something (why, is it safe, how is it connected)"></textarea>
+        <div class="actions">
+          <button id="triBtn">Send</button>
+          <label class="filebtn" for="triPhoto">Add a photo<input id="triPhoto" type="file" accept="image/jpeg,image/png"></label>
+        </div>
+      </div>
+      <div hidden><!-- what the conversation has settled: chosen in the chat, kept here for the requests -->
+        <select id="asset"></select><select id="code"></select><button id="openBtn"></button>
+        <select id="triKey"></select><input id="triVal" list="triOpts"><datalist id="triOpts"></datalist>
+      </div>
+    </section>
+    <aside id="stepsPanel" hidden>
+      <h2>Repair steps</h2>
+      <p id="stepsTitle" class="strong"></p>
+      <ol id="stepsList"></ol>
+      <p class="muted" id="stepsNeeds"></p>
+    </aside>
+    </div>
+
+    <div id="incidentArea">
+    <section id="incident" hidden>
+      <h2>Incident</h2>
+      <p id="incTitle" class="headline"></p>
+      <p id="incStage" class="muted"></p>
+      <p id="reportLine" hidden><a id="reportLink" target="_blank" rel="noopener"></a> <span id="reportCheck" class="muted"></span></p>
+      <ul id="readings"></ul>
+      <div id="confirmBox" hidden>
+        <p><strong>Please check these readings:</strong></p>
+        <div id="confirmList"></div>
+      </div>
+      <div class="row">
+        <div><label for="key">Reading</label><select id="key"></select></div>
+        <div><label for="val">Value</label><input id="val" list="valOpts"><datalist id="valOpts"></datalist></div>
+        <div><button id="addBtn" class="secondary">Add reading</button></div>
+      </div>
+      <div class="row">
+        <div><label for="noteText">Noticed something? Write it down in your own words</label><input id="noteText"></div>
+        <div id="noteWhenBox" hidden><label for="noteWhen">When did you notice it?</label><select id="noteWhen"><option value="after">After the repair</option><option value="before">Before the repair</option></select></div>
+        <div><button id="noteBtn" class="secondary">Add note</button></div>
+      </div>
+      <div class="row">
+        <div><label for="photo">Or add a photo of the screen</label><input id="photo" type="file" accept="image/png,image/jpeg"></div>
+        <div><button id="diagBtn">Run diagnosis</button></div>
+      </div>
+    </section>
+
+    <section id="result" hidden>
+      <h2>Diagnosis</h2>
+      <p id="headline" class="headline"></p>
+      <p id="detail" class="muted"></p>
+      <div id="cands"></div>
+      <div id="pastBox" hidden><p><strong>Past repairs</strong></p><ul id="past"></ul></div>
+      <div id="procBox" hidden>
+        <p><strong>Approved procedure: <span id="procTitle"></span></strong></p>
+        <ol id="procSteps"></ol>
+      </div>
+    </section>
+
+    <section id="actionBox" hidden>
+      <h2>Record the repair</h2>
+      <p class="muted">Already fixed it? Record what you did — running the diagnosis first is optional.</p>
+      <div id="safetyBox" hidden><p><strong>Safety checks you did</strong></p><div id="safety"></div></div>
+      <label for="repairSel">What was done</label><select id="repairSel"></select>
+      <div id="newRepair" hidden><label for="actText">Describe the repair</label><input id="actText"></div>
+      <p><button id="actBtn">Save repair</button></p>
+    </section>
+
+    <section id="outcomeBox" hidden>
+      <h2>Check the result</h2>
+      <div class="row">
+        <div><label for="result">Did it work?</label>
+          <select id="resultSel"><option value="success">Yes, the fault is gone</option>
+            <option value="failure">No, it did not help</option><option value="inconclusive">Not clear yet</option></select></div>
+        <div><label for="causeSel">Confirmed cause</label><select id="causeSel"></select></div>
+      </div>
+      <div id="newCause" hidden><label for="causeText">Describe the cause you found</label><input id="causeText"></div>
+      <div class="row">
+        <div><label for="afterKey">Reading after the repair</label><select id="afterKey"></select></div>
+        <div><label for="afterVal">Value</label><input id="afterVal"></div>
+      </div>
+      <p><button id="outBtn">Save result</button></p>
+    </section>
+
+    <section id="reopenBox" hidden>
+      <h2>Not fixed?</h2>
+      <p class="muted">If the repair did not fix the fault, diagnose again. The cause you repaired is left out.</p>
+      <button id="reopenBtn">Diagnose again</button>
+    </section>
+    <section id="promoteBox" hidden>
+      <h2>Save as knowledge</h2>
+      <p class="muted">Records managers only, and not the person who did the repair.</p>
+      <div id="novelty"></div>
+      <button id="promoteBtn">Save for reuse</button>
+    </section>
+    </div>
+    </div>
+    <div data-tab="mywords" hidden>
+    <section>
+      <h2>My words</h2>
+      <p class="muted">Words you use that the assistant knows for you. They go in when you confirm what a word means in a conversation, or when a manager adds one for you.</p>
+      <p id="myWordsNone">No words yet.</p><ul id="myWords"></ul>
+    </section>
+    </div>
+    <div data-tab="repairs" hidden>
+    <section>
+      <h2>Repairs to check</h2>
+      <p class="muted">Repairs whose result was checked. Open one to decide whether it is kept for reuse. Your own repairs are not listed.</p>
+      <p id="repairNone">Nothing is waiting.</p><ul id="repairList"></ul>
+    </section>
+    <div id="repairArea"></div>
+    </div>
+    <div data-tab="held" hidden>
+    <section>
+      <h2>On hold</h2>
+      <p class="muted">Conversations you put aside. Resuming one brings it back as you left it; the one in progress goes on hold.</p>
+      <p id="heldNone">Nothing is on hold.</p>
+      <div id="heldList"></div>
+    </section>
+    </div>
+    <div data-tab="records" hidden>
+    <section>
+      <h2>Knowledge</h2>
+      <table><thead><tr><th>Fault</th><th>Repair</th><th>Result</th><th>Cases</th><th>Reports</th><th>Done by</th><th>Last done</th><th>State</th><th></th></tr></thead>
+        <tbody id="knowledge"></tbody></table>
+      <p id="knowledgeNone" class="muted">Nothing is kept for reuse yet. A repair is kept once its result was checked and a records manager accepted it.</p>
+    </section>
+
+    <section id="historyBox" hidden>
+      <h2>History</h2>
+      <p id="integrity" class="muted"></p>
+      <table><tbody id="history"></tbody></table>
+    </section>
+    </div>
+    <div data-tab="manual" hidden>
+    <section>
+      <h2>New causes reported from the site</h2>
+      <p class="muted">Records managers decide whether each one joins the manual. Only then can the assistant propose it.</p>
+      <p id="manualNone">Nothing is waiting for a decision.</p>
+      <div id="manualList"></div>
+    </section>
+    </div>
+    <div data-tab="words" hidden>
+    <section>
+      <label for="wordAsset">Equipment</label><select id="wordAsset"></select>
+    </section>
+    <section>
+      <h2>Words the assistant did not know</h2>
+      <p class="muted">When a technician uses a word the assistant is not sure about, it shows up here straight away. Say which part or sign it stands for, and the assistant knows it from then on.</p>
+      <p id="wordNone">No words are waiting.</p>
+      <div id="wordList"></div>
+      <p class="note">Add a word yourself (for the equipment chosen above):</p>
+      <label>Word or phrase<input id="wordNew"></label>
+      <label>It stands for<select id="wordNewMeans"></select></label>
+      <button id="wordAdd">Save the word</button>
+    </section>
+    <section>
+      <h2>Words several technicians use</h2>
+      <p class="muted">Gathered from everyone's own lists. When a word means different things to different people, it is marked.</p>
+      <p id="commonNone">No words yet.</p><ul id="commonWords"></ul>
+    </section>
+    <section>
+      <h2>Words each technician uses</h2>
+      <p class="muted">Each technician has a list of their own. Remove a word that is wrong, or make it hold for everyone.</p>
+      <div id="peopleWords"></div>
+      <p class="note">Add a word for one technician (for the equipment chosen above):</p>
+      <div class="row">
+        <div><label for="pwWho">Technician</label><select id="pwWho"></select></div>
+        <div><label for="pwWord">Word or phrase</label><input id="pwWord"></div>
+        <div><label for="pwMeans">It stands for</label><select id="pwMeans"></select></div>
+        <div><button id="pwAdd">Add for this technician</button></div>
+      </div>
+    </section>
+    </div>
+
+    <div data-tab="live" hidden>
+    <section>
+      <h2>Conversations in progress</h2>
+      <p class="muted">Watch how the assistant works through a fault. If it is heading the wrong way, point it at a part, or say what a word means. The technician's question updates at once.</p>
+      <p><button id="liveNotify" class="secondary">Tell me when a new fault comes in</button></p>
+      <p id="liveNone">No conversation is in progress.</p>
+      <div id="liveList"></div>
+    </section>
+    </div>
+
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+// a refused request was already told to the person (say); it is not an error of the page
+window.addEventListener("unhandledrejection", e => { if (e.reason === 0) e.preventDefault(); });
+const S = { conv: null, revised: 0, liveSeen: null, triAnswers: [], triHistory: [], incident: null, status: null, procedures: [], causes: [], toConfirm: [], evidenceType: null, readings: [] };
+
+function show(el, on = true) { $(el).hidden = !on; }
+function text(el, t) { $(el).textContent = t; }
+function say(t, bad = false) { const m = $("msg"); m.textContent = t; m.className = "note" + (bad ? " error" : ""); m.hidden = !t; }
+function li(t) { const e = document.createElement("li"); e.textContent = t; return e; }
+function fill(listId, items) { const l = $(listId); l.replaceChildren(...items.map(li)); }
+function options(sel, items) {
+  $(sel).replaceChildren(...items.map(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; return o; }));
+}
+
+async function api(method, url, body, isForm = false) {
+  const opt = { method, headers: {}, credentials: "same-origin" };
+  if (body !== undefined) {
+    if (isForm) opt.body = body; else { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
+  }
+  let r;
+  try { r = await fetch(url, opt); } catch { say("The server cannot be reached. Check the connection.", true); throw 0; }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { say(data.message || "Something went wrong.", true); show("chatWait", false); throw 0; }
+  say("");
+  return data;
+}
+
+let opts;
+async function start() {
+  let me; try { me = await api("GET", "/api/me"); text("who", `${me.view.name} · ${me.view.role}`); }
+  catch { say(""); show("login"); show("app", false); show("welcome"); show("logoutBtn", false); return; }
+  show("login", false); show("app"); show("welcome", false); show("logoutBtn");
+  // one screen per role: technicians work on faults; records managers watch, step in and keep the knowledge
+  S.role = me.refs.role;
+  document.querySelectorAll("#tabs button").forEach(b => b.hidden = !!b.dataset.for && b.dataset.for !== S.role);
+  (S.role === "manager" ? $("repairArea") : document.querySelector('[data-tab="assistant"]')).append($("incidentArea"));
+  $("incidentArea").hidden = S.role !== "manager";
+  S.incident = null; show("incident", false); show("result", false);   // nothing from the previous sign-in stays
+  goTab(S.role === "manager" ? "live" : "assistant");
+  opts = (await api("GET", "/api/options")).view;
+  options("asset", opts.assets.map(a => [a.asset, `${a.asset} (${a.model})`]));
+  syncCodes();
+  options("key", opts.readings.map(k => [k.key, k.label + (k.unit ? ` (${k.unit})` : "")]));
+  options("triKey", opts.readings.map(k => [k.key, k.label + (k.unit ? ` (${k.unit})` : "")])); $("triKey").onchange();
+  options("afterKey", opts.readings.map(k => [k.key, k.label]));
+  syncValues();
+  options("wordAsset", opts.assets.map(a => [a.asset, `${a.asset} (${a.model})`]));
+  await refreshKnowledge();
+  if (S.role === "manager") { await refreshManual(); await refreshWords(); await refreshLive(); await refreshPeopleWords(); await refreshCommonWords(); await refreshRepairs(); }
+  else { await refreshMyWords(); await loadConvs(); if (!S.conv) resetChat(); }
+  listenWords();
+  if (S.incident) await refreshIncident();
+}
+function syncCodes() { const a = opts.assets.find(x => x.asset === $("asset").value); options("code", a.codes.map(c => [c, c])); }
+function syncValues() {
+  const k = opts.readings.find(x => x.key === $("key").value);
+  $("valOpts").replaceChildren(...(k.values || []).map(v => { const o = document.createElement("option"); o.value = v.replaceAll("_", " "); return o; }));
+}
+
+function choose(sel, labels, ids, other) {
+  options(sel, [...labels.map((l, i) => [ids[i], l]), ...other]);
+}
+
+function renderIncident(d) {
+  S.status = d.refs.status; S.toConfirm = d.refs.to_confirm; show("noteWhenBox", S.status === "ACTION_RECORDED");
+  if (S.status !== S.renderedFor) {  // rebuild choice lists only when the stage changes, so selections survive
+    S.renderedFor = S.status;
+    choose("repairSel", d.view.repair_choices, d.refs.repair_ids, [["", "Something else (describe)"]]);
+    const rec = S.procedures[0]?.id; if (rec) $("repairSel").value = rec;
+    syncRepair();
+    choose("causeSel", d.view.cause_choices, d.refs.cause_ids, [["", "Something else (describe)"], ["-", "Not confirmed"]]);
+    show("newCause", false);
+  }
+  text("incTitle", `${d.view.equipment} · fault ${d.view.fault_code}`);
+  text("incStage", d.view.stage);
+  fill("readings", d.view.readings.map(r => `${r.label}: ${r.value}${r.after_repair ? " (after repair)" : ""}${r.needs_check ? " — needs checking" : ""}`));
+  const box = $("confirmList"); box.replaceChildren();
+  d.view.to_confirm.forEach((c, i) => {
+    const row = document.createElement("div"); row.className = "check";
+    const t = document.createElement("span"); t.textContent = `${c.label}: ${c.value}`;
+    const b = document.createElement("button"); b.className = "secondary"; b.textContent = "This one is correct";
+    b.onclick = async () => renderIncident(await api("POST", `/api/incidents/${S.incident}/observations/${S.toConfirm[i]}/confirm`, {}));
+    row.append(t, b); box.append(row);
+  });
+  show("confirmBox", d.view.to_confirm.length > 0);
+  show("incident");
+  stageButtons();
+}
+
+function stageButtons() {
+  const st = S.status;
+  show("actionBox", ["OPEN", "AWAITING_EVIDENCE", "RECOMMENDED", "ESCALATED"].includes(st)); show("outcomeBox", st === "ACTION_RECORDED"); show("promoteBox", st === "OUTCOME_VERIFIED"); show("reopenBox", st === "OUTCOME_VERIFIED");
+  if (st === "OUTCOME_VERIFIED") loadNovelty();
+}
+
+function syncRepair() {
+  const id = $("repairSel").value;
+  show("newRepair", id === "");
+  show("safetyBox", !!id && S.procedures[0]?.id === id);
+}
+
+async function loadNovelty() {
+  // records managers confirm whether free text means something the graph already knows (spec §6.6)
+  const n = await api("GET", `/api/incidents/${S.incident}/novelty`);
+  S.novelty = n.refs;
+  $("novelty").replaceChildren(...Object.entries(n.view).map(([kind, v]) => {
+    const div = document.createElement("div");
+    const p = document.createElement("p"); p.textContent = `Written: "${v.written}". ${v.hint}`;
+    const sel = document.createElement("select"); sel.id = "same_" + kind;
+    const opts = [...v.choices.map((c, i) => [String(i), `Same as: ${c}`]), ["", "New — not in the list"]];
+    opts.forEach(([val, t]) => { const o = document.createElement("option"); o.value = val; o.textContent = t; sel.append(o); });
+    const sug = n.refs[kind].suggested; sel.value = sug === null ? "" : String(sug);
+    div.append(p, sel); return div;
+  }));
+}
+
+async function refreshIncident() {
+  renderIncident(await api("GET", `/api/incidents/${S.incident}`));
+  if (S.status === "OUTCOME_VERIFIED" || S.status === "CLOSED") {
+    const r = await api("GET", `/api/incidents/${S.incident}/report`);
+    $("reportLink").href = r.refs.url; text("reportLink", `Open report ${r.view.number}`);
+    text("reportCheck", r.view.integrity); show("reportLine");
+  } else show("reportLine", false);
+  const h = await api("GET", `/api/incidents/${S.incident}/audit`);
+  text("integrity", h.view.records);
+  $("history").replaceChildren(...h.view.timeline.map(e => {
+    const tr = document.createElement("tr");
+    [e.when, e.what, e.who].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.append(td); });
+    return tr;
+  }));
+  show("historyBox");
+}
+
+async function refreshKnowledge() {
+  const k = await api("GET", "/api/experiences"); show("knowledgeNone", !k.view.items.length);
+  $("knowledge").replaceChildren(...k.view.items.map((x, i) => {
+    const tr = document.createElement("tr");
+    [`${x.model} ${x.fault_code}`, x.repair, x.result, String(x.confirmed_cases), x.reports, x.done_by, x.last_done, x.state + (x.came_back ? ` · came back ${x.came_back}×` : "")]
+      .forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.append(td); });
+    const td = document.createElement("td");
+    if (x.state !== "Withdrawn" && x.state !== "Rejected") {
+      const b = document.createElement("button"); b.className = "secondary"; b.textContent = "Withdraw";
+      b.onclick = async () => {
+        const reason = prompt("Why should this no longer be used?"); if (!reason) return;
+        say((await api("POST", `/api/experiences/${k.refs.ids[i]}/revoke`, { reason })).view.message); refreshKnowledge();
+      };
+      td.append(b);
+      if (x.state === "Waiting for review" || x.state === "On hold") {
+        const a = document.createElement("button"); a.textContent = "Approve";
+        a.onclick = async () => { say((await api("POST", `/api/experiences/${k.refs.ids[i]}/review`, { decision: "activate" })).view.message); refreshKnowledge(); };
+        td.append(" ", a);
+      }
+    }
+    tr.append(td); return tr;
+  }));
+}
+
+function renderDiagnosis(d) {
+  S.status = d.refs.status; S.procedures = d.refs.procedures; S.causes = d.refs.causes; S.evidenceType = d.refs.evidence_type;
+  text("headline", d.view.headline); text("detail", d.view.detail);
+  $("cands").replaceChildren(...d.view.candidates.map(c => {
+    const div = document.createElement("div"); div.className = "cand";
+    const t = document.createElement("strong"); t.textContent = c.label;
+    const tag = document.createElement("span"); tag.textContent = c.likelihood;
+    tag.className = "tag" + (c.likelihood === "most likely" ? " most" : c.likelihood === "ruled out" ? " out" : "");
+    const ul = document.createElement("ul"); c.reasons.forEach(r => ul.append(li(r)));
+    div.append(t, tag, ul); return div;
+  }));
+  fill("past", d.view.past_cases); show("pastBox", d.view.past_cases.length > 0);
+  if (d.view.procedure) {
+    text("procTitle", d.view.procedure.title); fill("procSteps", d.view.procedure.steps);
+  }
+  show("procBox", !!d.view.procedure);
+  $("safety").replaceChildren(...(S.procedures[0]?.safety_checks || []).map((s, i) => {
+    const l = document.createElement("label"); l.className = "check";
+    const c = document.createElement("input"); c.type = "checkbox"; c.dataset.check = s; c.id = "sc" + i;
+    const sp = document.createElement("span"); sp.textContent = s; l.append(c, sp); return l;
+  }));
+  const rec = S.procedures[0]?.id;
+  if (rec && [...$("repairSel").options].some(o => o.value === rec)) $("repairSel").value = rec;
+  syncRepair();
+  show("result"); stageButtons();
+}
+
+$("asset").onchange = syncCodes;
+$("triKey").onchange = () => {
+  const k = opts.readings.find(x => x.key === $("triKey").value);
+  $("triOpts").replaceChildren(...(k.values || []).map(v => { const o = document.createElement("option"); o.value = v.replaceAll("_", " "); return o; }));
+};
+// the conversation as bubbles: earlier turns are text, the newest answer from the assistant is the live one (#triOut)
+function bubble(who, t) { const d = document.createElement("div"); d.className = "bubble " + who; d.textContent = t; $("chatLog").append(d); d.scrollIntoView({ block: "nearest" }); }
+function said(t) {   // the technician sent something: the assistant's last turn becomes text in the log, then their words
+  if (S.lastBot) bubble("bot", S.lastBot); S.lastBot = null; show("triOut", false); bubble("me", t); show("chatWait");
+}
+function resetChat() {   // a new conversation: the assistant asks which equipment first
+  $("chatLog").replaceChildren(); S.lastBot = null; S.asset = null; show("triOut", false); show("chatWait", false); askEquipment();
+}
+function askEquipment() {
+  bubble("bot", "Which equipment is it? Pick it, or write its number in your message.");
+  const box = document.createElement("div"); box.className = "choices";
+  box.append(...opts.assets.map(a => { const b = document.createElement("button"); b.textContent = `${a.asset} (${a.model})`;
+    b.onclick = () => { box.remove(); bubble("me", b.textContent); pickEquipment(a.asset); }; return b; }));
+  $("chatLog").append(box);
+}
+function pickEquipment(id) {
+  S.asset = id; $("asset").value = id; syncCodes();
+  if (S.pending) { const t = S.pending; S.pending = null; return startWith(t); }
+  bubble("bot", "What is wrong with it? Tell me in your own words, or add a photo.");
+}
+function startWith(t) {   // the first message: what is wrong (a fault code in it, written as the display shows it, is passed on)
+  const a = opts.assets.find(x => x.asset === S.asset), words = t.toUpperCase().split(/[^A-Z0-9_-]+/);
+  S.faultCode = (a.codes || []).find(c => c !== "OTHER" && words.includes(c.toUpperCase())) || null;
+  show("chatWait"); $("symText").value = t; runTriage();
+}
+function replayChat() {   // a conversation resumed: rebuilt from what was said
+  $("chatLog").replaceChildren(); S.lastBot = null; S.asset = $("asset").value;
+  bubble("me", `${S.asset}`); if (S.triText) bubble("me", S.triText);
+  for (const h of S.triHistory) { if (h.q && h.q !== opts.own_question) bubble("bot", h.q); bubble("me", h.a); }
+}
+function botAsk(t, choices, extra) {   // an assistant bubble with buttons; a pressed button is said by the technician
+  const d = document.createElement("div"); d.className = "bubble bot"; d.textContent = t;
+  if (extra) d.append(extra);
+  const box = document.createElement("div"); box.className = "choices";
+  for (const [label, go] of choices) { const b = document.createElement("button"); b.textContent = label;
+    b.onclick = () => { box.remove(); bubble("me", label); go(); }; box.append(b); }
+  d.append(box); $("chatLog").append(d); d.scrollIntoView({ block: "nearest" }); return d;
+}
+function evidenceCards(lines) {
+  const c = document.createElement("div"); c.className = "cards";
+  for (const l of lines) { const e = document.createElement("div"); e.className = "card-ev"; e.textContent = l; c.append(e); }
+  return c;
+}
+// the cause is found: why (cards), then may it go ahead with the approved repair?
+function offerRepair(v) {
+  const why = (v.because || []).map(b => `Because: ${b}`);   // only what backs the cause
+  const cards = evidenceCards(why.length ? why : ["Based on your answers and the approved manual."]);
+  if (v.source) { const b = document.createElement("button"); b.className = "secondary"; b.textContent = "Read it in the manual (" + v.source + ")";
+    b.onclick = async () => { const p = await api("GET", `/api/manual/page?asset_id=${encodeURIComponent(S.triage.source.asset_id)}&page=${S.triage.source.page}`); bubble("bot", p.view.text); };
+    cards.append(b); }
+  botAsk("Shall we go ahead with the repair, step by step?", [["Yes, go ahead", startRepair], ["Not now", () => bubble("bot", "All right. It stays here; say when you are ready.")]], cards);
+}
+async function startRepair() {
+  show("chatWait");
+  const r = await api("POST", "/api/incidents", { asset_id: $("asset").value, fault_code: S.triage.fault_code, idempotency_key: crypto.randomUUID(), symptom: $("symText").value, answers: S.triHistory });
+  S.incident = r.refs.incident_id; S.causeId = S.triage.cause_id;
+  for (const o of S.triage.readings)
+    await api("POST", `/api/incidents/${S.incident}/observations`, { key: o.key, value: o.value, needs_check: o.status === "EXTRACTED" });
+  await api("POST", `/api/incidents/${S.incident}/diagnose`);   // recorded for the report; the steps follow the conversation
+  show("chatWait", false);
+  const proc = S.triage.procedure, pid = proc && proc.id;   // the approved repair for the cause the conversation found
+  if (!proc) { bubble("bot", "The manual has no approved repair for this. Tell me what you did when you are done."); return askDone(null, null, []); }
+  S.steps = [...proc.safety_checks.map(x => `Before you start: ${x}`), ...proc.steps]; S.step = 0;
+  text("stepsTitle", proc.title); text("stepsNeeds", (S.triage_needs || []).join(" "));
+  $("chatWrap").classList.add("repairing"); show("stepsPanel"); drawSteps();
+  bubble("bot", `We'll follow "${proc.title}". ${S.steps.length} steps; I'll give them one at a time. Tell me when each is done.`);
+  nextStep(proc, pid);
+}
+function drawSteps() {
+  $("stepsList").replaceChildren(...S.steps.map((t, i) => { const l = li(t); l.className = i < S.step ? "done" : i === S.step ? "now" : ""; return l; }));
+}
+function nextStep(proc, pid) {
+  if (S.step >= S.steps.length) return askDone(proc, pid, proc.safety_checks);
+  botAsk(`Step ${S.step + 1} of ${S.steps.length}: ${S.steps[S.step]}`, [["Done", () => { S.step++; drawSteps(); nextStep(proc, pid); }]]);
+}
+async function askDone(proc, pid, checked) {
+  if (proc) await api("POST", `/api/incidents/${S.incident}/actions`, { action_text: proc.title, procedure_id: pid, checked });
+  botAsk("All steps are done. Did it fix the fault? Try the crane and tell me.", [
+    ["Yes, it works", () => recordResult("success")], ["No, still the same", () => recordResult("failure")], ["Not sure yet", () => recordResult("inconclusive")]]);
+}
+async function recordResult(result) {
+  await api("POST", `/api/incidents/${S.incident}/outcome`, { result, root_cause_confirmed: result === "success", confirmed_cause_id: result === "success" ? S.causeId : null, after: [] });
+  if (result === "failure") bubble("bot", "Noted. The cause we tried is left out next time; start a new conversation to look again.");
+  botAsk("Shall I write the report?", [["Yes, write it", writeReport], ["Later", () => bubble("bot", "All right. You can ask me for it any time in this conversation.")]]);
+}
+async function writeReport() {
+  show("chatWait"); const d = await api("GET", `/api/incidents/${S.incident}/report/draft`); show("chatWait", false);
+  const box = document.createElement("textarea"); box.rows = 6; box.value = d.view.summary; box.setAttribute("aria-label", "Report summary");
+  botAsk("Here is the draft of the summary. Change anything that is not right, then issue it.", [["Issue the report", async () => {
+    const r = await api("POST", `/api/incidents/${S.incident}/report`, { summary: box.value });
+    const a = document.createElement("a"); a.href = r.refs.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = `Open report ${r.view.number}`;
+    const d2 = document.createElement("div"); d2.className = "bubble bot"; d2.append(r.view.message + " ", a); $("chatLog").append(d2);
+    $("chatWrap").classList.remove("repairing"); show("stepsPanel", false);
+  }]], box);
+}
+function showTriage(r) {
+  S.triage = r.refs; const v = r.view; show("chatWait", false); S.triage_needs = v.needs;
+  S.lastBot = [v.answer, v.headline + (v.note ? " " + v.note : ""), v.question && v.question.text].filter(Boolean).join("\n");
+  text("triAnswer", v.answer ? "Answer to your question: " + v.answer : ""); show("triAnswer", !!v.answer);
+  text("triHead", v.headline + (v.note ? " " + v.note : ""));
+  text("triGuide", v.guidance + (v.because.length ? ` (Based on: ${v.because.join(", ")}.)` : ""));
+  fill("triNeeds", v.needs || []); show("triSource", !!v.source); show("triPage", false);
+  if (v.source) {
+    text("triSource", "Read it in the manual (" + v.source + ")");
+    $("triSource").onclick = async () => {
+      const p = await api("GET", `/api/manual/page?asset_id=${encodeURIComponent(r.refs.source.asset_id)}&page=${r.refs.source.page}`);
+      text("triPage", p.view.text); show("triPage");
+    };
+  }
+  show("triAsk", !!v.question); show("triOpen", false);
+  if ((r.refs.stage === "ready" || r.refs.stage === "likely") && r.refs.fault_code)   // the answer, then why, then may we go on
+    setTimeout(() => { bubble("bot", v.guidance || S.lastBot); S.lastBot = null; show("triOut", false); offerRepair(v); }, 0);
+  if (v.question) {
+    text("triQ", v.question.text);
+    $("triChoices").replaceChildren(...v.question.choices.map((c, i) => {
+      const b = document.createElement("button"); b.textContent = c;
+      b.onclick = () => { said(c); answerTriage(r.refs.question.values[i]); }; return b;
+    }));
+    if (r.refs.question.follow_up) $("triChoices").replaceChildren(...v.question.choices.map(c => {
+      const b = document.createElement("button"); b.textContent = c; b.onclick = () => { said(c); answerFollowUp(c); }; return b;
+    }));
+    $("triNumVal").placeholder = v.question.free_answer ? "Or say it in your own words" : "";
+    $("triNum").hidden = !(!v.question.choices.length || !!v.question.free_answer);  // answered from the message box
+    if (!v.question.choices.length && !r.refs.question.follow_up) {   // a number: or they cannot measure it now
+      const b = document.createElement("button"); b.textContent = "I can't measure it now";
+      b.onclick = () => { said(b.textContent); inWords(b.textContent); }; $("triChoices").replaceChildren(b);
+    }
+    $("triNum").style.display = "none";
+  }
+  // what was taken from their words this turn, each with a way to say it is wrong (does not use up a question)
+  const und = [...(r.refs.heard || []).map(h => ({ h })), ...(r.refs.noted || []).filter(n => n.a === "seen" || n.a === "not seen").map(n => ({ n }))];
+  show("triUnderstoodBox", und.length > 0);
+  $("triUnderstood").replaceChildren(...und.map((u, i) => {
+    const li = document.createElement("li"), b = document.createElement("button"), name = (v.understood[i] || "").split(": ")[0];
+    li.textContent = (v.understood[i] || "") + " "; b.className = "secondary"; b.textContent = "Change";
+    const fix = (label, apply) => { const c = document.createElement("button"); c.className = "secondary"; c.textContent = label;
+      c.onclick = () => { apply(); S.triHistory.push({ q: opts.own_question, a: `I corrected that: ${name}: ${label}.` }); runTriage(); }; return c; };
+    b.onclick = () => {   // the right value instead, or not at all; a correction does not use up a question
+      const drop = () => { if (u.h) S.triAnswers = S.triAnswers.filter(x => x.key !== u.h.key); else S.triHistory = S.triHistory.filter(x => x.q !== u.n.q); };
+      const others = u.h ? ((opts.readings.find(x => x.key === u.h.key) || {}).values || []).filter(x => x !== u.h.value)
+        .map(x => fix(x.replaceAll("_", " "), () => { drop(); S.triAnswers.push({ key: u.h.key, value: x }); }))
+        : [fix(u.n.a === "seen" ? "not seen" : "seen", () => { const a = u.n.a === "seen" ? "not seen" : "seen"; drop(); S.triHistory.push({ q: u.n.q, a }); })];
+      li.replaceChildren(name + ": ", ...others, fix("none of these", drop));
+    };
+    li.append(b); return li;
+  }));
+  show("triPossibleHead", v.possible.length > 0);
+  fill("triList", v.possible.map(x => `${x.component}: ${x.cause}` + (x.reason ? ` (${x.reason})` : "")));
+  fill("triReadings", v.readings); fill("triSteps", v.steps); drawPath(v.path); show("triOut");
+}
+// boxes in columns (where it started, causes, checks, result) with an arrow for every connection followed
+function drawPath(p, svg = $("triPath"), box = "triPathBox") {
+  if (box) show(box, !!p); if (!p) return;
+  // only the most recent connections are drawn, so the picture stays readable; the rest is counted
+  const KEEP = 10, links = p.links.slice(-KEEP), used = [...new Set(links.flatMap(l => [l.from, l.to]))];
+  const hidden = p.links.length - links.length;
+  p = { nodes: used.map(i => p.nodes[i]), links: links.map(l => ({ ...l, from: used.indexOf(l.from), to: used.indexOf(l.to) })) };
+  const NS = "http://www.w3.org/2000/svg", W = 210, H = 44, GX = 130, GY = 14;
+  const order = ["start", "symptom", "cause", "reading", "end"].filter(k => p.nodes.some(n => n.kind === k));  // empty columns are left out
+  const col = Object.fromEntries(order.map((k, i) => [k, i])), fill = { start: "#e3f3f2", symptom: "#f3ecfb", cause: "#e9ecfb", reading: "#fdf1df", end: "#e8edf1" };
+  const rows = order.map(() => 0), at = p.nodes.map(n => ({ x: col[n.kind] * (W + GX) + 4, y: rows[col[n.kind]]++ * (H + GY) + 4 }));
+  const el = (tag, attrs, txt) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (txt) e.textContent = txt; return e; };
+  const cut = (t, n) => t.length > n ? t.slice(0, n - 1) + "…" : t;
+  svg.replaceChildren(el("defs", {}));
+  svg.firstChild.append(el("marker", { id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" }));
+  svg.firstChild.firstChild.append(el("path", { d: "M0 0L10 5L0 10z", fill: "#5a6875" }));
+  const tall = Math.max(...rows) * (H + GY) + 8;
+  svg.setAttribute("width", order.length * (W + GX)); svg.setAttribute("height", tall + (hidden ? 20 : 0));
+  // a label shared by many lines is not written on each (it would pile up): it shows on hover; a one-off is written
+  const count = {}; p.links.forEach(l => count[l.label] = (count[l.label] || 0) + 1);
+  for (const l of p.links) {
+    const a = at[l.from], b = at[l.to], back = b.x <= a.x, person = /manager|their own word/.test(l.label);
+    const x1 = back ? a.x + W / 2 : a.x + W, y1 = back ? a.y + H : a.y + H / 2, x2 = back ? b.x + W / 2 : b.x, y2 = back ? b.y : b.y + H / 2;
+    const mx = (x1 + x2) / 2, d = back ? `M${x1} ${y1}L${x2} ${y2}` : `M${x1} ${y1}C${mx} ${y1},${mx} ${y2},${x2} ${y2}`;
+    const line = el("path", { d, fill: "none", stroke: person ? "#0b7a5a" : "#8a97a3", "stroke-width": person ? 2.6 : 1.2, "marker-end": "url(#arr)" });
+    line.append(el("title", {}, l.label)); svg.append(line);
+    if (count[l.label] === 1 || person)
+      svg.append(el("text", { x: mx, y: (y1 + y2) / 2 - 5, "text-anchor": "middle", "font-size": 11, "font-weight": person ? 700 : 400,
+                              fill: person ? "#0b7a5a" : "#5a6875", stroke: "#fff", "stroke-width": 3, "paint-order": "stroke" }, l.label));
+  }
+  if (hidden) svg.append(el("text", { x: 4, y: tall + 14, "font-size": 11, fill: "#5a6875" }, `${hidden} earlier connection(s) not drawn`));
+  p.nodes.forEach((n, i) => {
+    const g = el("g", {}); g.append(el("title", {}, n.label));
+    g.append(el("rect", { x: at[i].x, y: at[i].y, width: W, height: H, rx: 6, fill: fill[n.kind], stroke: "#c9d2da" }));
+    const words = n.label.split(" "), first = []; while (words.length && (first.join(" ") + " " + words[0]).length <= 32) first.push(words.shift());
+    g.append(el("text", { x: at[i].x + 8, y: at[i].y + 18, "font-size": 12, fill: "#16202a" }, first.join(" ") || cut(n.label, 32)));
+    if (first.length && words.length) g.append(el("text", { x: at[i].x + 8, y: at[i].y + 34, "font-size": 12, fill: "#16202a" }, cut(words.join(" "), 32)));
+    svg.append(g);
+  });
+}
+async function runTriage() {
+  if ($("symText").value !== S.triText) { const said = $("symText").value, typed = S.triAnswers; await leaveConv("close"); S.triText = said; S.triAnswers = typed; }  // new description, new conversation
+  const r = await api("POST", "/api/triage", { asset_id: $("asset").value, text: $("symText").value, readings: S.triAnswers, answers: S.triHistory, keep: true, conversation_id: S.conv, fault_code: S.faultCode || null });
+  S.triAnswers = S.triAnswers.filter(x => !(r.refs.unheard || []).includes(x.key));  // taken back: they said it is not what they meant
+  for (const h of r.refs.heard || []) S.triAnswers = S.triAnswers.filter(x => x.key !== h.key).concat([h]);  // understood from their words: kept like a typed reading
+  for (const n of r.refs.noted || []) S.triHistory.push(n);  // a sign understood from their words stays in the conversation
+  S.conv = r.refs.conversation_id; showTriage(r); show("triHold");
+}
+// one conversation is active; the others wait on hold and come back as they were
+async function leaveConv(to) { if (S.conv) await api("POST", `/api/conversations/${S.conv}/${to}`); S.conv = null; S.revised = 0; S.triAnswers = []; S.triHistory = []; S.triText = null; show("triOut", false); }
+function goTab(name) {
+  document.querySelectorAll("[data-tab]").forEach(d => d.hidden = d.dataset.tab !== name);
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.go === name));
+}
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => goTab(b.dataset.go));
+async function loadConvs() {
+  const c = await api("GET", "/api/conversations"), now = c.refs.active;
+  if (now) {
+    S.conv = now.id; S.revised = now.revised || 0; $("asset").value = now.request.asset_id; $("symText").value = S.triText = now.request.text;
+    S.triAnswers = now.request.readings; S.triHistory = now.request.answers;
+    replayChat(); showTriage(now.last); show("triHold");
+  }
+  show("heldNone", !c.view.on_hold.length); text("heldCount", c.view.on_hold.length ? ` (${c.view.on_hold.length})` : "");
+  $("heldList").replaceChildren(...c.view.on_hold.map((label, i) => {
+    const b = document.createElement("button"); b.className = "secondary"; b.textContent = "Resume: " + label;
+    b.onclick = async () => { await leaveConv("hold"); await api("POST", `/api/conversations/${c.refs.on_hold[i]}/resume`); await loadConvs(); goTab("assistant"); };
+    return b;
+  }));
+}
+$("triHold").onclick = async () => { await leaveConv("hold"); $("symText").value = ""; resetChat(); await loadConvs(); say("Put on hold. You can pick it up again from the list."); };
+// real-time graph mapping: the list refreshes by itself, so a manager can answer while the technician is still talking
+function meansSelect(sel, parts, signs) {
+  const group = (label, kind, rows) => { const g = document.createElement("optgroup"); g.label = label;
+    rows.forEach(r => { const o = document.createElement("option"); o.value = kind + "|" + r; o.textContent = r; g.append(o); }); return g; };
+  sel.replaceChildren(group("Parts", "part", parts), group("Signs in the manual", "sign", signs));
+}
+async function refreshWords() {
+  let w; try { w = await api("GET", "/api/wordings?asset_id=" + encodeURIComponent($("wordAsset").value || "")); } catch { return; }  // not a records manager
+  show("wordNone", !w.view.items.length); listenWords();
+  text("wordCount", w.view.items.length ? ` (${w.view.items.length})` : "");
+  if (document.activeElement && $("wordList").contains(document.activeElement)) return;  // do not redraw under the manager's hands
+  if (document.activeElement !== $("wordNewMeans")) meansSelect($("wordNewMeans"), w.view.parts, w.view.signs);
+  $("wordList").replaceChildren(...w.view.items.map((x, i) => {
+    const box = document.createElement("div"), line = t => { const p = document.createElement("p"); p.textContent = t; box.append(p); };
+    line(`"${x.word}" (${x.asked})`); line("Said: " + (x.said || "nothing recorded"));
+    if (x.explained) line("The technician explained: " + x.explained);
+    const sel = document.createElement("select"); sel.setAttribute("aria-label", "What it stands for"); meansSelect(sel, x.parts, x.signs);
+    if (x.suggested) { line("The assistant thinks it stands for: " + x.suggested + ". Change it below if that is wrong."); sel.value = x.suggested_kind + "|" + x.suggested; }
+    const send = async body => { const done = (await api("POST", "/api/wordings", body)).view.message; await refreshWords(); say(done); };
+    const ok = document.createElement("button"); ok.textContent = "Save what it means";
+    ok.onclick = () => { const [kind, ...t] = sel.value.split("|"); send({ word: x.word, kind, target: t.join("|"), wording_id: w.refs.ids[i] }); };
+    const no = document.createElement("button"); no.textContent = "Leave it out"; no.className = "secondary";
+    no.onclick = () => send({ reject: w.refs.ids[i] });
+    box.append(sel, ok, no); return box;
+  }));
+}
+$("wordAsset").onchange = () => { refreshWords(); refreshPeopleWords(); };
+$("wordAdd").onclick = async () => {
+  const [kind, ...t] = $("wordNewMeans").value.split("|");
+  const done = (await api("POST", "/api/wordings", { word: $("wordNew").value, kind, target: t.join("|"), asset_id: $("wordAsset").value })).view.message;
+  $("wordNew").value = ""; await refreshWords(); say(done);
+};
+let wordPush = null;   // the server tells this screen the moment a word comes in; no asking every few seconds
+let wordWait = 1000, wordTimer = null;
+function retryWords() {   // the link dropped: try again, waiting longer each time; stop once signed out
+  if (wordTimer) return;
+  wordTimer = setTimeout(() => fetch("/api/me", { credentials: "same-origin" }).then(
+    r => { wordTimer = null; if (r.ok) listenWords(); }, () => { wordTimer = null; retryWords(); }), wordWait);
+  wordWait = Math.min(wordWait * 2, 60000);
+}
+function listenWords() {
+  if (wordPush || !window.EventSource) return;
+  clearTimeout(wordTimer); wordTimer = null;
+  wordPush = new EventSource("/api/wordings/stream");
+  wordPush.onopen = () => { wordWait = 1000; };
+  wordPush.onmessage = async () => {
+    if (S.role === "manager") { refreshWords(); refreshLive(); refreshCommonWords(); return; }
+    if (S.conv) {   // a manager stepped in: the last turn was run again, so the question shown is replaced
+      const now = (await api("GET", "/api/conversations")).refs.active;
+      S.paused = !!(now && now.id === S.conv && now.paused); show("triPaused", S.paused);   // why it stopped, until it goes on
+      if (S.paused) show("chatWait", false);
+      refreshMyWords();
+      if (now && now.id === S.conv && now.revised > S.revised) {
+        S.revised = now.revised; $("triNumVal").value = "";   // words typed for the old question are not sent for the new one
+        showTriage(now.last); say("A manager added information, so the question changed. Please read it again.");
+      }
+    }
+    const told = (await api("GET", "/api/wordings/answers")).view.messages; if (told.length) say(told.join(" "));
+  };
+  wordPush.onerror = () => { wordPush.close(); wordPush = null; retryWords(); };   // dropped, or signed out
+}
+// a manager watching every conversation in progress, with two ways to step in
+async function refreshLive() {
+  let w; try { w = await api("GET", "/api/live"); } catch { say(""); return; }   // not a records manager
+  show("liveNone", !w.view.items.length);
+  text("liveCount", w.view.items.length ? ` (${w.view.items.length})` : "");
+  if (S.liveSeen && window.Notification && Notification.permission === "granted")
+    w.refs.ids.forEach((id, i) => { if (!S.liveSeen.includes(id)) new Notification("New fault conversation", {
+      body: `${w.view.items[i].equipment}: ${w.view.items[i].said || "no description yet"}` }); });
+  S.liveSeen = w.refs.ids;
+  if (document.activeElement && $("liveList").contains(document.activeElement)) return;  // not under the manager's hands
+  $("liveList").replaceChildren(...w.view.items.map((x, i) => liveItem(x, w.refs.ids[i])));
+}
+function liveItem(x, id) {
+  const box = document.createElement("div"); box.className = "cand";
+  const add = (tag, t, cls) => { const e = document.createElement(tag); e.textContent = t; if (cls) e.className = cls; box.append(e); return e; };
+  const btn = (t, f, cls) => { const b = document.createElement("button"); b.textContent = t; if (cls) b.className = cls; b.onclick = f; return b; };
+  const send = async (url, body) => { say((await api("POST", url, body)).view.message); document.activeElement?.blur(); refreshLive(); };  // redraw now: the button pressed is gone
+  const look = part => send(`/api/live/${id}/look`, { part });
+  const partList = groups => { const ul = document.createElement("ul"); groups.forEach(g => { const l = document.createElement("li");
+    l.textContent = `${g.part}: ${g.causes.join("; ")} `; if (x.stopped && x.all_parts.includes(g.part)) l.append(btn("Look here first", () => look(g.part), "secondary"));
+    ul.append(l); }); return ul; };
+  add("p", `${x.equipment} · ${x.technician}`, "headline"); add("p", "Said: " + (x.said || "nothing yet"));
+  x.talk.forEach(t => add("p", t, "muted"));
+  if (x.question) add("p", "Asked now: " + x.question, "note");
+  if (x.pointed) add("p", `You asked it to look at ${x.pointed} first.`, "muted");
+  add("p", x.parts.length ? "Still possible:" : "Nothing looked at yet."); box.append(partList(x.parts));
+  if (x.more.length) { const d = document.createElement("details"), s = document.createElement("summary");
+    s.textContent = `${x.more.length} more part(s)`; d.append(s, partList(x.more)); box.append(d); }
+  if (x.ruled_out.length) { const d = document.createElement("details"), s = document.createElement("summary"), ul = document.createElement("ul");
+    s.textContent = `Ruled out by a reading (${x.ruled_out.length})`; x.ruled_out.forEach(t => ul.append(li(t))); d.append(s, ul); box.append(d); }
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "The connections the assistant followed");
+  if (x.path) { const d = document.createElement("details"), s = document.createElement("summary"), wrap = document.createElement("div");
+    s.textContent = "The path it followed"; wrap.style.overflow = "auto"; wrap.append(svg); d.append(s, wrap); box.append(d); drawPath(x.path, svg, null); }
+  // stepping in: stop the assistant first, change the graph, then let it go on (the last answer is made again)
+  if (!x.stopped) { box.append(btn("Stop the assistant to step in", () => send(`/api/live/${id}/stop`))); return box; }
+  add("p", "Stopped: the technician is waiting. Point it at a part or say what a word means, then let it go on.", "note");
+  // any part, found by name: the list above shows only the closest
+  const find = document.createElement("input"), opts = document.createElement("datalist");
+  opts.id = "parts_" + id.replace(/\W/g, ""); find.setAttribute("list", opts.id); find.placeholder = "Find another part";
+  find.setAttribute("aria-label", "Find another part");
+  x.all_parts.forEach(p => { const o = document.createElement("option"); o.value = p; opts.append(o); });
+  box.append(find, opts, btn("Look here first", () => look(find.value)));
+  // a word from the conversation, linked for everyone
+  const word = document.createElement("input"), sel = document.createElement("select");
+  word.placeholder = "A word they used, e.g. lift"; word.setAttribute("aria-label", "A word they used");
+  sel.setAttribute("aria-label", "What it stands for"); meansSelect(sel, x.all_parts, x.all_signs);
+  const scope = document.createElement("select"); scope.setAttribute("aria-label", "Who it holds for");
+  [["everyone", "For everyone"], ["technician", `For ${x.technician} only`]].forEach(([v, t]) => {
+    const o = document.createElement("option"); o.value = v; o.textContent = t; scope.append(o); });
+  box.append(word, sel, scope, btn("Save what the word means", () => { const [kind, ...t] = sel.value.split("|");
+    send(`/api/live/${id}/word`, { word: word.value, kind, target: t.join("|"), scope: scope.value }); }));
+  box.append(document.createElement("br"), btn("Let it go on with my changes", () => send(`/api/live/${id}/go`)));
+  return box;
+}
+// own words: a technician sees and removes what they added; managers see everyone's, add, remove, or make one hold for all
+async function refreshMyWords() {
+  let w; try { w = await api("GET", "/api/words/mine"); } catch { return; }
+  show("myWordsNone", !w.view.items.length);
+  $("myWords").replaceChildren(...w.view.items.map((t, i) => { const l = li(t + " "), b = document.createElement("button");
+    b.className = "secondary"; b.textContent = "Remove";
+    b.onclick = async () => { say((await api("POST", "/api/words/mine/remove", w.refs.items[i])).view.message); refreshMyWords(); };
+    l.append(b); return l; }));
+}
+async function refreshRepairs() {
+  const r = await api("GET", "/api/repairs/to-check");
+  show("repairNone", !r.view.items.length); text("repairCount", r.view.items.length ? ` (${r.view.items.length})` : "");
+  $("repairList").replaceChildren(...r.view.items.map((t, i) => { const l = li(t + " "), b = document.createElement("button");
+    b.textContent = "Open"; b.onclick = async () => { S.incident = r.refs.items[i]; S.renderedFor = null; await refreshIncident(); };
+    l.append(b); return l; }));
+}
+async function refreshCommonWords() {
+  let w; try { w = await api("GET", "/api/words/common"); } catch { say(""); return; }
+  show("commonNone", !w.view.items.length);
+  $("commonWords").replaceChildren(...w.view.items.map((g, k) => {
+    const l = li(`"${g.word}"${g.split ? " (people mean different things)" : ""}`), ul = document.createElement("ul");
+    g.means.forEach((t, i) => { const m = li(t + " "), b = document.createElement("button"); b.textContent = "For everyone";
+      b.onclick = async () => { const r = w.refs.items[k];
+        say((await api("POST", "/api/words/common/approve", { model: r.model, word: r.word, ...r.means[i] })).view.message);
+        refreshCommonWords(); refreshPeopleWords(); };
+      m.append(b); ul.append(m); });
+    l.append(ul); return l; }));
+}
+async function refreshPeopleWords() {
+  let w; try { w = await api("GET", "/api/words/people"); } catch { say(""); return; }   // not a records manager
+  options("pwWho", w.view.people.map(p => [p.technician, p.technician]));
+  if (document.activeElement !== $("pwMeans")) meansSelect($("pwMeans"), (await api("GET", "/api/wordings?asset_id=" + encodeURIComponent($("wordAsset").value || ""))).view.parts, []);
+  $("peopleWords").replaceChildren(...w.view.people.map((p, k) => {
+    const box = document.createElement("div"), h = document.createElement("p"), ul = document.createElement("ul");
+    h.className = "headline"; h.textContent = `${p.technician} (${p.items.length})`;
+    p.items.forEach((t, i) => { const l = li(t + " "), ref = w.refs.people[k].items[i];
+      const act = (label, what, cls) => { const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls;
+        b.onclick = async () => { say((await api("POST", `/api/words/people/${encodeURIComponent(p.technician)}/${what}`, ref)).view.message); refreshPeopleWords(); };
+        return b; };
+      l.append(act("For everyone", "promote"), act("Remove", "remove", "secondary")); ul.append(l); });
+    box.append(h, ul); return box; }));
+}
+$("pwAdd").onclick = async () => {
+  const [kind, ...t] = $("pwMeans").value.split("|");
+  say((await api("POST", `/api/words/people/${encodeURIComponent($("pwWho").value)}/add`,
+    { asset_id: $("wordAsset").value, word: $("pwWord").value, kind, target: t.join("|") })).view.message);
+  $("pwWord").value = ""; refreshPeopleWords();
+};
+$("liveNotify").onclick = async () => {
+  if (!window.Notification) return say("This browser cannot show notifications.", true);
+  say(await Notification.requestPermission() === "granted" ? "You will be told when a new fault comes in, while this page is open." : "Notifications are off for this page.");
+};
+async function refreshManual() {
+  let m; try { m = await api("GET", "/api/manual/pending"); } catch { say(""); return; }  // not a records manager
+  show("manualNone", !m.view.items.length); text("manualCount", m.view.items.length ? ` (${m.view.items.length})` : "");
+  $("manualList").replaceChildren(...m.view.items.map((x, i) => {
+    const box = document.createElement("div"), line = t => { const p = document.createElement("p"); p.textContent = t; box.append(p); };
+    const field = (label, rows) => { const l = document.createElement("label"); l.textContent = label; const f = document.createElement(rows ? "textarea" : "input"); if (rows) f.rows = rows; l.append(f); box.append(l); return f; };
+    const decide = async body => { const done = (await api("POST", `/api/manual/causes/${m.refs.causes[i]}`, body)).view.message; await refreshManual(); await refreshKnowledge(); say(done); };  // every request clears the message, so say it last
+    line(`${x.cause} (fault ${x.fault}, ${x.cases})`);
+    line("Technicians said: " + (x.reported.join("; ") || "nothing recorded") + ". Repairs done: " + x.repairs.join("; ") + ".");
+    if (x.looks_the_same_as) line("This may be the same as an existing cause: " + x.looks_the_same_as);
+    const part = field("Part"), signs = field("Typical signs", 2), safety = field("Safety checks, one per line", 2), steps = field("Repair steps, one per line", 3);
+    const lines = f => f.value.split(String.fromCharCode(10));
+    const add = document.createElement("button"); add.textContent = "Add to the manual";
+    add.onclick = () => decide({ decision: "add", part: part.value, signs: signs.value, safety_checks: lines(safety), steps: lines(steps) });
+    const pick = document.createElement("select"); pick.setAttribute("aria-label", "Existing cause");
+    x.existing_causes.forEach((c, j) => { const o = document.createElement("option"); o.value = m.refs.existing[i][j]; o.textContent = c; pick.append(o); });
+    const j = x.existing_causes.indexOf(x.looks_the_same_as); if (j >= 0) pick.selectedIndex = j;
+    const same = document.createElement("button"); same.className = "secondary"; same.textContent = "It is the same as this one";
+    same.onclick = () => decide({ decision: "same", same_as: pick.value });
+    const no = document.createElement("button"); no.className = "secondary"; no.textContent = "Do not add";
+    no.onclick = () => decide({ decision: "reject" });
+    const row = document.createElement("p"); row.append(add, " ", pick, " ", same, " ", no); box.append(row, document.createElement("hr"));
+    return box;
+  }));
+}
+$("triOwnBtn").onclick = () => {   // the technician's own question, at any time
+  const v = $("triOwnQ").value.trim(); if (!v) return; $("triOwnQ").value = "";
+  S.triHistory.push({ q: opts.own_question, a: v }); runTriage();
+};
+function inWords(t) { S.triHistory.push({ q: $("triQ").textContent, a: t }); runTriage(); }
+function answerFollowUp(answer) { S.triHistory.push({ q: S.triage.question.follow_up, a: answer }); runTriage(); }
+function answerTriage(value) {
+  S.triAnswers = S.triAnswers.filter(x => x.key !== S.triage.question.key).concat([{ key: S.triage.question.key, value }]);
+  runTriage();
+}
+$("triNumBtn").onclick = () => {
+  const v = $("triNumVal").value.trim(); if (!v) return; $("triNumVal").value = "";
+  if (S.triage.question.follow_up) answerFollowUp(v); else answerTriage(v);
+};
+$("triOpen").onclick = () => openFromTriage(S.triage.fault_code);
+
+$("triBtn").onclick = () => {
+  const t = $("chatIn").value.trim(), reading = $("triVal").value.trim();
+  if (!t && !reading) return;
+  $("chatIn").value = "";
+  if (reading) { S.triAnswers = S.triAnswers.filter(x => x.key !== $("triKey").value).concat([{ key: $("triKey").value, value: reading }]); $("triVal").value = ""; }
+  said(t || `${$("triKey").selectedOptions[0].textContent}: ${reading}`);
+  if (!S.asset) {   // the equipment first: named in the message, or asked
+    const w = t.toUpperCase(), a = opts.assets.find(x => new RegExp(`(^|[^A-Z0-9])${x.asset.toUpperCase()}([^A-Z0-9]|$)`).test(w));
+    if (!a) { S.pending = t; show("chatWait", false); if (!$("chatLog").querySelector(".choices")) askEquipment(); return; }
+    $("chatLog").querySelector(".choices")?.remove(); S.asset = a.asset; $("asset").value = a.asset; syncCodes();
+  }
+  if (!S.triText) return startWith(t);                                 // the first message: what is wrong
+  if (!t) return runTriage();                                          // only a reading
+  const q = S.triage && S.triage.question;
+  if (q && q.follow_up) return answerFollowUp(t);                      // an answer in their own words
+  if (q && !$("triNum").hidden && (q.follow_up || !q.values || !q.values.length) && isNaN(parseFloat(t)))
+    return inWords(t);                                                 // a number was asked, words came: kept as said
+  if (q && !$("triNum").hidden) return answerTriage(t);                 // an answer the question takes in words or numbers
+  S.triHistory.push({ q: opts.own_question, a: t }); runTriage();       // their own question
+};
+$("chatIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("triBtn").click(); } });
+$("chatNew").onclick = async () => { await leaveConv("close"); $("symText").value = ""; resetChat(); };
+$("triPhoto").onchange = async () => {
+  const f = $("triPhoto").files[0]; if (!f) return; said(`Photo: ${f.name}`);
+  const fd = new FormData(); fd.append("file", f);
+  showTriage(await api("POST", `/api/triage/photo?asset_id=${encodeURIComponent($("asset").value)}`, fd, true));
+  $("triPhoto").value = "";
+};
+async function openFromTriage(code) {
+  const r = await api("POST", "/api/incidents", { asset_id: $("asset").value, fault_code: code, idempotency_key: crypto.randomUUID(), symptom: $("symText").value, answers: S.triHistory });
+  S.incident = r.refs.incident_id; S.evidenceType = null; S.procedures = []; S.renderedFor = null; show("result", false);
+  for (const o of S.triage.readings)
+    await api("POST", `/api/incidents/${S.incident}/observations`, { key: o.key, value: o.value, needs_check: o.status === "EXTRACTED" });
+  await leaveConv("close"); $("triageBox").open = false; refreshIncident();
+}
+$("key").onchange = syncValues;
+$("causeSel").onchange = () => show("newCause", $("causeSel").value === "");
+$("repairSel").onchange = syncRepair;
+$("loginBtn").onclick = async () => { await api("POST", "/api/login", { username: $("user").value, password: $("pass").value }); $("pass").value = ""; start(); };
+$("logoutBtn").onclick = async () => { await api("POST", "/api/logout"); if (wordPush) { wordPush.close(); wordPush = null; } text("who", ""); start(); };
+$("openBtn").onclick = async () => {
+  const r = await api("POST", "/api/incidents", { asset_id: $("asset").value, fault_code: $("code").value, idempotency_key: crypto.randomUUID() });
+  S.incident = r.refs.incident_id; S.evidenceType = null; S.procedures = []; S.renderedFor = null; show("result", false); refreshIncident();
+};
+$("noteBtn").onclick = async () => {
+  if (!$("noteText").value.trim()) return say("Write what you noticed first.", true);
+  say((await api("POST", `/api/incidents/${S.incident}/notes`, { text: $("noteText").value, seen_after_repair: $("noteWhen").value === "after" })).view.message);
+  $("noteText").value = "";
+};
+$("addBtn").onclick = async () => {
+  if (!$("val").value.trim()) return say("Enter a value first.", true);
+  renderIncident(await api("POST", `/api/incidents/${S.incident}/observations`, { key: $("key").value, value: $("val").value, evidence_type: S.evidenceType }));
+  $("val").value = "";
+};
+$("photo").onchange = async () => {
+  const f = $("photo").files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("file", f);
+  const r = await api("POST", `/api/incidents/${S.incident}/photo`, fd, true);
+  renderIncident(r); say(r.notes.join(" ")); $("photo").value = "";
+};
+$("diagBtn").onclick = async () => { renderDiagnosis(await api("POST", `/api/incidents/${S.incident}/diagnose`)); refreshIncident(); };
+$("actBtn").onclick = async () => {
+  const checked = [...document.querySelectorAll("[data-check]")].filter(c => c.checked).map(c => c.dataset.check);
+  const sel = $("repairSel");
+  const procedure_id = sel.value || null;
+  const action_text = procedure_id ? sel.options[sel.selectedIndex].textContent : $("actText").value;
+  if (!action_text.trim()) return say("Describe what was done.", true);
+  say((await api("POST", `/api/incidents/${S.incident}/actions`, { action_text, procedure_id, checked: procedure_id ? checked : [] })).view.message);
+  await refreshIncident();
+};
+$("outBtn").onclick = async () => {
+  const c = $("causeSel").value;
+  const after = $("afterVal").value.trim() ? [{ key: $("afterKey").value, value: $("afterVal").value }] : [];
+  const r = await api("POST", `/api/incidents/${S.incident}/outcome`, {
+    result: $("resultSel").value, root_cause_confirmed: c !== "-",
+    confirmed_cause_id: c && c !== "-" ? c : null, reported_cause_text: c === "" ? $("causeText").value : null, after });
+  say(r.view.message); refreshIncident();
+};
+$("reopenBtn").onclick = async () => { await api("POST", `/api/incidents/${S.incident}/reopen`); refreshIncident(); };
+$("promoteBtn").onclick = async () => {
+  const pick = kind => {
+    const el = $("same_" + kind); if (!el || el.value === "") return null;
+    return S.novelty[kind].ids[Number(el.value)];
+  };
+  say((await api("POST", `/api/incidents/${S.incident}/promote`, { same_as_cause: pick("cause"), same_as_procedure: pick("action") })).view.message);
+  refreshIncident(); refreshKnowledge(); if (S.role === "manager") refreshRepairs();
+};
+start();
+</script>
+</body>
+</html>

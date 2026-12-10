@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PortLens architecture</title>
+<style>
+  :root {
+    --ink: #16202a; --muted: #5a6875; --line: #c9d2da; --paper: #f6f8fa; --card: #ffffff;
+    --person: #0b6e6e; --person-bg: #e3f3f2;
+    --model: #3b4cc0; --model-bg: #e9ecfb;
+    --gate: #a85b00; --gate-bg: #fdf1df;
+    --graph: #1f2d3a; --graph-bg: #e8edf1;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  .page { width: 1440px; margin: 0 auto; padding: 28px 32px 24px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
+  h1 { font-size: 24px; margin: 0; letter-spacing: -0.01em; }
+  h1 span { font-weight: 400; color: var(--muted); }
+  .motto { font-size: 14px; color: var(--muted); }
+  .motto b { color: var(--ink); }
+
+  .lane { display: grid; grid-template-columns: 118px repeat(6, 1fr); gap: 10px; margin-bottom: 10px; }
+  .lane > .tag { align-self: stretch; display: flex; align-items: center; font-size: 12px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; position: relative; }
+  .box h3 { margin: 0 0 4px; font-size: 14px; }
+  .box p { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .box ul { margin: 4px 0 0; padding-left: 16px; color: var(--muted); font-size: 12.5px; }
+  .n { display: inline-block; width: 20px; height: 20px; line-height: 20px; text-align: center; border-radius: 50%;
+    font-size: 12px; font-weight: 700; margin-right: 6px; color: #fff; background: var(--person); }
+
+  .person .box { background: var(--person-bg); border-color: #b5dcd9; }
+  .person .box:not(:last-child)::after { content: "›"; position: absolute; right: -10px; top: 50%; transform: translateY(-50%);
+    font-size: 22px; color: var(--person); z-index: 1; }
+  .person .box p { color: #2f5a59; }
+
+  .span2 { grid-column: span 2; }
+  .model { border-color: #c3caf2; }
+  .model h3 { color: var(--model); }
+  .rec { border-color: var(--line); }
+
+  /* agent loop */
+  .agent { background: var(--model-bg); border: 1.5px solid var(--model); padding: 12px; }
+  .agent > h3 { color: var(--model); font-size: 15px; margin-bottom: 8px; }
+  .loop { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; }
+  .loop .box { padding: 8px 10px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .tool { font: 11.5px/1.3 ui-monospace, Consolas, monospace; padding: 2px 6px; border-radius: 4px;
+    background: #fff; border: 1px solid #c3caf2; color: #2b3690; }
+  .tool.end { border-color: var(--person); color: var(--person); }
+  .tool.gated { border-color: var(--gate); color: var(--gate); background: var(--gate-bg); font-weight: 600; }
+  .gatebox { background: var(--gate-bg); border: 1.5px solid var(--gate); margin-top: 10px; }
+  .gatebox h3 { color: var(--gate); }
+  .gatebox ul { color: #6b4a1a; }
+  .verdict { display: flex; gap: 8px; margin-top: 6px; font-size: 12px; }
+  .verdict span { flex: 1; padding: 4px 8px; border-radius: 4px; background: #fff; border: 1px solid #e3c79a; color: #6b4a1a; }
+  .verdict b { color: var(--ink); }
+
+  .down { text-align: center; color: var(--muted); font-size: 12px; margin: 2px 0 8px 128px; letter-spacing: 0.02em; }
+
+  /* graph */
+  .graph { background: var(--graph); color: #fff; border-radius: 10px; padding: 14px 16px 16px; }
+  .graph > h2 { margin: 0 0 10px; font-size: 16px; display: flex; justify-content: space-between; align-items: baseline; }
+  .graph > h2 small { font-weight: 400; font-size: 12.5px; color: #b9c6d1; }
+  .layers { display: grid; grid-template-columns: 1.5fr 1.15fr 1fr 0.95fr 0.7fr; gap: 10px; }
+  .entry { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .entry div { background: #34485b; border: 1px solid #55708a; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; color: #dbe4ea; }
+  .entry b { color: #f0b765; }
+  .site { margin: 0 0 10px 128px; padding: 7px 12px; border: 1px dashed var(--line); border-radius: 8px; font-size: 12.5px; color: var(--muted); background: #fff; }
+  .site b { color: var(--ink); }
+  .layer { background: #2b3c4c; border-radius: 8px; padding: 10px 12px; }
+  .layer h4 { margin: 0 0 6px; font-size: 13px; color: #9fd8d4; text-transform: uppercase; letter-spacing: 0.05em; }
+  .layer code { display: block; font: 11.5px/1.6 ui-monospace, Consolas, monospace; color: #e6edf3; white-space: nowrap; }
+  .layer code i { color: #f0b765; font-style: normal; }
+  .layer p { margin: 6px 0 0; font-size: 12px; color: #b9c6d1; }
+  .learn { margin-top: 10px; padding: 8px 12px; border: 1px dashed #6f8497; border-radius: 8px; font-size: 12.5px; color: #dbe4ea; }
+  .learn b { color: #9fd8d4; }
+
+  footer { display: flex; justify-content: space-between; margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .key span { display: inline-block; margin-right: 14px; }
+  .key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>PortLens <span>— how a fault is handled, from "something is wrong" to reusable knowledge</span></h1>
+    <div class="motto"><b>The model proposes.</b> <b>The graph refuses.</b> <b>The person decides.</b></div>
+  </header>
+
+  <!-- 1. what the technician does -->
+  <div class="lane person">
+    <div class="tag">Technician</div>
+    <div class="box"><h3><span class="n">1</span>Describe</h3><p>Own words, a photo of the fault screen, or readings. A fault code helps but is not needed.</p></div>
+    <div class="box"><h3><span class="n">2</span>Narrow down</h3><p>Answers one question at a time. Can put the conversation on hold and resume it.</p></div>
+    <div class="box"><h3><span class="n">3</span>Confirm</h3><p>Takes the one reading that settles it, or reads the fault code again when asked.</p></div>
+    <div class="box"><h3><span class="n">4</span>Repair</h3><p>Gets the procedure in plain words, the parts and tools, and a link to the manual page.</p></div>
+    <div class="box"><h3><span class="n">5</span>Record</h3><p>What was done, the result, and anything noticed afterwards.</p></div>
+    <div class="box"><h3><span class="n">6</span>Report</h3><p>Issued automatically. A records manager reviews what is kept and what joins the manual.</p></div>
+  </div>
+
+  <!-- 2. what PortLens does -->
+  <div class="lane">
+    <div class="tag">PortLens</div>
+
+    <div class="box model">
+      <h3>Reading</h3>
+      <p>A vision-language model on the site's own server reads the photo or the description into listed readings only.</p>
+      <ul><li>Marked "needs checking" until a person confirms</li><li>Words are kept as said</li></ul>
+    </div>
+
+    <div class="box agent span2">
+      <h3>Fault-finding agent — the model chooses every next step (LangGraph, tool calls)</h3>
+      <div class="loop">
+        <div class="box">
+          <h3>Looks things up in the graph</h3>
+          <div class="tools">
+            <span class="tool">related_causes</span><span class="tool">list_parts</span><span class="tool">causes_for_part</span>
+            <span class="tool">list_manual_causes</span><span class="tool">cause_details</span>
+            <span class="tool">past_verified_repairs</span><span class="tool">symptoms_seen_before</span>
+            <span class="tool">same_part_causes</span><span class="tool">linked_causes</span><span class="tool">check_readings</span>
+          </div>
+        </div>
+        <div class="box">
+          <h3>Then ends the turn with one of</h3>
+          <div class="tools">
+            <span class="tool end">ask_technician</span><span class="tool end">recheck_fault_code</span>
+            <span class="tool end">request_reading</span>
+            <span class="tool gated">propose_cause</span><span class="tool gated">not_in_manual</span>
+          </div>
+          <p style="margin-top:6px">Its steps are kept with the conversation, so the next turn continues instead of starting over.</p>
+        </div>
+      </div>
+      <div class="box gatebox">
+        <h3>Graph gate — checks every proposal against the knowledge graph</h3>
+        <ul>
+          <li>Is it a cause from the manual? &nbsp;·&nbsp; Does a checked reading speak against it? &nbsp;·&nbsp; Can a reading still confirm it? &nbsp;·&nbsp; Was any cause looked at before giving up?</li>
+        </ul>
+        <div class="verdict">
+          <span><b>Refused</b> → the reason goes back to the model, which chooses again</span>
+          <span><b>Accepted</b> → the technician gets the manual's procedure</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="box model">
+      <h3>Guidance</h3>
+      <p>The manual's procedure, worded by the model, with the manual page one click away.</p>
+      <ul><li>Every safety check and step must be covered, safety first</li><li>Parts, tools, typical time, checks after the repair</li><li>The model never writes steps of its own</li></ul>
+    </div>
+
+    <div class="box rec">
+      <h3>Incident record</h3>
+      <p>Readings, repair, result and notes are stored as linked records.</p>
+      <ul><li>Before and after the repair kept apart</li><li>Every change in a tamper-evident audit chain</li></ul>
+    </div>
+
+    <div class="box model">
+      <h3>Report and review</h3>
+      <p>The model refines the technician's words into symptoms and links them in the graph.</p>
+      <ul><li>Verification gate: result checked, repairer cannot approve their own work</li><li>Manager adds, merges or rejects causes reported from the site</li></ul>
+    </div>
+  </div>
+
+  <div class="site"><b>Runs on site.</b> The application, the graph, the embedding model (CPU) and the vision-language model server all stay inside the terminal's network. If the model is unavailable, fixed steps on the same graph answer instead.</div>
+
+  <div class="down">▼ every lookup, check and record is a Cypher query on the same embedded graph ▼</div>
+
+  <!-- 3. the graph -->
+  <div class="graph">
+    <h2>Relate knowledge graph <small>embedded in the application · one graph per site · several equipment models side by side</small></h2>
+    <div class="entry">
+      <div><b>Entry by fault code</b> — the code the technician gives or the photo shows leads to its documented causes. A starting point, not proof: the agent compares it with the description.</div>
+      <div><b>Entry by meaning</b> — cause and symptom text is stored on the nodes as vectors and found through the graph's vector index. The vectors only find where to start.</div>
+      <div><b>Then by connection</b> — similar words said before → that incident → the knowledge verified from it → its cause; cause → the reading that confirms it; cause → what it can lead to.</div>
+    </div>
+    <div class="layers">
+      <div class="layer">
+        <h4>Manual</h4>
+        <code>EquipmentModel <i>→</i> FaultCode <i>→</i> Cause</code>
+        <code>Cause <i>→</i> Condition <i>→</i> ObservationKey</code>
+        <code>Cause <i>→</i> Component &nbsp;·&nbsp; Cause <i>→</i> Procedure</code>
+        <code>Procedure <i>→</i> Part &nbsp;·&nbsp; Tool &nbsp;·&nbsp; SourceSection</code>
+        <code>Cause <i>— can lead to →</i> Cause</code>
+        <code>Inspection <i>— prevents →</i> Cause</code>
+        <p>What the manual says, versioned, with the page it came from. The only place causes and procedures come from.</p>
+      </div>
+      <div class="layer">
+        <h4>Incidents</h4>
+        <code>Incident <i>→</i> Observation &nbsp;·&nbsp; Evidence</code>
+        <code>Incident <i>→</i> ExecutedAction <i>→</i> Outcome</code>
+        <code>Incident <i>→</i> Symptom &nbsp;·&nbsp; Report</code>
+        <p>What happened on site. Symptoms exist only because an incident showed them, before or after the repair.</p>
+      </div>
+      <div class="layer">
+        <h4>Verified knowledge</h4>
+        <code>Experience <i>→</i> Incident &nbsp;·&nbsp; Outcome</code>
+        <code>Experience <i>→</i> Cause &nbsp;·&nbsp; Procedure</code>
+        <p>Repairs that were verified, with counts, comebacks and conflicts. Withdrawn knowledge is no longer shown to the agent.</p>
+      </div>
+      <div class="layer">
+        <h4>Conversations</h4>
+        <code>Conversation</code>
+        <code>one in progress per technician</code>
+        <code>others on hold</code>
+        <p>The request, the last screen and the agent's own steps, so a resumed conversation comes back as it was left.</p>
+      </div>
+      <div class="layer">
+        <h4>Audit</h4>
+        <code>AuditEvent <i>→</i> AuditEvent</code>
+        <code>User</code>
+        <p>Who did what, hash-chained.</p>
+      </div>
+    </div>
+    <div class="learn"><b>Learning loop:</b> an unknown symptom becomes an incident → a verified repair → reviewed knowledge → a manual cause the manager added.
+      The next technician who describes the same thing, in other words, is led to it by meaning. &nbsp; <b>Shown to the person:</b> the path the agent followed through the graph is drawn on the screen as boxes and arrows.</div>
+  </div>
+
+  <footer>
+    <div class="key">
+      <span><i style="background:var(--person)"></i>Person</span>
+      <span><i style="background:var(--model)"></i>Model</span>
+      <span><i style="background:var(--gate)"></i>Graph gate</span>
+      <span><i style="background:var(--graph)"></i>Relate</span>
+      <span>All equipment, manuals and fault data in the demo are synthetic.</span>
+    </div>
+    <div>relate-db (graph + vector index) · LangGraph · local vision-language model (OpenAI-compatible) · local embedding model · FastAPI</div>
+  </footer>
+</div>
+</body>
+</html>

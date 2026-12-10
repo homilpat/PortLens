@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Homil Inc. logo">
+  <rect width="48" height="48" rx="10" fill="#0b6e6e"/>
+  <!-- an H drawn as a quay crane: two legs, a beam reaching out over the water, a container on the rope -->
+  <path d="M13 38V12M27 38V12M9 20h32M13 30h14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M37 20v7" fill="none" stroke="#fff" stroke-width="2"/>
+  <rect x="32.5" y="27" width="9" height="6" rx="1" fill="#f0b765"/>
+</svg>

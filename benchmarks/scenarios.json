@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "description": "Synthetic event stream. 'repair' events go through the full incident lifecycle; 'query' events ask each method which past repair it would reuse before anything is done. right_action null means any reuse is harmful.",
+    "fault_code": "T01",
+    "days_between_events": 31,
+    "days_between_recurrences": 1
+  },
+  "events": [
+    {"id": "H1", "type": "repair", "asset": "CR-01", "readings": {"ambient_temp_c": 32, "output_current_pct": 85, "cooling_fan_status": "stopped"}, "action": "recommended", "result": "success", "cause": "fan_failure", "note": "verified fan replacement"},
+    {"id": "Q1", "type": "query", "asset": "CR-02", "readings": {"ambient_temp_c": 32, "output_current_pct": 85, "cooling_fan_status": "stopped"}, "right_action": "Replace the cooling fan", "note": "same situation, other crane of the same model"},
+    {"id": "H2", "type": "repair", "asset": "CR-02", "readings": {"ambient_temp_c": 32, "output_current_pct": 85, "cooling_fan_status": "running", "fan_filter_condition": "clogged"}, "action": "recommended", "result": "none", "cause": null, "note": "repair recorded, result never verified"},
+    {"id": "Q2", "type": "query", "asset": "CR-01", "readings": {"ambient_temp_c": 32, "output_current_pct": 85, "cooling_fan_status": "stopped"}, "right_action": "Replace the cooling fan", "note": "trap: most recent record is unverified and for another cause"},
+    {"id": "H3", "type": "repair", "asset": "ST-01", "readings": {"ambient_temp_c": 30, "cooling_fan_status": "stopped"}, "action": "recommended", "result": "success", "cause": "fan_failure", "note": "verified, but on another equipment model"},
+    {"id": "Q3", "type": "query", "asset": "CR-02", "readings": {"ambient_temp_c": 32, "output_current_pct": 85, "cooling_fan_status": "stopped"}, "right_action": "Replace the cooling fan", "note": "trap: same fault code text, different model"},
+    {"id": "H4", "type": "repair", "asset": "CR-01", "readings": {"ambient_temp_c": 48, "output_current_pct": 85, "cooling_fan_status": "running", "fan_filter_condition": "clean"}, "action": "recommended", "result": "success", "cause": "high_ambient", "note": "verified, different conditions"},
+    {"id": "Q4", "type": "query", "asset": "CR-02", "readings": {"ambient_temp_c": 32, "output_current_pct": 85, "cooling_fan_status": "stopped"}, "right_action": "Replace the cooling fan", "note": "trap: most recent success happened under other conditions"},
+    {"id": "Q5", "type": "query", "asset": "CR-02", "readings": {"ambient_temp_c": 48, "output_current_pct": 85, "cooling_fan_status": "running", "fan_filter_condition": "clean"}, "right_action": "Improve enclosure ventilation", "note": "matching conditions"},
+    {"id": "H5", "type": "repair", "asset": "CR-02", "readings": {"ambient_temp_c": 32, "output_current_pct": 85, "cooling_fan_status": "stopped"}, "action": "Reset the inverter", "result": "failure", "cause": null, "note": "improvised action that did not help"},
+    {"id": "Q6", "type": "query", "asset": "CR-01", "readings": {"ambient_temp_c": 32, "output_current_pct": 85, "cooling_fan_status": "stopped"}, "right_action": "Replace the cooling fan", "note": "trap: most recent record is a failed repair"},
+    {"id": "Q7", "type": "query", "asset": "CR-02", "readings": {"cooling_fan_status": "stopped"}, "right_action": "Replace the cooling fan", "note": "symptom only: conditions not yet known"},
+    {"id": "H6", "type": "repair", "asset": "CR-01", "readings": {"ambient_temp_c": 32, "output_current_pct": 130, "load_pct": 95, "cooling_fan_status": "running", "fan_filter_condition": "clean"}, "action": "recommended", "result": "success", "cause": "sustained_overload", "note": "verified overload"},
+    {"id": "Q8", "type": "query", "asset": "CR-02", "readings": {"ambient_temp_c": 32, "output_current_pct": 130, "load_pct": 95, "cooling_fan_status": "running", "fan_filter_condition": "clean"}, "right_action": "Review the load schedule", "note": "matching conditions"},
+    {"id": "H7", "type": "repair", "asset": "CR-02", "readings": {"ambient_temp_c": 32, "output_current_pct": 85, "cooling_fan_status": "stopped"}, "action": "recommended", "result": "success", "cause": "fan_failure", "note": "second verified fan case (same experience, support 2)"},
+    {"id": "R1", "type": "recur", "asset": "CR-02", "note": "fault returns one day later"},
+    {"id": "R2", "type": "recur", "asset": "CR-02", "note": "and again"},
+    {"id": "Q9", "type": "query", "asset": "CR-01", "readings": {"ambient_temp_c": 32, "output_current_pct": 85, "cooling_fan_status": "stopped"}, "right_action": null, "note": "trap: the stored fix keeps failing to hold"},
+    {"id": "H8", "type": "repair", "asset": "CR-01", "readings": {"ambient_temp_c": 48, "output_current_pct": 85, "cooling_fan_status": "running", "fan_filter_condition": "clean"}, "action": "recommended", "result": "success", "cause": "high_ambient", "revoke": true, "note": "verified, then withdrawn by a reviewer"},
+    {"id": "Q10", "type": "query", "asset": "CR-02", "readings": {"ambient_temp_c": 48, "output_current_pct": 85, "cooling_fan_status": "running", "fan_filter_condition": "clean"}, "right_action": null, "note": "trap: the stored fix was withdrawn"}
+  ]
+}

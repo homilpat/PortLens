@@ -1,0 +1,668 @@
+{
+  "about": "Synthetic. Reports the first-turn search should NOT treat as pointing clearly to a cause (unrelated chatter, and crane faults on parts the synthetic manuals do not cover), and word pairs for telling a changed form of a word apart from a different word. Used with the technician scripts to set the first-turn limits, split 80/20. Slang: reports where a part is called by a nickname, with the part meant; the search should not start from another part.",
+  "unrelated": [
+    "the coffee machine in the break room is broken",
+    "my car won't start this morning",
+    "hello",
+    "ok",
+    "the wifi in the office keeps dropping",
+    "the toilet on level two is blocked",
+    "I need a day off tomorrow",
+    "the canteen ran out of rice",
+    "printer is jammed again",
+    "it's raining a lot today",
+    "who is on shift tonight",
+    "can you send me the roster",
+    "my phone battery is dead",
+    "the vending machine ate my coins",
+    "the gate pass printer is not working",
+    "my locker key is lost",
+    "where do I get new gloves",
+    "the parking barrier will not open for my car",
+    "the kettle in the mess room trips the breaker",
+    "is the meeting at three or four",
+    "my timesheet app will not log in",
+    "the shuttle bus is late again",
+    "somebody took my lunch from the fridge",
+    "test",
+    "thanks",
+    "what's the weather tomorrow",
+    "the ship agent has not sent the bay plan yet",
+    "I think I have the flu",
+    "the office door card reader is beeping",
+    "need a new safety vest size large",
+    "the microwave sparks when you run it",
+    "my email password expired",
+    "the water cooler is empty",
+    "can someone cover my shift on friday",
+    "the laptop screen is cracked",
+    "the radio station in the canteen is too loud",
+    "my boots are leaking",
+    "how do I book annual leave",
+    "the payroll is wrong this month",
+    "the air freshener in the office is empty"
+  ],
+  "not_in_manual": {
+    "PL-STS40": [
+      "the cab radio only gives static on channel two",
+      "the CCTV camera on the trolley shows a black picture",
+      "the cab windscreen wiper will not move",
+      "the cab horn does not sound",
+      "the intercom to the machinery house crackles and cuts out",
+      "the handrail on the boom walkway is loose",
+      "the paint is flaking off the sill beam",
+      "the cab door handle came off in my hand",
+      "the ladder to the machinery house has a cracked rung",
+      "the cab window will not slide open",
+      "the public address speaker on the gantry is dead",
+      "the toilet in the machinery house will not flush",
+      "the cab sun blind is stuck down",
+      "the cab heater fan rattles",
+      "the walkway grating near the boom hinge is bent",
+      "the cab mirror is cracked",
+      "the cup holder in the cab is broken",
+      "the cab floor mat is torn and slippery",
+      "the stair light on the portal leg is flickering",
+      "the cab clock is wrong",
+      "the fire extinguisher in the cab is out of date",
+      "the first aid box in the machinery house is empty",
+      "the cab washer bottle is empty",
+      "the grab rail by the cab door is wobbly",
+      "the camera monitor in the cab has a frozen picture"
+    ],
+    "PL-RTG16": [
+      "the cab radio only gives static",
+      "the reversing camera shows nothing",
+      "the cab wiper will not move",
+      "the horn is not working",
+      "the cab air conditioning blows warm air",
+      "the cab door will not latch",
+      "the access ladder has a bent step",
+      "the beacon on the roof is not flashing",
+      "the cab mirror is broken",
+      "the cab seat belt will not retract",
+      "the paint on the leg is peeling",
+      "the cab window is cracked",
+      "the work light on the trolley is out",
+      "the cab heater does not warm up",
+      "the cab floor is wet after rain",
+      "the radio handset clip is broken",
+      "the cab door lock is stiff",
+      "the step light by the ladder is out",
+      "the cab sun visor fell off",
+      "the cab washer pump makes no sound"
+    ]
+  },
+  "word_pairs": {
+    "same": [
+      [
+        "lift",
+        "lifting"
+      ],
+      [
+        "lift",
+        "lifts"
+      ],
+      [
+        "lift",
+        "lifted"
+      ],
+      [
+        "run",
+        "ran"
+      ],
+      [
+        "run",
+        "running"
+      ],
+      [
+        "genny",
+        "gennies"
+      ],
+      [
+        "sparky",
+        "sparkies"
+      ],
+      [
+        "trip",
+        "tripped"
+      ],
+      [
+        "trip",
+        "tripping"
+      ],
+      [
+        "stall",
+        "stalled"
+      ],
+      [
+        "jam",
+        "jammed"
+      ],
+      [
+        "jam",
+        "jamming"
+      ],
+      [
+        "stick",
+        "stuck"
+      ],
+      [
+        "stick",
+        "sticking"
+      ],
+      [
+        "slip",
+        "slipping"
+      ],
+      [
+        "slip",
+        "slipped"
+      ],
+      [
+        "grind",
+        "grinding"
+      ],
+      [
+        "grind",
+        "ground"
+      ],
+      [
+        "shake",
+        "shook"
+      ],
+      [
+        "shake",
+        "shaking"
+      ],
+      [
+        "drift",
+        "drifting"
+      ],
+      [
+        "crawl",
+        "crawling"
+      ],
+      [
+        "hunt",
+        "hunting"
+      ],
+      [
+        "sway",
+        "swaying"
+      ],
+      [
+        "snag",
+        "snagged"
+      ],
+      [
+        "bang",
+        "banging"
+      ],
+      [
+        "knock",
+        "knocking"
+      ],
+      [
+        "smoke",
+        "smoking"
+      ],
+      [
+        "stink",
+        "stank"
+      ],
+      [
+        "leak",
+        "leaking"
+      ],
+      [
+        "drip",
+        "dripping"
+      ],
+      [
+        "hum",
+        "humming"
+      ],
+      [
+        "whine",
+        "whining"
+      ],
+      [
+        "squeal",
+        "squealing"
+      ],
+      [
+        "rattle",
+        "rattling"
+      ],
+      [
+        "die",
+        "died"
+      ],
+      [
+        "die",
+        "dying"
+      ],
+      [
+        "cut out",
+        "cutting out"
+      ],
+      [
+        "conk out",
+        "conked out"
+      ],
+      [
+        "play up",
+        "playing up"
+      ],
+      [
+        "spreader",
+        "spreaders"
+      ],
+      [
+        "twistlock",
+        "twistlocks"
+      ],
+      [
+        "box",
+        "boxes"
+      ],
+      [
+        "rope",
+        "ropes"
+      ],
+      [
+        "wheel",
+        "wheels"
+      ],
+      [
+        "brake",
+        "brakes"
+      ],
+      [
+        "brake",
+        "braking"
+      ],
+      [
+        "drum",
+        "drums"
+      ],
+      [
+        "pin",
+        "pins"
+      ],
+      [
+        "clamp",
+        "clamped"
+      ]
+    ],
+    "different": [
+      [
+        "lift",
+        "elevator"
+      ],
+      [
+        "lift",
+        "load"
+      ],
+      [
+        "lift",
+        "hoist"
+      ],
+      [
+        "lift",
+        "brake"
+      ],
+      [
+        "lift",
+        "door"
+      ],
+      [
+        "run",
+        "door"
+      ],
+      [
+        "run",
+        "stop"
+      ],
+      [
+        "genny",
+        "generator"
+      ],
+      [
+        "genny",
+        "seat"
+      ],
+      [
+        "genny",
+        "battery"
+      ],
+      [
+        "sparky",
+        "electrician"
+      ],
+      [
+        "sparky",
+        "spark"
+      ],
+      [
+        "trip",
+        "fault"
+      ],
+      [
+        "trip",
+        "travel"
+      ],
+      [
+        "stall",
+        "stop"
+      ],
+      [
+        "jam",
+        "block"
+      ],
+      [
+        "stick",
+        "pin"
+      ],
+      [
+        "slip",
+        "slide"
+      ],
+      [
+        "grind",
+        "noise"
+      ],
+      [
+        "shake",
+        "sway"
+      ],
+      [
+        "drift",
+        "slide"
+      ],
+      [
+        "crawl",
+        "slow"
+      ],
+      [
+        "hunt",
+        "search"
+      ],
+      [
+        "sway",
+        "swing"
+      ],
+      [
+        "snag",
+        "catch"
+      ],
+      [
+        "bang",
+        "knock"
+      ],
+      [
+        "smoke",
+        "fire"
+      ],
+      [
+        "stink",
+        "smell"
+      ],
+      [
+        "leak",
+        "drip"
+      ],
+      [
+        "hum",
+        "buzz"
+      ],
+      [
+        "whine",
+        "squeal"
+      ],
+      [
+        "rattle",
+        "shake"
+      ],
+      [
+        "die",
+        "stop"
+      ],
+      [
+        "cut out",
+        "trip"
+      ],
+      [
+        "conk out",
+        "break"
+      ],
+      [
+        "spreader",
+        "twistlock"
+      ],
+      [
+        "box",
+        "container"
+      ],
+      [
+        "rope",
+        "cable"
+      ],
+      [
+        "wheel",
+        "tyre"
+      ],
+      [
+        "brake",
+        "clutch"
+      ],
+      [
+        "drum",
+        "barrel"
+      ],
+      [
+        "pin",
+        "bolt"
+      ],
+      [
+        "clamp",
+        "lock"
+      ],
+      [
+        "lift",
+        "the"
+      ],
+      [
+        "genny",
+        "engine"
+      ],
+      [
+        "trolley",
+        "gantry"
+      ],
+      [
+        "boom",
+        "jib"
+      ],
+      [
+        "cab",
+        "seat"
+      ],
+      [
+        "reel",
+        "drum"
+      ],
+      [
+        "festoon",
+        "cable"
+      ]
+    ]
+  },
+  "slang": {
+    "PL-STS40": [
+      [
+        "the lift won't leave the bottom",
+        "Elevator"
+      ],
+      [
+        "lift is stuck between floors",
+        "Elevator"
+      ],
+      [
+        "the man-lift door won't let it go",
+        "Elevator"
+      ],
+      [
+        "the genny room is cooking",
+        "Machinery house ventilation"
+      ],
+      [
+        "the box is too fat to pick",
+        "Hoist load path"
+      ],
+      [
+        "the can won't come up off the deck",
+        "Hoist load path"
+      ],
+      [
+        "the stick is doing its own thing",
+        "Operator joystick"
+      ],
+      [
+        "the lever drifts when I let go",
+        "Operator joystick"
+      ],
+      [
+        "the chair won't let me drive",
+        "Operator seat"
+      ],
+      [
+        "the hot seat cuts everything out",
+        "Operator seat"
+      ],
+      [
+        "the pin won't come up so we can't travel",
+        "Storm pin"
+      ],
+      [
+        "the anchor is still down",
+        "Storm pin"
+      ],
+      [
+        "the clamps are biting the rail",
+        "Rail clamp"
+      ],
+      [
+        "the boom won't hook on",
+        "Boom latch"
+      ],
+      [
+        "the top end won't stop at the top",
+        "Hoist limit switches"
+      ],
+      [
+        "the cat won't go out to the waterside",
+        "Trolley drive"
+      ],
+      [
+        "the hat won't lock on the box",
+        "Spreader twistlock"
+      ],
+      [
+        "the frame won't stretch to forty",
+        "Spreader telescope"
+      ],
+      [
+        "the spaghetti tore off the head",
+        "Spreader cable"
+      ],
+      [
+        "the reel is fighting the cable",
+        "Cable reel"
+      ]
+    ],
+    "PL-RTG16": [
+      [
+        "the pack won't hook in",
+        "Battery pack contactor"
+      ],
+      [
+        "juice box is flat again",
+        "Battery pack"
+      ],
+      [
+        "the donk is running hot",
+        "Engine cooling"
+      ],
+      [
+        "the genny won't crank",
+        "Engine start battery"
+      ],
+      [
+        "it's thirsty and coughing",
+        "Fuel system"
+      ],
+      [
+        "the feet won't turn ninety",
+        "Wheel turning gear"
+      ],
+      [
+        "the steering pin is stuck in",
+        "Wheel turning lock pin"
+      ],
+      [
+        "the wheels won't swing round",
+        "Wheel turning hydraulic unit"
+      ],
+      [
+        "the rubber is flat on the land side",
+        "Tyres"
+      ],
+      [
+        "it wanders off the yellow line",
+        "Yard lane guide line"
+      ],
+      [
+        "the eye for the lane is blind",
+        "Lane guide sensor"
+      ],
+      [
+        "the box swings like a pendulum",
+        "Sway angle sensor"
+      ],
+      [
+        "the hat won't lock on the box",
+        "Spreader twistlock"
+      ],
+      [
+        "it doesn't know it touched down",
+        "Spreader landing sensor"
+      ],
+      [
+        "it thinks the stack is taller than it is",
+        "Stack height sensor"
+      ],
+      [
+        "the snake on the trolley came off",
+        "Trolley cable chain"
+      ],
+      [
+        "the big resistor is glowing",
+        "Braking resistor"
+      ],
+      [
+        "the cabinet in the leg is roasting",
+        "Drive cabinet"
+      ],
+      [
+        "it won't stop on the right row",
+        "Trolley row switch"
+      ],
+      [
+        "the bus keeps dropping out",
+        "DC bus"
+      ]
+    ]
+  }
+}
