@@ -6,6 +6,16 @@ A closed-network, graph-gated fault-finding assistant for industrial equipment m
 
 **Demo Video (1:55):** [Watch PortLens — Connected Context Demo on YouTube](https://youtu.be/R3dWSN_Jyps)
 
+### In one picture: a manager fixes the graph while the technician waits
+
+| 1. The technician uses site slang | 2. A manager stops the assistant and links the word | 3. The same turn is made again on the changed graph |
+|---|---|---|
+| ![Technician says 'the lift won't leave the bottom'; the assistant asks which lift](docs/screens/technician-before.png) | ![Manager links 'lift' to the Elevator part in the Live view](docs/screens/manager-linking.png) | ![The technician's question is replaced by an elevator question](docs/screens/technician-after.png) |
+
+![Manager's Live view after the link: 'lift' means Elevator, only elevator causes remain, and the path through the graph](docs/screens/manager-live-after.png)
+
+Captured from the running app with the Meta Model API (`QC-02`, synthetic data).
+
 > **Note:** The company (*Homil Inc.*), equipment models (`PL-CR01`, `PL-ST01`, `PL-STS40`, `PL-RTG16`), fault manuals, and incident examples in this repository are fictional synthetic data created for this demonstration.
 
 ---
@@ -102,6 +112,10 @@ Point PortLens at any OpenAI-compatible `/v1` endpoint (PortLens was built again
 PORTLENS_VLM_URL=https://your-openai-compatible-host
 PORTLENS_VLM_KEY=your-api-key
 PORTLENS_VLM_MODEL=your-model-name
+# A hosted API is slower than a local server: one turn took 70-130 s on the Meta Model API.
+# The default limit is 45 s per turn; past it the technician gets the graph's next question without the model.
+PORTLENS_AGENT_DEADLINE_SECONDS=240
+PORTLENS_VLM_TIMEOUT=120
 ```
 
 Then start the server with the same `uvicorn` command above.

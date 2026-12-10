@@ -1316,7 +1316,12 @@ def _standing(s):
     shared = [c for c in s.order if s.supported(c) and not s.refuted(c) and c not in settled]
     part = s.state.get("part_picked")
     # the part they chose is the frame for everything they say after it: kept last so it is not lost under long lists
-    return ([f"The technician chose the part: {part}. Only its causes are open; their words are about it. If you "
+    # a manager linked their word to this part while watching: settled, so asking which part again only repeats it
+    by_manager = part and any(k.get("kind") == "part" and k.get("means") == part and k.get("by") == "manager"
+                              for k in s.site_words)
+    return ([f"A manager confirmed that their words are about the {part}. Only its causes are open. Do not ask which "
+             "part or machine it is again; ask about the fault itself."] if by_manager else
+            [f"The technician chose the part: {part}. Only its causes are open; their words are about it. If you "
              "think it is another part, ask them."] if part else []) +            ([f"The checked readings settle: {', '.join(s.matrix[c]['title'] for c in settled[:3])}. "
              ] if settled else []) + \
            ([f"The checked readings fit several causes and do not yet tell them apart: "
@@ -1761,7 +1766,8 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
                 f"'{k['word']}' stands for " + (f"the part \"{k['means']}\"" if k["kind"] == "part" else f"\"{k['means']}\"")
                 + {"manager": ", confirmed by a manager", "own": ", in their own word list",
                    "proposed": ", proposed from their own earlier explanation, not confirmed yet"}[k["by"]]
-                + f" ({told[s.state['site_words'].get(k['word'].lower())]})" for k in site) + "."
+                + f" ({'settled by a manager: do not ask about it again' if k['by'] == 'manager' and s.state['site_words'].get(k['word'].lower()) == 'yes' else told[s.state['site_words'].get(k['word'].lower())]})"
+                for k in site) + "."
         # every turn starts afresh from the conversation and where it stands, worked out from the graph; earlier
         # turns' raw steps are not replayed (a small model loses track in them and looks everything up again)
         start = [SystemMessage(SYSTEM), HumanMessage(plain(prompt[len(SYSTEM) + 1:] + "\n\n" + _board_text(s, _board(s))))]

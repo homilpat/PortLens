@@ -47,6 +47,9 @@ def test_a_manager_stops_the_assistant_changes_the_graph_and_the_turn_is_made_ag
     # go on: the last turn is made again once, on the changed graph, and the technician's question is replaced
     assert call(mgr, "POST", f"/api/live/{cid}/go")[0] == 200
     assert f'look at the part "{part}" first' in told[-1] and "'lift' stands for" in told[-1]
+    # a manager's link is settled: the model is told not to ask which part again (the review's re-ask finding)
+    assert f"A manager confirmed that their words are about the {part}" in told[-1]
+    assert "settled by a manager: do not ask about it again" in told[-1]
     _, mine = call(tech, "GET", "/api/conversations")
     assert mine["refs"]["active"]["revised"] == 1 and not mine["refs"]["active"]["paused"]
     # the manager linked it while watching: taken as confirmed, not asked about again; the link is on the path
