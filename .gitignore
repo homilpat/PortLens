@@ -18,3 +18,8 @@ ip/
 
 # Serena (local agent index and memories)
 .serena/
+
+# Demo video exports and local reference notes (never commit)
+VIDEO/
+/GEMINISTATE.MD
+AI_Agent_Harness_Reference_Architecture.md

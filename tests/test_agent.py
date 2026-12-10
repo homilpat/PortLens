@@ -653,9 +653,10 @@ def test_words_that_could_mean_two_things_keep_both_open_and_asking_about_them_i
     assert t4["memory"]["turns"] == 1
 
 
-def test_giving_up_is_advised_against_once_and_then_the_model_decides(db):
-    """Not among the causes looked at is not "not in the manual": the model is told once which causes a reading could
-    still check; if it declares it again, that is its call. A pending reading never blocks a question of its own."""
+def test_giving_up_is_refused_while_a_reading_can_still_check_and_accepted_once_they_cannot_take_it(db):
+    """Not among the causes looked at is not "not in the manual": while a reading could still check a cause that
+    fits, giving up is refused however often it is declared (fail-closed); once the technician says they cannot take
+    it, it is accepted. A pending reading never blocks a question of its own."""
     words = "there is a strange smell near the hoist"
     probe = agent.Session(db, "PL-CR01", {}, words, [], None)
     brake = next(i for i, r in enumerate(probe.open_readings, 1) if r["key"] == "brake_status")
@@ -669,9 +670,21 @@ def test_giving_up_is_advised_against_once_and_then_the_model_decides(db):
         ("list_manual_causes", {}),
         lambda m: ("make_plan", {"causes": [cause(m)], "readings": [brake], "why": "the brake signal shows it"}),
         ("not_in_manual", {"reason": "nothing fits"}),
-        lambda m: seen.append(results(m)[-1]) or ("not_in_manual", {"reason": "the smell is from the paint shop"})))
-    assert seen[0].startswith("Not accepted yet: not ruled out yet") and "Brake not releasing" in seen[0]
-    assert t["stage"] == "unknown"
+        lambda m: seen.append(results(m)[-1]) or ("not_in_manual", {"reason": "the smell is from the paint shop"}),
+        lambda m: seen.append(results(m)[-1]) or ("request_reading", {"reading_number": brake})))
+    assert len(seen) == 2 and all(x.startswith("Not accepted yet: not ruled out yet") for x in seen)
+    assert "Brake not releasing" in seen[0] and t["stage"] == "narrowing" and t["question"]["key"] == "brake_status"
+    # every reading still owed is answered "can't get to it now": then giving up is accepted
+    give_up = Scripted(policy=lambda m: [("not_in_manual", {"reason": "the smell is from the paint shop"})]
+                       if not results(m) else [("request_reading", {"reading_number": int(
+                           results(m)[-1].split("(reading ")[1].split(")")[0])})])
+    history = []
+    for _ in range(len(probe.open_readings)):
+        if t["stage"] != "narrowing":
+            break
+        history.append({"q": t["question"].get("label", "?"), "a": "can't get to it now"})
+        t = agent.run(db, "PL-CR01", {}, words, history, memory=t["memory"], llm=give_up)
+    assert t["stage"] == "unknown" and len(t["memory"]["state"]["in_words"]) == len(history)
     t = agent.run(db, "PL-CR01", {}, words, llm=steps(
         ("list_manual_causes", {}),
         lambda m: ("propose_cause", {"cause_number": cause(m), "reason": "smell"}),
@@ -807,38 +820,50 @@ def test_the_agents_own_reading_of_their_words_is_searched_only_when_a_separate_
     assert agent._merge([a, None, b])["causes"] == ["c1", "c3", "c2"] and agent._merge([None]) is None
 
 
+def searching(words="", log=None):
+    """A model that first searches the graph with its own reading of their words, then asks."""
+    def policy(m):
+        if log is not None:
+            log.append(" ".join(str(x.content) for x in m))
+        return [("look_up", {"what": "causes for their words", "words": words})] if not results(m) else [
+            ("ask", {"question": "Hum?"})]
+    return Scripted(policy=policy)
+
+
 def test_words_that_point_to_no_part_clearly_are_answered_by_choosing_the_part(db, monkeypatch):
-    """All closest causes about as close: the technician chooses the part from a list (or says it in their own
-    words) before the model reads anything into the words; the choice is free and the agent starts there."""
+    """The model searches with its own reading; when the closest causes are all about as close, the technician
+    chooses the part from a list instead (the harness does not guess). A tapped choice is taken; typed words are
+    read by the model, which may search again (the list is offered at most twice)."""
     words = "lift won't leave the bottom"
     probe = agent.Session(db, "PL-CR01", {}, words, [], None)
     flat = {c: 0.70 + i * 0.001 for i, c in enumerate(reversed(probe.order))}       # all within 0.10
     monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: {
         "causes": [], "signs": {}, "symptoms": [], "nearest_signs": [], "scores": flat})
-    asked = []
-    llm = Scripted(policy=lambda m: asked.append(m[-1].content) or [("ask_technician", {"question": "Hum?"})])
-    t = agent.run(db, "PL-CR01", {}, words, llm=llm)
+    t = agent.run(db, "PL-CR01", {}, words, llm=searching("the elevator does not go up"))
     q = t["question"]
-    assert q["text"] == agent.PICK and q["choices"][-1] == agent.NONE_OF_THESE and not asked
-    assert t["memory"]["turns"] == 0 and len(q["choices"]) <= agent.PARTS + 1
+    assert q["text"] == agent.PICK and q["choices"][-1] == agent.NONE_OF_THESE and len(q["choices"]) <= agent.PARTS + 1
+    assert t["memory"]["turns"] == 0              # which part they mean is not a question about the fault
     part = q["choices"][0]
-    # words typed instead of a tap are searched again; still unclear: the list once more, no guess
-    again = agent.run(db, "PL-CR01", {}, words, [{"q": q["text"], "a": f"the {part.lower()}, yes"}], llm=llm,
-                      memory=t["memory"])
-    assert again["question"]["text"] == agent.PICK and not asked
-    t = agent.run(db, "PL-CR01", {}, words, [{"q": q["text"], "a": part}], llm=llm, memory=t["memory"])
-    assert t["memory"]["state"]["part_picked"] == part and f"chose the part: {part}" in asked[0]
-    # a clear description goes straight to the model
+    typed = [{"q": q["text"], "a": f"the {part.lower()}, yes"}]
+    again = agent.run(db, "PL-CR01", {}, words, typed, llm=searching(f"{part}, not moving"), memory=t["memory"])
+    assert again["question"]["text"] == agent.PICK and again["memory"]["state"]["part_picked"] is None
+    third = agent.run(db, "PL-CR01", {}, words, typed + [{"q": agent.PICK, "a": "dunno"}], llm=searching("x"),
+                      memory=again["memory"])
+    assert third["question"]["text"] == "Hum?"                     # offered twice: the model goes on
+    seen = []
+    t = agent.run(db, "PL-CR01", {}, words, [{"q": q["text"], "a": part}], llm=searching(log=seen), memory=t["memory"])
+    assert t["memory"]["state"]["part_picked"] == part and f"chose the part: {part}" in seen[0]
+    assert t["question"]["text"] == "Hum?"
+    # a clear search goes straight on
     clear = dict(flat, **{probe.order[0]: 0.95})
     monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: {
         "causes": [], "signs": {}, "symptoms": [], "nearest_signs": [], "scores": clear})
-    t = agent.run(db, "PL-CR01", {}, words, llm=llm)
-    assert t["question"]["text"] == "Hum?"
+    assert agent.run(db, "PL-CR01", {}, words, llm=searching())["question"]["text"] == "Hum?"
     # nothing close at all: the same list, not an end
     far = {c: 0.30 + i * 0.05 for i, c in enumerate(probe.order)}                   # spread out, but all low
     monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: {
         "causes": [], "signs": {}, "symptoms": [], "nearest_signs": [], "scores": {c: min(v, 0.49) for c, v in far.items()}})
-    assert agent.run(db, "PL-CR01", {}, words, llm=llm)["question"]["text"] == agent.PICK
+    assert agent.run(db, "PL-CR01", {}, words, llm=searching())["question"]["text"] == agent.PICK
 
 
 def test_close_causes_on_different_parts_are_asked_about_even_above_the_minimum(db, monkeypatch):
@@ -850,16 +875,15 @@ def test_close_causes_on_different_parts_are_asked_about_even_above_the_minimum(
         by_part.setdefault(probe.matrix[c]["component"], []).append(c)
     ca, same = next(cs for cs in by_part.values() if len(cs) > 1)[:2]          # two causes on one part
     cb = next(cs[0] for p, cs in by_part.items() if p != probe.matrix[ca]["component"])
-    llm = Scripted(policy=lambda m: [("ask_technician", {"question": "Hum?"})])
 
     def scores(top, second):
         monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: {
             "causes": [], "signs": {}, "symptoms": [], "nearest_signs": [],
             "scores": {**{c: 0.50 for c in probe.order}, top: 0.85, second: 0.85 - agent.SPREAD / 2}})
     scores(ca, cb)
-    assert agent.run(db, "PL-CR01", {}, "the lift won't leave the bottom", llm=llm)["question"]["text"] == agent.PICK
+    assert agent.run(db, "PL-CR01", {}, "the lift won't leave the bottom", llm=searching())["question"]["text"] == agent.PICK
     scores(ca, same)
-    assert agent.run(db, "PL-CR01", {}, "the lift won't leave the bottom", llm=llm)["question"]["text"] == "Hum?"
+    assert agent.run(db, "PL-CR01", {}, "the lift won't leave the bottom", llm=searching())["question"]["text"] == "Hum?"
 
 
 def test_a_reading_answered_in_words_is_not_asked_for_again(db):
@@ -879,16 +903,29 @@ def test_a_reading_answered_in_words_is_not_asked_for_again(db):
     assert s.said_instead(r["key"]) == "can't measure it now" and n not in s.splits(s.order)
 
 
-def test_a_cause_is_given_as_likely_when_the_model_goes_ahead_without_the_advised_reading(db):
-    """'Not accepted yet' is advice given once: proposing the same cause again gives it as likely."""
-    seen = []
+def test_a_cause_is_given_as_likely_only_after_they_say_they_cannot_take_the_reading(db):
+    """Fail-closed: proposing the same cause again does not get past a reading that could still confirm or rule it
+    out. Once the technician answers that they cannot take it, the same proposal is given as likely."""
+    words, seen = "there is a strange smell near the hoist", []
 
     def policy(m):
         seen.extend(results(m)[-1:])
-        return [("list_manual_causes", {})] if not seen else [
-            ("propose_cause", {"cause_number": number(m, "Brake not releasing"), "reason": "the technician cannot measure"})]
-    t = agent.run(db, "PL-CR01", {}, "there is a strange smell near the hoist", llm=Scripted(policy=policy))
-    assert any(x.startswith("Not accepted yet") for x in seen) and t["stage"] == "likely"
+        if not results(m):
+            return [("list_manual_causes", {})]
+        last = results(m)[-1]
+        if last.startswith("Not accepted yet") and sum(x.startswith("Not accepted yet") for x in results(m)) >= 2:
+            return [("request_reading", {"reading_number": int(last.split("(reading ")[1].split(")")[0])})]
+        return [("propose_cause", {"cause_number": number(m, "Brake not releasing"), "reason": "smell at the hoist"})]
+    t, history = agent.run(db, "PL-CR01", {}, words, llm=Scripted(policy=policy)), []
+    refusals = [x for x in seen if x.startswith("Not accepted yet")]
+    assert len(refusals) == 2 and refusals[0] == refusals[1] and t["stage"] == "narrowing"   # the 2nd try is refused too
+    for _ in range(len(t["memory"]["state"]["in_words"]) + 10):          # each reading that could still decide it
+        if t["stage"] != "narrowing":
+            break
+        history.append({"q": t["question"].get("label", "?"), "a": "can't measure it now"})
+        seen.clear()
+        t = agent.run(db, "PL-CR01", {}, words, history, memory=t["memory"], llm=Scripted(policy=policy))
+    assert t["stage"] == "likely" and t["cause"]["title"] == "Brake not releasing"
 
 
 def test_a_number_reading_can_be_recorded_from_words_as_a_range_and_never_rules_a_cause_out(db):
@@ -948,14 +985,13 @@ def test_the_part_the_technician_chose_limits_the_causes_until_they_name_another
     assert t["question"]["text"] == "Which side?"
 
 
-def test_after_none_of_these_they_say_it_in_their_own_words_and_the_model_judges_it(db, monkeypatch):
+def test_after_none_of_these_the_model_reads_what_they_type(db, monkeypatch):
     words = "the thing is dragging"
     monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: None)   # nothing to search with
-    asked = []
     t = agent.run(db, "PL-STS40", {}, words, [{"q": agent.PICK, "a": agent.NONE_OF_THESE}],
-                  llm=Scripted(policy=lambda m: asked.append(1) or [("ask", {"question": "?"})]),
+                  llm=Scripted(policy=lambda m: [("ask", {"question": "Which part is dragging?"})]),
                   memory={"state": {"parts_offered": ["Hoist motor", "Gantry brake"]}})
-    assert t["question"]["text"] == agent.SAY_IT and not asked and t["memory"]["state"]["part_picked"] == ""
+    assert t["question"]["text"] == "Which part is dragging?" and t["memory"]["state"]["part_picked"] == ""
     said = []
 
     def policy(m):
@@ -963,7 +999,7 @@ def test_after_none_of_these_they_say_it_in_their_own_words_and_the_model_judges
         return [("record", {"their_words": "not the gantry one, the hoist brake", "about": "part",
                             "value": "Hoist brake"})] if not said else [("ask", {"question": "Is the disc hot?"})]
     t = agent.run(db, "PL-STS40", {}, words, [{"q": agent.PICK, "a": agent.NONE_OF_THESE},
-                                              {"q": agent.SAY_IT, "a": "not the gantry one, the hoist brake"}],
+                                              {"q": "Which part is dragging?", "a": "not the gantry one, the hoist brake"}],
                   llm=Scripted(policy=policy), memory={"state": t["memory"]["state"]})
     assert t["memory"]["state"]["part_picked"] == "Hoist brake" and t["question"]["text"] == "Is the disc hot?"
 
@@ -1011,15 +1047,13 @@ def test_conclude_goes_through_the_same_checks_as_before(db):
     assert agent.plain("use propose_cause or check_readings") == 'use conclude or look_up("readings")'
 
 
-def test_the_search_uses_what_the_model_read_as_facts_not_their_guess(db, monkeypatch):
+def test_the_part_list_is_judged_on_the_models_own_search_words(db, monkeypatch):
     queries = []
     monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: queries.append(text) or None)
-    judge = lambda prompt, name, desc, fields: {"facts": "trips as soon as the stick is pulled; burning smell",  # noqa: E731
-                                                 "guesses": "the drive is cooked", "unknown": ["zorp"]}
-    t = agent.run(db, "PL-CR01", {}, "drive's cooked i reckon, zorp trips on the stick, smells burnt",
-                  llm=Scripted(policy=lambda m: [("ask", {"question": "When did it start?"})]), judge=judge)
-    assert queries and queries[0].startswith("trips as soon as the stick is pulled")
-    assert t["memory"]["state"]["reading"]["guesses"] == "the drive is cooked"
+    t = agent.run(db, "PL-CR01", {}, "drive's cooked i reckon, trips on the stick, smells burnt",
+                  llm=searching("hoist drive burnt out, trips as soon as hoisting starts, burning smell"))
+    assert "hoist drive burnt out, trips as soon as hoisting starts, burning smell" in queries
+    assert t["question"]["text"] == "Hum?"
 
 
 def test_a_model_read_works_on_a_server_that_only_accepts_auto_tool_choice(monkeypatch):

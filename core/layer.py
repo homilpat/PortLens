@@ -112,18 +112,38 @@ def _when(r):
     return max(r.get("added_at") or "", r.get("removed_at") or "")
 
 
-def merge(owner, incoming):
+def _means_ok(site, r):
+    label, prop = {"sign": ("Sign", "text"), "part": ("Component", "name")}.get(r["kind"], (None, None))
+    return bool(label) and bool(site.query(f"MATCH (t:{label} {{model_scope: $m}}) WHERE t.{prop} = $t RETURN t.id AS id",
+                                           {"m": r["model"], "t": r["means"]}))
+
+
+def merge(owner, incoming, site=None, actor=None):
     """Merge the other side's copy of this technician's file into this one, word by word: the later change wins
-    (a removal is a change); uses are counted where conversations ran, so the larger count is kept. -> the result."""
+    (a removal is a change); uses are counted where conversations ran, so the larger count is kept. -> the result.
+    site (on the server, from a technician's device): a row must name a real part or sign; it is the technician's
+    own (added_by), never dated after now, and never replaces a word a manager added; changes go in the audit trail."""
     mine = {r["key"]: r for r in records(owner)}
-    out = []
+    out, now = [], now_iso()
     for r in incoming:
         r = {k: r.get(k) for k in FIELDS}
         if not r["key"] or not r["word"]:
             continue
         here = mine.get(r["key"])
+        if site is not None:
+            if r["key"] != _key(r["model"] or "", r["word"]) or not _means_ok(site, r) or \
+                    (here and here["added_by"] != owner):
+                continue
+            r["added_by"] = owner
+            r["added_at"] = min(str(r["added_at"] or now), now)
+            r["removed_at"] = r["removed_at"] and min(str(r["removed_at"]), now)
         win = r if not here or _when(r) > _when(here) else here
-        out.append({**win, "uses": max((here or {}).get("uses") or 0, r.get("uses") or 0)})
+        row = {**win, "uses": max((here or {}).get("uses") or 0, r.get("uses") or 0)}
+        if row != here:
+            out.append(row)
     if out:
         _put(owner, out)
+        if site is not None:
+            _audit(site, "own_words_synced", actor or {"username": owner},
+                   {"owner": owner, "words": sorted(r["word"] for r in out)})
     return records(owner)

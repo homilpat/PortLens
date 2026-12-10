@@ -20,11 +20,16 @@ PRIVATE = {"User", "Conversation", "AuditEvent", "Evidence", "Report"}  # never 
 KEPT_ON_DEVICE = ["User", "Conversation", "AuditEvent"]  # a device's own; a new copy of the site does not replace them
 
 
+# who did, said or wrote what on an incident: blanked in the copy (the verified repairs themselves still go down)
+PERSONAL = {"opened_by", "created_by", "actor", "verified_by", "uploaded_by", "said_by", "summary_by", "symptom_talk",
+            "notes_before", "notes_after"}
+
+
 def export_site(db):
     """The site's graph as a device copy -> {"version", "nodes", "rels"}."""
     nodes, rels = store.snapshot(db)
-    keep = [n for n in nodes if n["label"] not in PRIVATE
-            and not (n["label"] == "Wording" and n["props"].get("status") != "approved")]
+    keep = [{**n, "props": {k: ("" if k in PERSONAL else v) for k, v in n["props"].items()}} for n in nodes
+            if n["label"] not in PRIVATE and not (n["label"] == "Wording" and n["props"].get("status") != "approved")]
     ids = {n["props"]["id"] for n in keep}
     rels = [r for r in rels if r["a"] in ids and r["b"] in ids]
     body = json.dumps([keep, rels], sort_keys=True, default=str)
@@ -40,9 +45,9 @@ def apply_site(db, site):
     store.load(db, site["nodes"], site["rels"])
 
 
-def receive(db, owner, words, unsure, version):
+def receive(db, owner, words, unsure, version, actor=None):
     """On the server: one exchange with a device signed in as this technician."""
-    merged = layer.merge(owner, words)
+    merged = layer.merge(owner, words, site=db, actor=actor)
     for w in unsure:   # into the managers' list, as if said here
         wording.note(db, w["model"], w["word"], w.get("said") or "", owner, explanation=w.get("explained"))
     site = export_site(db)

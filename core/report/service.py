@@ -20,6 +20,10 @@ ISSUABLE = {"OUTCOME_VERIFIED", "CLOSED"}
 RESULT = {"success": "Fixed — the fault is gone", "failure": "Not fixed — the repair did not help",
           "inconclusive": "Not clear yet"}
 LIKELIHOOD = {"ACTIVE": "possible", "DEPRIORITIZED": "unlikely", "ELIMINATED": "ruled out"}
+NUMBER = re.compile(r"\d+(?:\.\d+)?")
+# a number with the measurement unit written after it, if any (a unit makes it a measurement, not a count)
+MEASURE = re.compile(r"(\d+(?:\.\d+)?)\s*(°\s*[cf]\b|%|(?:mm|cm|m|c|f|a|amps|v|volts|bar|psi|kw|hz|rpm|mins?|h|hrs?|"
+                     r"hours|degrees|ohms?|ms|s|sec|kg|t|tons)\b)?", re.I)
 
 
 class _Q:
@@ -136,13 +140,24 @@ def draft(db, incident_id, ask=None):
     data = db.write(lambda conn: gather(_Q(conn), incident_id))   # read only; write() is the one way to a connection
     facts = _facts(data)
     gendered = re.compile(r"\b(he|she|him|her|his|hers)\b", re.I)   # the record never guesses a person's gender
-    for note in ("", "\nYour last draft used he, she, him, her or his. Use the user name instead.") if ask else ():
+    # every number in the summary must be in the facts; only a whole count from one to ten with no unit after it
+    # ("checked 2 readings") reads as plain prose. shortcut: fixed unit list, extend it when a draft slips a unit past
+    allowed = {float(n) for n in NUMBER.findall(facts)}
+
+    def count(n, unit):
+        return not unit and "." not in n and 1 <= int(n) <= 10
+    note = ""
+    for _ in range(2 if ask else 0):
         try:
             text = " ".join(str(ask(SUMMARY.format(facts=facts) + note)).split())
-            if text and not gendered.search(text):
-                return text
         except Exception:  # the summary is a help; the technician can always write it
             break
+        made_up = [n for n, unit in MEASURE.findall(text) if float(n) not in allowed and not count(n, unit)]
+        if text and not gendered.search(text) and not made_up:
+            return text
+        note = ("\nYour last draft used he, she, him, her or his. Use the user name instead." if gendered.search(text)
+                else f"\nYour last draft gave numbers that are not in the facts ({', '.join(made_up)}). Use only the "
+                     "numbers in the facts." if made_up else "")
     return " ".join(facts.splitlines())
 
 

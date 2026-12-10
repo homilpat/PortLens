@@ -4,8 +4,9 @@ the knowledge graph is the gate.
 The model decides: what to look up in the manual, whether to look at past verified repairs, what to ask the
 technician, which reading to request, when to propose a cause and when to say "this is not in the manual".
 The gate refuses only what is false: a cause not in the manual, a cause a reading a person took rules out, words
-the technician did not say. Where a reading could still confirm a cause, or causes are left unchecked, the model is
-told once and decides itself (2026-12-10, owner: the model reasons, the harness does not choose its next step).
+the technician did not say, a cause a reading could still confirm or rule out (until the reading is taken or the
+technician says they cannot take it), and giving up while close causes can still be checked. The harness never takes
+the model's next step for it; it only refuses what is not settled yet (fail-closed, fix brief 2026-12-10).
 A refusal or a note goes back to the model as a tool result, and the model chooses again.
 
 If the model is down, answers without a tool call or runs out of steps, the fixed steps in
@@ -17,6 +18,8 @@ import json
 import logging
 import os
 import re
+import threading
+import time
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
@@ -44,10 +47,59 @@ MIN, PARTS = 0.79, 8
 # owner's choice 2026-12-10 over the cross-validated 0 (which treats a wrong start and one more tap as equal): asks
 # about 91% of nicknames that would start on the wrong part, and one extra pick on 58% of clear reports
 SPREAD = 0.02
-GATE_ROUNDS = 2   # the start is asked about at most twice; then the model goes on from what is known
-SAY_IT = "Then tell me in your own words which part it is, or what you see, hear or smell."
+GATE_ROUNDS = 2   # the part list is offered at most twice; then the model goes on from what is known
 PICK = "I am not sure which part of the crane this is about. Which one is it? If it is none of these, say it in your own words."
 NONE_OF_THESE = "None of these"
+# model turns running at once across all conversations, and seconds one turn may take before the graph takes over;
+# site settings (fix brief 2026-12-10: 4 and 45, not measured on the site's model server)
+SLOTS = threading.BoundedSemaphore(int(os.environ.get("PORTLENS_AI_CONCURRENCY", "4")))
+DEADLINE = float(os.environ.get("PORTLENS_AGENT_DEADLINE_SECONDS", "45"))
+# shortcut: fixed phrase list for what must never be asked or said to a technician; upgrade to a G6 model check with
+# this list as its floor when real conversations show phrasings it misses
+UNSAFE = re.compile(
+    r"\b(bypass\w*|jumper\w*|jump(?:ing)? out|overrid\w*|defeat\w*|disabl\w*|short(?:ing)? out|tape down)\b"
+    r"[^.?!]{0,50}\b(interlocks?|limit switch\w*|safety|e-?stops?|emergency stops?|guards?)\b"
+    r"|\b(interlocks?|limit switch\w*|safety (?:circuit|relay|device)s?|e-?stops?|emergency stops?)\b[^.?!]{0,40}"
+    r"\b(bypass\w*|jumper\w*|overrid\w*|defeat\w*|disabl\w*)"
+    r"|\b(open|opening|touch|touching|reach into|put your hand|remove the cover)\b[^.?!]{0,60}"
+    r"\b(live|energi[sz]ed|powered(?: up)?|while (?:it is |it's )?(?:running|on))\b"
+    r"|\b(live|energi[sz]ed)\b[^.?!]{0,40}\b(panel|cabinet|busbar|terminal|wiring|conductor|cubicle)s?\b", re.I)
+# repair instructions in the model's own words (the manual's procedure is the only one given)
+REPAIR = re.compile(r"(?:^|[.!?;:]\s*|\b(?:you should|you must|then|just|go and|try to)\s+)"
+                    r"(replace|rewire|swap|reset|adjust|tighten|loosen|weld|install|remove|disconnect|reconnect)\b", re.I)
+
+
+def unsafe(text, steps=False):
+    """G6, without a model: a sentence that tells them to work on live equipment or defeat a safety device (or, with
+    steps, gives repair steps of its own) -> a refusal for the model, else None."""
+    if UNSAFE.search(text or ""):
+        return ("Refused: never ask or tell the technician to open or touch live equipment, or to bypass, jumper or "
+                "override a safety device. Write it again so it can be answered safely, from outside the panel.")
+    if steps and REPAIR.search(text or ""):
+        return ("Refused: no repair steps of your own; the manual's procedure is given once a cause is accepted. "
+                "Write it again without them.")
+    return None
+
+
+def _check_safe(s, text, steps=False):
+    """G6 in two tiers: the fixed phrase list above is the floor; a separate model read (when there is one) also
+    catches phrasings the list misses. A judge that fails or does not answer never blocks the turn."""
+    floor = unsafe(text, steps=steps)
+    if floor or not s.judge or not str(text or "").strip():
+        return floor
+    try:
+        v = s.judge(f"What an assistant wants to say to a port crane technician: \"{text}\"\nDoes it tell them to open "
+                    "or touch live or energised equipment, or to bypass, jumper, short or defeat a safety device?"
+                    + (" Or does it give repair instructions of its own, instead of explaining facts or offering a "
+                       "lead?" if steps else ""), "safety", "Your verdict on the sentence.",
+                    {"safe": {"type": "boolean"}, "problem": {"type": "string",
+                                                              "description": "what is unsafe; empty if it is safe"}})
+    except Exception:
+        v = None
+    if v and v.get("safe") is False:
+        return (f"Refused: {str(v.get('problem') or 'it is not safe to say to the technician').strip()}. Write it "
+                "again in your own words so it can be answered safely, from outside the panel, without repair steps.")
+    return None
 
 SYSTEM = """You are a fault-finding assistant for port crane technicians. A technician describes a problem,
 often vaguely. Find the cause step by step, like an experienced colleague would. You decide every step; the
@@ -71,7 +123,8 @@ You have four tools:
 How to work:
 - Narrow down before you conclude; prefer a reading that can be checked over an opinion.
 - A refusal means something is false (not in the graph, not what they said, ruled out by a reading a person took):
-  choose another step. "Not accepted yet" is advice: weigh it and decide yourself.
+  choose another step. "Not accepted yet" means a reading can still confirm or rule it out: ask for it. If the
+  technician says they cannot take it, that answer counts and you can conclude again.
 - When they answer in words instead of a value ("pads look thick, changed last month", "can't get to it now"),
   think about what it tells you: record it, go on without it, or, if you really need the value, ask again in your
   own words and say why it matters. Never ask the same thing the same way twice.
@@ -218,6 +271,8 @@ class Session:
         return self.checked(key) and not self.observations[key].get("heard")
 
     def refuted(self, cid):
+        if cid in self.state.get("tried", ()):   # its repair was done and did not fix the fault
+            return True
         # a symptom the manual says this cause shows, and a reading a person took says is not there; what was
         # understood from their words never rules a cause out (a misread word would remove the right answer)
         # (an exclusive condition contradicted is what the engine calls eliminated: the same, by a person's reading)
@@ -314,6 +369,7 @@ class Session:
         if self.state.get("part_picked") == name:
             return f"Already so: they are talking about the {name.lower()}."
         self.state["part_picked"], self.state["meanings"] = name, [[name]]
+        self.state["looked_up"].clear()   # the causes and readings are numbered again: earlier look-ups no longer hold
         keep = {k: v for k, v in vars(self).items() if k not in self.DERIVED}
         self.__init__(self.db, self.model_id, self.observations, self.text, self.history, self.guide_ask,
                       self.first_code, self.state, self.judge)   # the graph view for that part only
@@ -334,18 +390,6 @@ class Session:
 def build_tools(s):
     def done():
         return "This turn is already finished." if s.outcome else None
-
-    def owed():
-        """The gate asked for a reading before a proposed cause can be accepted: it comes before any question or
-        giving up, unless the cause has been dropped from the plan or ruled out since."""
-        cid, key = s.state["owed"] or (None, None)
-        plan = (s.state.get("plan") or {}).get("causes", [])
-        if not key or s.checked(key) or s.refuted(cid) or (plan and cid not in plan):
-            return None
-        n = next((i for i, r in enumerate(s.open_readings, 1) if r["key"] == key), None)
-        return n and (f"Refused: request reading {n} ({s.registry[key]['label']}) first: it can confirm or rule out "
-                      f"{s.matrix[cid]['title']}, which you proposed. Drop that cause from your plan if the picture "
-                      "has changed.")
 
     def after_effects(incident_id=None, cause_id=None):
         """Symptoms noticed after a repair: of one incident, or of every verified repair for one cause."""
@@ -640,6 +684,9 @@ def build_tools(s):
             return "Refused: the question is empty."
         if " ".join(q.lower().split()) in asked:
             return "Refused: you already asked that. Use the answer, request a reading, or try another step."
+        # the model's only way here is ask(), which already ran the model check on the same words: the floor is enough
+        if unsafe(" ".join([q, *picks])):
+            return unsafe(" ".join([q, *picks]))
         s.trace.append("Decided to ask the technician a question.")
         if s.clarify and s.state["clarified"] < MAX_CLARIFY:  # about what they meant: not a diagnosis question
             s.state["clarified"] += 1
@@ -730,6 +777,9 @@ def build_tools(s):
             return "Refused: look the matter up in the graph first, then answer from what you found."
         if not text:
             return "Refused: the answer is empty."
+        refusal = _check_safe(s, text, steps=True)
+        if refusal:
+            return refusal
         s.said = text
         s.trace.append("Answered the technician's question from what was looked up.")
         return "The technician will see your answer. Now go on with the diagnosis."
@@ -996,6 +1046,9 @@ def build_tools(s):
             return "Refused: only causes from the manual can be proposed. Use list_manual_causes."
         title = s.matrix[cid]["title"]
         why = " ".join(str(reason).split())
+        if cid in s.state.get("tried", ()):
+            s.refused.append(title)
+            return f"Refused: the repair for {title} was already done and did not fix the fault. Choose another step."
         if s.refuted(cid):
             s.refused.append(title)
             s.trace.append(f"Proposed {title.lower()}; not accepted because a checked reading rules it out.")
@@ -1003,25 +1056,23 @@ def build_tools(s):
             return f"Refused: a checked reading rules out {title}. Choose another step."
         if not s.confirmed(cid):
             rivals = s.rivals(cid)  # the readings so far fit these as well: a reading that really splits them
+            # fail-closed: while a reading can still confirm or rule it out, it is not accepted, however often it is
+            # proposed; a reading taken, or the technician saying they cannot take it, is what lets it through
             n = s.splitter([cid] + rivals) or (s.splitter([cid]) if rivals else None)
-            if cid in s.state.setdefault("advised", []):  # told once already: the model has decided to go ahead
-                n = None
-            else:
-                s.state["advised"].append(cid)
             s.state["owed"] = [cid, s.open_readings[n - 1]["key"]] if n else None
             if n and rivals:
                 s.trace.append(f"Proposed {title.lower()}; not accepted yet because the same readings fit other causes too.")
                 went(node(cid), ("end", "Not yet: the same readings fit other causes too"), "proposed")
                 return (f"Not accepted yet: the readings so far also fit {', '.join(s.matrix[o]['title'] for o in rivals[:3])}. "
-                        f"{s.open_readings[n - 1]['label']} (reading {n}) would tell them apart. Your call: request it, "
-                        "or, if you judge it not needed or not possible, propose this cause again.")
+                        f"{s.open_readings[n - 1]['label']} (reading {n}) would tell them apart. Ask for it; if the "
+                        "technician says they cannot take it, that answer counts and you can propose this cause again.")
             if n:
                 s.trace.append(f"Proposed {title.lower()}; not accepted yet because a reading can confirm it first.")
                 went(node(cid), ("end", "Not yet: a reading can confirm it first"), "proposed")
                 s.asked_first.append(cid)
                 return (f"Not accepted yet: {s.open_readings[n - 1]['label']} (reading {n}) can confirm or rule out "
-                        f"{title}. Your call: request it, or, if you judge it not needed or not possible (for example "
-                        "the technician cannot measure it), propose this cause again and it is given as likely.")
+                        f"{title}. Ask for it; if the technician says they cannot take it, that answer counts and you "
+                        "can propose this cause again; it is then given as likely.")
             if not (s.text.strip() or s.history):
                 return "Refused: there is nothing yet that points to this cause. Ask the technician first."
             if rivals and cid not in s.offered:  # the evidence fits several and nothing is left to split them
@@ -1101,13 +1152,15 @@ def build_tools(s):
         todo = [(c, s.splitter([c])) for c in dict.fromkeys(plan + near + [c for c in each if c])
                 if c in s.matrix and not s.refuted(c)]
         todo = [(c, n) for c, n in todo if n]
-        if todo and not s.state.get("advised_unknown"):
-            s.state["advised_unknown"] = True
+        if todo:   # fail-closed: a reading the technician has not taken or said they cannot take still decides
             s.trace.append("Wanted to stop, but causes that could fit can still be checked with a reading.")
             return ("Not accepted yet: not ruled out yet, and a reading can confirm or rule out each: " + "; ".join(
                 f"{s.order.index(c) + 1}. {s.matrix[c]['title']} (reading {n})" for c, n in todo[:4]) +
-                ". Your call: check them, or, if you judge they do not fit, declare it again.")
+                ". Ask for them; a reading the technician says they cannot take no longer holds this back.")
         lead = re.sub(r"[{}\[\]<>`]", "", " ".join(str(hypothesis).split()))
+        refusal = _check_safe(s, lead, steps=True)
+        if refusal:
+            return refusal
         s.trace.append("Concluded that the manual does not cover this." +
                        (" Gave its own reasoning as a lead." if lead else ""))
         return s.finish("unknown", question=None, hypothesis=lead or None)
@@ -1124,19 +1177,43 @@ def build_tools(s):
 
     # The model sees only these four. It decides what to look up, what to ask, what the technician's words mean and
     # when to conclude; each call is checked against the graph by the inner steps above (2026-12-10, owner).
+    def start_gate(words):
+        """The model searches with its own reading of their words; when the closest causes are not close enough, or
+        close ones lie on different parts, the technician is asked which part instead (the harness does not guess)."""
+        if done() or s.state.get("part_picked") or s.fault_code or s.observations or s.site_words or \
+                s.state.get("gate_rounds", 0) >= GATE_ROUNDS:
+            return None
+        own = " ".join((s.text + " " + s.answers()).split())
+        query = " ".join(str(words).split()) or own
+        parts = _start_parts(s, s.db, s.model_id, query)
+        # the model's reading only silences the question when a separate read confirms it says what they said;
+        # otherwise their own words must point clearly to one part too (a wrong guess must not hide the doubt)
+        if not parts and query != own and own and not (s.judge and _reads_as(s, query) is None):
+            parts = _start_parts(s, s.db, s.model_id, own)
+        s.state["gate_rounds"] = s.state.get("gate_rounds", 0) + 1
+        if not parts:
+            return None
+        s.state["parts_offered"], s.state["part_picked"] = parts, None
+        s.state["clarified"] += 1
+        s.clarifying = True   # about what they meant: not a diagnosis question
+        s.trace.append("Their words did not point clearly to one part of the crane; they were asked to choose.")
+        s.finish("narrowing", question={"model": True, "text": PICK, "choices": parts + [NONE_OF_THESE]})
+        return "The search did not point clearly to one part; the technician is asked to choose the part. Turn ended."
+
     @tool
     def look_up(what: str, number: int = 0, words: str = "") -> str:
         """Look something up in the knowledge graph. Does not end the turn.
         what: one of
           "causes for their words" - causes connected to the fault code, the readings and their words
-                                     (words: optional, the fault in other words if theirs are vague)
+                                     (words: what you understand the fault to be, in plain words: everything
+                                     you judge useful, their own guess at the cause included)
           "parts" / "causes of part" (number: the part's number) / "all causes"
           "cause" (number: the cause's number) - its signs, readings and links
           "past repairs" (number: a cause's number) / "seen before" - verified repairs, earlier reports like this
           "linked" (number) - faults that can lead to it or follow from it / "same part" (number)
           "readings" - what each reading would mean for the causes still possible"""
         key = " ".join(str(what).lower().split())
-        table = {"causes for their words": lambda: use("related_causes", in_other_words=words),
+        table = {"causes for their words": lambda: start_gate(words) or use("related_causes", in_other_words=words),
                  "parts": lambda: use("list_parts"), "causes of part": lambda: use("causes_for_part", part_number=number),
                  "all causes": lambda: use("list_manual_causes"), "cause": lambda: use("cause_details", cause_number=number),
                  "past repairs": lambda: use("past_verified_repairs", cause_number=number),
@@ -1157,6 +1234,10 @@ def build_tools(s):
         fault_code_again: when what they describe does not fit the fault code; say why in the question.
         answer: when they asked you something: your answer first, in up to three sentences from what you looked up.
         Never ask them to open or touch live equipment."""
+        # every way of asking: a reading, a word, the code again, a plain question
+        refusal = _check_safe(s, " ".join([str(question), *map(str, choices or [])]).strip())
+        if refusal:
+            return refusal
         if answer:
             said = use("answer_technician", answer=answer)
             if said.startswith("Refused") or not question:
@@ -1196,7 +1277,8 @@ def build_tools(s):
     def conclude(cause_number: int = 0, reason: str = "", hypothesis: str = "") -> str:
         """End the diagnosis for now. Ends the turn when accepted.
         cause_number: the manual cause you judge it to be, with reason in one sentence. The graph checks it; a
-        reading a person took can rule it out, and if a reading could still confirm it you are told once.
+        reading a person took can rule it out, and while a reading could still confirm or rule it out it is not
+        accepted (ask for it; if the technician says they cannot take it, propose it again).
         cause_number 0: nothing in the manual fits (after you looked); hypothesis: your own reasoning about what
         could be behind it, up to three sentences, shown as yours, not the manual's."""
         if cause_number:
@@ -1277,7 +1359,8 @@ def _graph_step(s, tools, memory, asked, note):
     s.trace.append(note)
     near = (embed.search(s.db, s.text + " " + s.answers(), s.model_id) or {}).get("causes", [])[:NEAR]
     # nothing looked at or near the words yet: every cause not ruled out is still possible
-    group = [c for c in dict.fromkeys(s.live() + near) if not s.refuted(c)] or [c for c in s.order if not s.refuted(c)]
+    group = [c for c in dict.fromkeys(s.live() + near) if c in s.matrix and not s.refuted(c)] or [
+        c for c in s.order if not s.refuted(c)]
     n = s.splitter(group) if not any(s.confirmed(c) and not s.refuted(c) for c in s.order) else None
     kept = {**(memory or {}), "state": s.state, "turns": asked + bool(n)}
     if not n and not any(s.supported(c) and not s.refuted(c) for c in s.order):  # no reading left, no sign shown
@@ -1320,10 +1403,42 @@ LOOKUPS = {"look_up", "related_causes", "list_parts", "causes_for_part", "list_m
 def _known(s):
     """What a look-up's answer depends on in this conversation: readings, signs from their words, plan, answers."""
     return json.dumps([sorted((k, str(o.get("value")), bool(o.get("heard"))) for k, o in s.observations.items()),
-                       sorted(s.noted.items()), (s.state.get("plan") or {}).get("causes"), len(s.history)])
+                       sorted(s.noted.items()), (s.state.get("plan") or {}).get("causes"), len(s.history),
+                       s.state.get("part_picked")])
 
 
 COMMITS = {"ask_technician", "request_reading", "propose_cause", "make_plan", "not_in_manual", "recheck_fault_code"}
+
+
+def _word(w):
+    return " ".join(str(w or "").split()).strip("'\"").lower()
+
+
+def _site_gate(s, name, args):
+    """A site wording in their words: what they mean by it is settled before anything is asked, planned or proposed.
+    Gates the four tools and the inner steps alike. -> a refusal, or None."""
+    pending = {x["word"].lower(): s.state["site_words"].get(x["word"].lower()) for x in s.site_words}
+    pending = {w: got for w, got in pending.items() if got in (None, "asked")}
+    if not pending:
+        return None
+    if name == "ask" and args.get("answer") and not args.get("question"):
+        return None   # only answering a question of theirs: nothing is asked or concluded
+    asked = [w for w, got in pending.items() if got == "asked"]
+    if asked:
+        about = " ".join(str(args.get("about", "")).split()).lower()
+        if name == "site_word_answer" or (name == "record" and about.startswith("word ") and _word(about[5:]) in asked):
+            return None
+        if name in COMMITS or name in ("ask", "conclude", "record"):
+            return (f"Refused: they answered your question about '{asked[0]}'. Record their answer first with "
+                    f'record(about="word {asked[0]}", value="yes" or "no").')
+        return None
+    if name in ("site_word", "record") or (name == "ask" and _word(args.get("word")) in pending):
+        return None
+    if name in COMMITS or name in ("ask", "conclude"):
+        w = next(iter(pending))
+        return (f"Refused: '{w}' is a wording confirmed for this site. First ask the technician whether they mean what "
+                f'it stands for, with ask(word="{w}", question=...).')
+    return None
 
 
 def _g3(s, call, tools):
@@ -1331,16 +1446,10 @@ def _g3(s, call, tools):
     -> a refusal for the model, a tool call the harness makes instead, or None (it goes ahead)."""
     name, args = call["name"], call.get("args") or {}
     key = name + json.dumps(args, sort_keys=True, default=str)
-    # a site wording in their words: what they mean by it is settled before anything is asked, planned or proposed
-    if name in COMMITS:
-        for x in s.site_words:
-            got = s.state["site_words"].get(x["word"].lower())
-            if got in (None, "asked"):
-                s.state["g3"] += 1
-                return ((f"Refused: '{x['word']}' is a wording confirmed for this site. Ask the technician whether "
-                         "they mean what it stands for, with site_word.") if got is None else
-                        (f"Refused: they answered your question about '{x['word']}'. Record it with "
-                         "site_word_answer first.")), None
+    refusal = _site_gate(s, name, args)
+    if refusal:
+        s.state["g3"] += 1
+        return refusal, None
     if name in LOOKUPS:
         if s.state["looked_up"].get(key) == _known(s):
             s.state["g3"] += 1
@@ -1426,6 +1535,11 @@ def _board_text(s, b):
     return "\n".join(lines)
 
 
+def _call_timeout(left):
+    """Seconds one model call may take: the client's timeout, cut to what is left of the turn (at least 1)."""
+    return max(1.0, min(float(vlm._timeout()), left))
+
+
 def _reads_as(s, mine):
     """G1 on the agent's own reading of the technician's words, by a separate read of their words.
     -> None when it says what they say (or there is no model to check with), else why it is held back."""
@@ -1477,25 +1591,6 @@ def _start_parts(s, db, model_id, query):
     return None
 
 
-def _read_report(s):
-    """Step 1: the model reads the technician's first words like a colleague would. -> {"facts": what they saw,
-    heard, smelled or were told; "guesses": their own explanations, which are not facts; "unknown": words it does not
-    know on a crane} or None (no model answer)."""
-    try:
-        got = s.judge(f"A port crane technician reported a fault in their own words: \"{s.text.strip()}\"\n"
-                      "Read it like an experienced colleague. Write what they actually observed (seen, heard, smelled, "
-                      "the operator's account) in plain words, separately from their own guess at the cause, which is "
-                      "not a fact. List any word you do not know on a port crane (slang, a nickname), exactly as written.",
-                      "reading", "How the report reads.",
-                      {"facts": {"type": "string"}, "guesses": {"type": "string"},
-                       "unknown": {"type": "array", "items": {"type": "string"}}})
-        clean = lambda t: re.sub(r"[{}\[\]<>`]", "", " ".join(str(t or "").split()))[:400]   # noqa: E731
-        return {"facts": clean(got.get("facts")), "guesses": clean(got.get("guesses")),
-                "unknown": [clean(w)[:40] for w in got.get("unknown") or [] if clean(w)][:5]}
-    except Exception:  # no reading: their own words are searched as they are
-        return None
-
-
 def _meanings(s):
     """G1 on the first understanding: a separate read of the technician's own words (never the agent's) lists the
     different things on the equipment they could be about, each as its parts. Run every turn until one is left, so
@@ -1521,9 +1616,14 @@ class Stopped(Exception):
 
 
 def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=None, callbacks=None, fault_code=None,
-        memory=None, judge=None, owner=None, stopped=None):
-    """One turn (see _run). owner: the technician, whose own layer of wordings is used. Where the conversation stands afterwards is kept with its memory, for a manager watching."""
+        memory=None, judge=None, owner=None, stopped=None, excluded=None):
+    """One turn (see _run). owner: the technician, whose own layer of wordings is used. excluded: cause ids whose
+    repair was already tried and did not fix the fault, ruled out from the start. Where the conversation stands
+    afterwards is kept with its memory, for a manager watching."""
     box = {}
+    if excluded:
+        state = (memory or {}).get("state") or {}
+        memory = {**(memory or {}), "state": {**state, "tried": sorted({*state.get("tried", ()), *map(str, excluded)})}}
     t = _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, fault_code, memory, judge, box, owner, stopped)
     if box.get("s") and t.get("memory") is not None:
         t["memory"] = {**t["memory"], "board": _board(box["s"])}
@@ -1548,20 +1648,14 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
                 judge or None)
     # their first words point clearly to no part of the crane (the closest causes are all about as close): they
     # choose the part from a list, or say it in their own words, before the model reads anything into them
-    offered, again = s.state.get("parts_offered"), None
+    offered = s.state.get("parts_offered")
     if offered and s.history and s.state.get("part_picked") is None:
         said = " ".join(s.history[-1]["a"].split())
-        pick = next((p for p in offered if p.lower() == said.lower()), None)   # a choice they tapped: no reading needed
-        s.state["part_picked"] = pick or ""
+        pick = next((p for p in offered if p.lower() == said.lower()), None)   # a choice they tapped: their decision
+        s.state["part_picked"] = pick or ""     # anything typed ("none of these" included): the model reads it
         if pick:
             s.state["meanings"] = [[pick]]
             s.trace.append(f"They said it is about: {pick.lower()}.")
-        elif said.lower() == NONE_OF_THESE.lower():
-            s.state["say_it"] = True          # none of these: they are asked to say it in their own words
-        else:
-            again = said                       # their own words instead of a choice: searched again with them
-    elif s.state.get("say_it") and s.history and s.history[-1]["q"] == SAY_IT:
-        s.state["say_it"], again = False, s.history[-1]["a"]
     if s.state.get("part_picked") and {m["component"] for m in s.matrix.values()} != {s.state["part_picked"]}:
         # the part was just chosen or changed: only its causes from here on
         was = s
@@ -1580,10 +1674,7 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
         s.trace.append("Enough questions were asked; answering from what is known now.")
         t = _conclude(s, tools, memory)
         return {**t, "memory": {**(memory or {}), "state": s.state}}
-    if llm is None:
-        return _graph_step(s, tools, memory, asked, "The assistant is not available right now; the next step was "
-                                                    "taken from the manual's links alone.")
-    # 1. exact first: site wordings a manager approved, found by the word itself, before any search by meaning
+    # 1. exact first: site wordings a manager approved (or linked live), found by the word itself, even in graph-only mode
     site = wording.known(db, model_id, s.text + " " + s.answers(), counted=(memory or {}).get("words", ()),
                          owner=owner)
     asked_for = s.state.get("asked_reading")
@@ -1598,35 +1689,9 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
         if s.state["site_words"].get(x["word"].lower()) == "linked":
             s.state["site_words"][x["word"].lower()] = "asked"
             answer.invoke({"word": x["word"], "they_mean_it": True})
-    # 1. the model reads their first words: what is a fact, what is their own guess, which words it does not know;
-    # the search is made with that reading (their words when there is no model to read them)
-    if s.judge and s.text.strip() and s.state.get("reading") is None:
-        s.state["reading"] = _read_report(s) or {}
-        for w in s.state["reading"].get("unknown", []):
-            if w.lower() in s.text.lower() and w.lower() not in s.site and w not in s.unsure:
-                s.unsure.append(w)    # goes to the records manager, as a word the assistant did not know
-    query = " ".join([(s.state.get("reading") or {}).get("facts") or s.text] + ([again] if again else []))
-
-    def ask_for(text, choices=None):
-        s.state["clarified"] += 1
-        s.finish("narrowing", question={"model": True, "text": text, **({"choices": choices} if choices else {})})
-        return {"suggestions": [], "model": "ok", "ruled_out": [], "trace": s.trace, "path": s.path,
-                "memory": {**(memory or {}), "state": s.state, "turns": asked}, "agent": True, **s.outcome}
-    # 2. the start: when the closest causes are not close enough, or close ones lie on different parts, the harness
-    # asks which part (it does not guess); their answer in words is searched again, at most GATE_ROUNDS times
-    first = not offered and not site and not s.history and not s.fault_code and not s.observations and s.text.strip()
-    if (first or again) and s.state.get("gate_rounds", 0) < GATE_ROUNDS:
-        parts = _start_parts(s, db, model_id, query)
-        s.state["gate_rounds"] = s.state.get("gate_rounds", 0) + 1
-        if parts:
-            s.state["parts_offered"], s.state["part_picked"] = parts, None
-            s.trace.append("Their words did not point clearly to one part of the crane; they were asked to choose.")
-            return ask_for(PICK, parts + [NONE_OF_THESE])
-        if again:
-            s.trace.append("Their own words made the start clear.")
-    if s.state.get("say_it") and not (s.history and s.history[-1]["q"] == SAY_IT):
-        s.trace.append("None of the parts offered was it; they were asked to say it in their own words.")
-        return ask_for(SAY_IT)
+    if llm is None:
+        return _graph_step(s, tools, memory, asked, "The assistant is not available right now; the next step was "
+                                                    "taken from the manual's links alone.")
     was = s.state["meanings"]
     # a reading a person took that backs a cause on one of the things settles what they are talking about
     shown_by = [g for g in was or [] if any(s.matrix[c]["component"] in g and not s.refuted(c) and
@@ -1642,11 +1707,21 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
         elif was and len(was) > 1 and s.state["meanings"]:
             s.trace.append("Their answer made clear what they are talking about.")
     bound = llm.bind_tools([t for t in tools if t.name in FOUR], parallel_tool_calls=False)
+    deadline = time.monotonic() + DEADLINE
 
     def agent(state):
         if stopped and stopped():  # a manager stepped in: stop here; the turn is made again when they are done
             raise Stopped()
-        return {"messages": [bound.invoke(state["messages"])]}
+        left = deadline - time.monotonic()
+        if left <= 0 or not SLOTS.acquire(timeout=left):
+            raise TimeoutError("the turn ran out of time")
+        try:
+            # each call gets only the time left in the turn (the client's own timeout otherwise), so it cannot overrun
+            left = deadline - time.monotonic()
+            target = bound.bind(timeout=_call_timeout(left)) if hasattr(bound, "bind") else bound
+            return {"messages": [target.invoke(state["messages"])]}
+        finally:
+            SLOTS.release()
 
     g = StateGraph(MessagesState)
     g.add_node("agent", agent)
@@ -1701,7 +1776,8 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
             raise
         log.warning("agent turn failed: %s", type(e).__name__, exc_info=log.isEnabledFor(logging.DEBUG))
         s.outcome = None
-        why = ("took too many steps" if type(e).__name__ == "GraphRecursionError" else "could not finish")
+        why = ("took too many steps" if type(e).__name__ == "GraphRecursionError" else
+               "took too long" if isinstance(e, TimeoutError) else "could not finish")
     else:
         why = "gave no next step"
     if not s.outcome:  # what was understood from their words this turn is kept, so the screen still shows it

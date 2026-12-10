@@ -128,8 +128,9 @@
         <pre id="triPage" hidden style="white-space:pre-wrap;max-height:22rem;overflow:auto"></pre>
         <div id="triAsk"><p id="triQ" class="strong"></p><div id="triChoices" class="choices"></div>
           <div id="triNum" hidden><input id="triNumVal"><button id="triNumBtn">Answer</button></div></div>
+        <div id="triOffer"></div>
         <div hidden><input id="triOwnQ"><button id="triOwnBtn">Ask</button></div>
-        <button id="triOpen" hidden>Open an incident and record the repair</button>
+        <button id="triOpen" hidden>Open an incident (Other)</button>
         <div id="triUnderstoodBox" hidden><p class="muted">Understood from your words:</p><ul id="triUnderstood"></ul></div>
         <details class="more"><summary>Where the diagnosis stands</summary>
           <p class="muted" id="triPossibleHead">Still possible:</p><ul id="triList"></ul>
@@ -470,7 +471,7 @@ async function refreshKnowledge() {
     [`${x.model} ${x.fault_code}`, x.repair, x.result, String(x.confirmed_cases), x.reports, x.done_by, x.last_done, x.state + (x.came_back ? ` · came back ${x.came_back}×` : "")]
       .forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.append(td); });
     const td = document.createElement("td");
-    if (x.state !== "Withdrawn" && x.state !== "Rejected") {
+    if (S.role === "manager" && x.state !== "Withdrawn" && x.state !== "Rejected") {   // managers curate knowledge
       const b = document.createElement("button"); b.className = "secondary"; b.textContent = "Withdraw";
       b.onclick = async () => {
         const reason = prompt("Why should this no longer be used?"); if (!reason) return;
@@ -525,7 +526,7 @@ function said(t) {   // the technician sent something: the assistant's last turn
   if (S.lastBot) bubble("bot", S.lastBot); S.lastBot = null; show("triOut", false); bubble("me", t); show("chatWait");
 }
 function resetChat() {   // a new conversation: the assistant asks which equipment first
-  $("chatLog").replaceChildren(); S.lastBot = null; S.asset = null; show("triOut", false); show("chatWait", false); askEquipment();
+  $("chatLog").replaceChildren(); S.lastBot = null; S.asset = null; S.excludedCauses = []; show("triOut", false); show("chatWait", false); askEquipment();
 }
 function askEquipment() {
   bubble("bot", "Which equipment is it? Pick it, or write its number in your message.");
@@ -562,25 +563,34 @@ function evidenceCards(lines) {
   for (const l of lines) { const e = document.createElement("div"); e.className = "card-ev"; e.textContent = l; c.append(e); }
   return c;
 }
-// the cause is found: why (cards), then may it go ahead with the approved repair?
+// the cause is found: why (cards), then may it go ahead with the approved repair? Rendered inside #triOut so order stays top-to-bottom.
 function offerRepair(v) {
+  const host = $("triOffer"); host.replaceChildren();
   const why = (v.because || []).map(b => `Because: ${b}`);   // only what backs the cause
   const cards = evidenceCards(why.length ? why : ["Based on your answers and the approved manual."]);
-  if (v.source) { const b = document.createElement("button"); b.className = "secondary"; b.textContent = "Read it in the manual (" + v.source + ")";
-    b.onclick = async () => { const p = await api("GET", `/api/manual/page?asset_id=${encodeURIComponent(S.triage.source.asset_id)}&page=${S.triage.source.page}`); bubble("bot", p.view.text); };
-    cards.append(b); }
-  botAsk("Shall we go ahead with the repair, step by step?", [["Yes, go ahead", startRepair], ["Not now", () => bubble("bot", "All right. It stays here; say when you are ready.")]], cards);
+  const p = document.createElement("p"); p.className = "strong"; p.textContent = "Shall we go ahead with the repair, step by step?";
+  const box = document.createElement("div"); box.className = "choices";
+  for (const [label, go] of [["Yes, go ahead", startRepair], ["Not now", () => { host.replaceChildren(); bubble("bot", "All right. It stays here; say when you are ready."); }]]) {
+    const b = document.createElement("button"); b.textContent = label;
+    b.onclick = () => { if (S.lastBot) bubble("bot", S.lastBot); S.lastBot = null; show("triOut", false); bubble("me", label); go(); };
+    box.append(b);
+  }
+  host.append(cards, p, box);
+}
+// an incident from the conversation; readings read automatically or understood from words still need a person's check
+async function openIncident(code) {
+  const r = await api("POST", "/api/incidents", { asset_id: $("asset").value, fault_code: code, idempotency_key: crypto.randomUUID(), symptom: $("symText").value, answers: S.triHistory });
+  S.incident = r.refs.incident_id; S.reportedCause = null;
+  for (const o of S.triage.readings)
+    await api("POST", `/api/incidents/${S.incident}/observations`, { key: o.key, value: o.value, needs_check: o.status === "EXTRACTED" || !!o.heard });
 }
 async function startRepair() {
   show("chatWait");
-  const r = await api("POST", "/api/incidents", { asset_id: $("asset").value, fault_code: S.triage.fault_code, idempotency_key: crypto.randomUUID(), symptom: $("symText").value, answers: S.triHistory });
-  S.incident = r.refs.incident_id; S.causeId = S.triage.cause_id;
-  for (const o of S.triage.readings)
-    await api("POST", `/api/incidents/${S.incident}/observations`, { key: o.key, value: o.value, needs_check: o.status === "EXTRACTED" });
+  await openIncident(S.triage.fault_code); S.causeId = S.triage.cause_id;
   await api("POST", `/api/incidents/${S.incident}/diagnose`);   // recorded for the report; the steps follow the conversation
   show("chatWait", false);
   const proc = S.triage.procedure, pid = proc && proc.id;   // the approved repair for the cause the conversation found
-  if (!proc) { bubble("bot", "The manual has no approved repair for this. Tell me what you did when you are done."); return askDone(null, null, []); }
+  if (!proc) { bubble("bot", "The manual has no approved repair for this."); return askWhatDone(); }
   S.steps = [...proc.safety_checks.map(x => `Before you start: ${x}`), ...proc.steps]; S.step = 0;
   text("stepsTitle", proc.title); text("stepsNeeds", (S.triage_needs || []).join(" "));
   $("chatWrap").classList.add("repairing"); show("stepsPanel"); drawSteps();
@@ -594,15 +604,59 @@ function nextStep(proc, pid) {
   if (S.step >= S.steps.length) return askDone(proc, pid, proc.safety_checks);
   botAsk(`Step ${S.step + 1} of ${S.steps.length}: ${S.steps[S.step]}`, [["Done", () => { S.step++; drawSteps(); nextStep(proc, pid); }]]);
 }
+async function openOther() {   // nothing in the manual fits: record what they did under "Other"
+  if (S.lastBot) bubble("bot", S.lastBot); S.lastBot = null; show("triOut", false);
+  show("chatWait"); await openIncident("OTHER"); S.causeId = null; show("chatWait", false); askWhatDone();
+}
+function askWhatDone() {
+  const did = document.createElement("textarea"), why = document.createElement("textarea"), box = document.createElement("div");
+  did.rows = 2; did.placeholder = "What you did"; did.setAttribute("aria-label", "What you did");
+  why.rows = 2; why.placeholder = "What the cause turned out to be, if you know"; why.setAttribute("aria-label", "What the cause turned out to be");
+  box.append(did, why);
+  botAsk("Tell me what you did, and what the cause turned out to be.", [["Save", async () => {
+    if (!did.value.trim()) { bubble("bot", "Please say what you did first."); return askWhatDone(); }
+    await api("POST", `/api/incidents/${S.incident}/actions`, { action_text: did.value.trim() });
+    S.reportedCause = why.value.trim() || null; askDone(null, null, []);
+  }]], box);
+}
 async function askDone(proc, pid, checked) {
   if (proc) await api("POST", `/api/incidents/${S.incident}/actions`, { action_text: proc.title, procedure_id: pid, checked });
   botAsk("All steps are done. Did it fix the fault? Try the crane and tell me.", [
     ["Yes, it works", () => recordResult("success")], ["No, still the same", () => recordResult("failure")], ["Not sure yet", () => recordResult("inconclusive")]]);
 }
-async function recordResult(result) {
-  await api("POST", `/api/incidents/${S.incident}/outcome`, { result, root_cause_confirmed: result === "success", confirmed_cause_id: result === "success" ? S.causeId : null, after: [] });
-  if (result === "failure") bubble("bot", "Noted. The cause we tried is left out next time; start a new conversation to look again.");
-  botAsk("Shall I write the report?", [["Yes, write it", writeReport], ["Later", () => bubble("bot", "All right. You can ask me for it any time in this conversation.")]]);
+// the result needs at least one reading after the repair, so a checked repair can become knowledge
+function recordResult(result) {
+  const sel = document.createElement("select"), val = document.createElement("input"), list = document.createElement("datalist"), box = document.createElement("div");
+  sel.setAttribute("aria-label", "Reading after the repair"); val.setAttribute("aria-label", "Its value now"); val.placeholder = "Value now";
+  list.id = "afterValues"; val.setAttribute("list", "afterValues");
+  sel.append(...opts.readings.map(k => { const o = document.createElement("option"); o.value = k.key; o.textContent = k.label + (k.unit ? ` (${k.unit})` : ""); return o; }));
+  const first = ((S.triage && S.triage.readings) || [])[0]; if (first) sel.value = first.key;
+  const values = () => list.replaceChildren(...((opts.readings.find(k => k.key === sel.value) || {}).values || []).map(v => { const o = document.createElement("option"); o.value = v.replaceAll("_", " "); return o; }));
+  sel.onchange = values; values(); box.append(sel, " ", val, list);
+  const save = async after => {
+    const known = !!(S.causeId || S.reportedCause);
+    try {
+      await api("POST", `/api/incidents/${S.incident}/outcome`, { result, root_cause_confirmed: result === "success" && known,
+        confirmed_cause_id: result === "success" ? S.causeId : null, reported_cause_text: S.causeId ? null : S.reportedCause, after });
+    } catch (e) { recordResult(result); throw e; }   // invalid reading value: let them try again without losing the button
+    S.failed = result === "failure";
+    const report = ["Write the report", writeReport];
+    if (S.failed) return botAsk("Noted. Shall we look again, leaving out the cause we tried?", [["Diagnose again (skip tried cause)", diagnoseAgain], report]);
+    botAsk("Shall I write the report?", [["Yes, write it", writeReport], ["Later", () => bubble("bot", "All right. You can ask me for it any time in this conversation.")]]);
+  };
+  const choices = [["Save the result", () => {
+    if (!val.value.trim()) { bubble("bot", "Please give the value after the repair first."); return recordResult(result); }
+    save([{ key: sel.value, value: val.value.trim() }]);
+  }]];
+  if (result === "inconclusive") choices.push(["Skip the reading", () => save([])]);
+  botAsk("What does it read now, after the repair? Pick the reading and give its value.", choices, box);
+}
+async function diagnoseAgain() {   // the incident goes back to diagnosis; the new conversation leaves the tried cause out
+  await api("POST", `/api/incidents/${S.incident}/reopen`);
+  S.excludedCauses = [...new Set([...(S.excludedCauses || []), S.causeId].filter(Boolean))]; S.failed = false;
+  $("chatWrap").classList.remove("repairing"); show("stepsPanel", false);
+  const t = S.triText, typed = S.triAnswers; await leaveConv("close"); S.triAnswers = typed; $("symText").value = t || "";
+  bubble("bot", "Let's look again, leaving out the cause we tried."); show("chatWait"); runTriage();
 }
 async function writeReport() {
   show("chatWait"); const d = await api("GET", `/api/incidents/${S.incident}/report/draft`); show("chatWait", false);
@@ -610,8 +664,9 @@ async function writeReport() {
   botAsk("Here is the draft of the summary. Change anything that is not right, then issue it.", [["Issue the report", async () => {
     const r = await api("POST", `/api/incidents/${S.incident}/report`, { summary: box.value });
     const a = document.createElement("a"); a.href = r.refs.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = `Open report ${r.view.number}`;
-    const d2 = document.createElement("div"); d2.className = "bubble bot"; d2.append(r.view.message + " ", a); $("chatLog").append(d2);
+    const d2 = document.createElement("div"); d2.className = "bubble bot"; d2.append(r.view.message + " ", a); $("chatLog").append(d2); d2.scrollIntoView({ block: "nearest" });
     $("chatWrap").classList.remove("repairing"); show("stepsPanel", false);
+    if (S.failed) botAsk("Shall we look again, leaving out the cause we tried?", [["Diagnose again (skip tried cause)", diagnoseAgain]]);
   }]], box);
 }
 function showTriage(r) {
@@ -628,9 +683,10 @@ function showTriage(r) {
       text("triPage", p.view.text); show("triPage");
     };
   }
-  show("triAsk", !!v.question); show("triOpen", false);
-  if ((r.refs.stage === "ready" || r.refs.stage === "likely") && r.refs.fault_code)   // the answer, then why, then may we go on
-    setTimeout(() => { bubble("bot", v.guidance || S.lastBot); S.lastBot = null; show("triOut", false); offerRepair(v); }, 0);
+  show("triAsk", !!v.question); show("triOpen", r.refs.stage === "unknown" || r.refs.stage === "open");
+  $("triOffer").replaceChildren();
+  // the answer stays with its evidence, path and follow-up choices; then may we go on
+  if ((r.refs.stage === "ready" || r.refs.stage === "likely") && r.refs.fault_code) offerRepair(v);
   if (v.question) {
     text("triQ", v.question.text);
     $("triChoices").replaceChildren(...v.question.choices.map((c, i) => {
@@ -711,7 +767,7 @@ function drawPath(p, svg = $("triPath"), box = "triPathBox") {
 }
 async function runTriage() {
   if ($("symText").value !== S.triText) { const said = $("symText").value, typed = S.triAnswers; await leaveConv("close"); S.triText = said; S.triAnswers = typed; }  // new description, new conversation
-  const r = await api("POST", "/api/triage", { asset_id: $("asset").value, text: $("symText").value, readings: S.triAnswers, answers: S.triHistory, keep: true, conversation_id: S.conv, fault_code: S.faultCode || null });
+  const r = await api("POST", "/api/triage", { asset_id: $("asset").value, text: $("symText").value, readings: S.triAnswers, answers: S.triHistory, keep: true, conversation_id: S.conv, fault_code: S.faultCode || null, excluded_causes: S.excludedCauses || [] });
   S.triAnswers = S.triAnswers.filter(x => !(r.refs.unheard || []).includes(x.key));  // taken back: they said it is not what they meant
   for (const h of r.refs.heard || []) S.triAnswers = S.triAnswers.filter(x => x.key !== h.key).concat([h]);  // understood from their words: kept like a typed reading
   for (const n of r.refs.noted || []) S.triHistory.push(n);  // a sign understood from their words stays in the conversation
@@ -946,7 +1002,7 @@ $("triNumBtn").onclick = () => {
   const v = $("triNumVal").value.trim(); if (!v) return; $("triNumVal").value = "";
   if (S.triage.question.follow_up) answerFollowUp(v); else answerTriage(v);
 };
-$("triOpen").onclick = () => openFromTriage(S.triage.fault_code);
+$("triOpen").onclick = openOther;
 
 $("triBtn").onclick = () => {
   const t = $("chatIn").value.trim(), reading = $("triVal").value.trim();
@@ -971,18 +1027,23 @@ $("triBtn").onclick = () => {
 $("chatIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("triBtn").click(); } });
 $("chatNew").onclick = async () => { await leaveConv("close"); $("symText").value = ""; resetChat(); };
 $("triPhoto").onchange = async () => {
-  const f = $("triPhoto").files[0]; if (!f) return; said(`Photo: ${f.name}`);
-  const fd = new FormData(); fd.append("file", f);
-  showTriage(await api("POST", `/api/triage/photo?asset_id=${encodeURIComponent($("asset").value)}`, fd, true));
+  const f = $("triPhoto").files[0]; if (!f) return;
+  if (!S.asset) {   // the photo is read for one piece of equipment: never a guess from the list
+    $("triPhoto").value = ""; bubble("bot", "Pick the equipment first, then add the photo.");
+    if (!$("chatLog").querySelector(".choices")) askEquipment(); return;
+  }
+  said(`Photo: ${f.name}`);
+  const fd = new FormData(), q = new URLSearchParams({ asset_id: S.asset }); fd.append("file", f);
+  if (S.conv) { q.set("conversation_id", S.conv); q.set("keep", "true"); }   // the photo goes into the conversation in progress
+  const r = await api("POST", `/api/triage/photo?${q}`, fd, true);
+  // the photo's readings stay with the conversation, marked unchecked; a reading a person gave is never replaced
+  for (const o of (r.refs.readings || []).filter(o => o.status === "EXTRACTED"))
+    if (!S.triAnswers.some(x => x.key === o.key && !x.needs_check))
+      S.triAnswers = S.triAnswers.filter(x => x.key !== o.key).concat([{ key: o.key, value: o.value, needs_check: true }]);
+  if (r.refs.conversation_id) S.conv = r.refs.conversation_id;
+  showTriage(r);
   $("triPhoto").value = "";
 };
-async function openFromTriage(code) {
-  const r = await api("POST", "/api/incidents", { asset_id: $("asset").value, fault_code: code, idempotency_key: crypto.randomUUID(), symptom: $("symText").value, answers: S.triHistory });
-  S.incident = r.refs.incident_id; S.evidenceType = null; S.procedures = []; S.renderedFor = null; show("result", false);
-  for (const o of S.triage.readings)
-    await api("POST", `/api/incidents/${S.incident}/observations`, { key: o.key, value: o.value, needs_check: o.status === "EXTRACTED" });
-  await leaveConv("close"); $("triageBox").open = false; refreshIncident();
-}
 $("key").onchange = syncValues;
 $("causeSel").onchange = () => show("newCause", $("causeSel").value === "");
 $("repairSel").onchange = syncRepair;
@@ -1015,8 +1076,8 @@ $("actBtn").onclick = async () => {
   const procedure_id = sel.value || null;
   const action_text = procedure_id ? sel.options[sel.selectedIndex].textContent : $("actText").value;
   if (!action_text.trim()) return say("Describe what was done.", true);
-  say((await api("POST", `/api/incidents/${S.incident}/actions`, { action_text, procedure_id, checked: procedure_id ? checked : [] })).view.message);
-  await refreshIncident();
+  const done = (await api("POST", `/api/incidents/${S.incident}/actions`, { action_text, procedure_id, checked: procedure_id ? checked : [] })).view.message;
+  await refreshIncident(); say(done);
 };
 $("outBtn").onclick = async () => {
   const c = $("causeSel").value;
@@ -1024,7 +1085,7 @@ $("outBtn").onclick = async () => {
   const r = await api("POST", `/api/incidents/${S.incident}/outcome`, {
     result: $("resultSel").value, root_cause_confirmed: c !== "-",
     confirmed_cause_id: c && c !== "-" ? c : null, reported_cause_text: c === "" ? $("causeText").value : null, after });
-  say(r.view.message); refreshIncident();
+  await refreshIncident(); say(r.view.message);
 };
 $("reopenBtn").onclick = async () => { await api("POST", `/api/incidents/${S.incident}/reopen`); refreshIncident(); };
 $("promoteBtn").onclick = async () => {
@@ -1032,8 +1093,9 @@ $("promoteBtn").onclick = async () => {
     const el = $("same_" + kind); if (!el || el.value === "") return null;
     return S.novelty[kind].ids[Number(el.value)];
   };
-  say((await api("POST", `/api/incidents/${S.incident}/promote`, { same_as_cause: pick("cause"), same_as_procedure: pick("action") })).view.message);
-  refreshIncident(); refreshKnowledge(); if (S.role === "manager") refreshRepairs();
+  const done = (await api("POST", `/api/incidents/${S.incident}/promote`, { same_as_cause: pick("cause"), same_as_procedure: pick("action") })).view.message;
+  await refreshIncident(); await refreshKnowledge(); if (S.role === "manager") await refreshRepairs();
+  say(done);
 };
 start();
 </script>

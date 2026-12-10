@@ -11,6 +11,7 @@ import re
 import threading
 
 from core import layer
+from core.audit import chain
 from core.common import DomainError, new_id, now_iso, require_role
 from core.graph import repository as repo
 from core.perception import embed
@@ -124,6 +125,8 @@ def approve(db, actor, model, word, kind, target, wid=None, now=None):
         conn.execute(f"MATCH (w:Wording {{id: $id}}), (t:{label} {{id: $t}}) "
                      "CREATE (w)-[:MEANS {approved_by: $by, approved_at: $ts}]->(t)",
                      {"id": id_, "t": found[0]["id"], "by": actor["username"], "ts": now_iso(now)})
+        chain.append(conn, "wording_approved", actor["username"], now_iso(now),
+                     {"word": word, "kind": kind, "target": target, "model": model}, [])
         return id_
     out = db.write(tx)
     tell()
@@ -132,9 +135,16 @@ def approve(db, actor, model, word, kind, target, wid=None, now=None):
 
 def reject(db, actor, wid, now=None):
     require_role(actor, "manager")
-    if not repo.get(db, "Wording", wid):
+    w = repo.get(db, "Wording", wid)
+    if not w:
         raise DomainError("not_found", "This wording is not in the list any more.")
-    db.write(lambda conn: repo.update(conn, "Wording", wid, status="rejected", updated_at=now_iso(now)))
+    ts = now_iso(now)
+
+    def tx(conn):
+        repo.update(conn, "Wording", wid, status="rejected", updated_at=ts)
+        chain.append(conn, "wording_rejected", actor["username"], ts,
+                     {"word": w.get("text"), "model": w.get("model_scope")}, [])
+    db.write(tx)
     tell()
 
 

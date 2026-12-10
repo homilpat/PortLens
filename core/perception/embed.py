@@ -57,7 +57,7 @@ def keyword(db, text, model_id, k1=1.5, b=0.75):
     rows = db.query("MATCH (c:Cause {model_scope: $m}) OPTIONAL MATCH (c)-[:AFFECTS]->(x:Component) "
                     "RETURN c.id AS id, coalesce(c.title, '') + ' ' + coalesce(x.name, '') + ' ' + coalesce(c.signs, '') AS t",
                     {"m": model_id})
-    words = lambda t: re.findall(r"[a-z0-9]+", t.lower())                                   # noqa: E731
+    words = lambda t: re.findall(r"\w+", t.lower())                                   # noqa: E731
     docs = {r["id"]: words(r["t"]) for r in rows}
     if not docs:
         return {}

@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BINARY = {".zip", ".pdf", ".png", ".jpg", ".jpeg", ".gguf", ".rl", ".pyd", ".pyc"}
+BINARY = {".zip", ".pdf", ".png", ".jpg", ".jpeg", ".gguf", ".rl", ".pyd", ".pyc", ".mp4"}
 
 # drive-letter paths (C:\ or C:/) not preceded by a letter, so "https://" does not match
 DRIVE = re.compile(r"(?<![A-Za-z])[A-Za-z]:[\\/]")
