@@ -14,7 +14,7 @@ A closed-network, graph-gated fault-finding assistant for industrial equipment m
 
 Port and industrial equipment makers have to support field maintenance remotely, while port terminals increasingly run on **closed networks** where outbound internet access and external cloud AI services are restricted.
 
-PortLens runs entirely inside the site network on a local server (with an open-weights OpenAI-compatible model hosted on-site — for the demo video, a rented GPU server stood in for the site server; nothing leaves the site):
+PortLens runs entirely inside the site network on a local server (with an open-weights OpenAI-compatible model hosted on-site, so nothing leaves the site). PortLens was built and tested against self-hosted **Qwen3-VL 8B** on vLLM; for reproducibility, the demo runs on the hosted **Meta Model API** through the same OpenAI-compatible interface, standing in for the on-site model:
 
 - **Technicians** describe faults in plain, informal words (or upload a photo of a drive fault screen) in a clean role-specific chat UI.
 - **The model decides** what to look up, ask, record, and propose through four tools (`look_up`, `ask`, `record`, `conclude`), while **the Relate knowledge graph deterministically verifies every step** (fail-closed): manual causes only, confirmed readings rule out causes, checkable readings cannot be bypassed, live-equipment/bypass instructions are refused, and approved manual repair procedures are shown **word for word** (never rewritten by an LLM).
@@ -86,7 +86,7 @@ Open `http://127.0.0.1:8000` in two browser windows (normal + incognito):
 
 ### Option 2: Run With Any OpenAI-Compatible Model Server
 
-Point PortLens at any OpenAI-compatible `/v1` endpoint (the demo used self-hosted **Qwen3-VL 8B** on vLLM, and OpenAI-compatible APIs work via the same env vars):
+Point PortLens at any OpenAI-compatible `/v1` endpoint (PortLens was built against self-hosted **Qwen3-VL 8B** on vLLM; for reproducibility the demo uses the **Meta Model API**; any other OpenAI-compatible API works via the same env vars):
 
 ```bash
 # Create .env (never commit real keys) or export in your shell:
