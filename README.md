@@ -25,7 +25,7 @@ PortLens runs entirely inside the site network on a local server (with an open-w
 
 ## How It Uses Relate
 
-- **Mode:** **Single-file persistent store** (`storage/portlens.rl` for the site graph, plus per-technician single-file stores `storage/layers/<username>.rl` synced with the server).
+- **Mode:** **Single-file persistent store** (`data/synthetic/portlens.rl` committed in the repo as a pre-built Relate store with 1,591 nodes and 2,576 relationships; at runtime the server persists to `storage/portlens.rl` plus per-technician single-file stores `storage/layers/<username>.rl`).
 - **Why single-file mode:** An embedded single file requires zero external database server to deploy or maintain on an edge PC inside a closed port network, runs Cypher graph traversals and vector similarity search in-process with zero network hops, and can be backed up, compacted, or synced to technician devices cleanly.
 - **What the graph models:**
   - **Equipment & Manual Knowledge:** `Equipment` -[:INSTANCE_OF]-> `EquipmentModel` -[:HAS_FAULT]-> `FaultCode` -[:POSSIBLE_CAUSE]-> `Cause` -[:AFFECTS]-> `Component`, `Cause` -[:SHOWS]-> `Sign` -[:ON_KEY]-> `ObservationKey`, `Cause` -[:NEEDS_NORMAL]-> `ObservationKey`, `Cause` -[:CAN_LEAD_TO]-> `Cause`, `EvidenceType` -[:PROVIDES]-> `ObservationKey`, `Cause` -[:HAS_PROCEDURE]-> `Procedure` -[:SUPPORTED_BY]-> `SourceSection` -[:PART_OF]-> `ManualVersion`.
@@ -103,8 +103,9 @@ Then start the server with the same `uvicorn` command above.
 
 | Path | Purpose |
 |---|---|
-| `data/synthetic/seed.json` | Synthetic crane models, fault codes, causes, shared/own signs, readings, and approved repair procedures (loaded idempotently on startup) |
-| `storage/portlens.rl` | Persistent single-file Relate store for the site knowledge graph, incidents, verified experiences, and audit hash chain (runtime, git-ignored) |
+| `data/synthetic/seed.json` | Synthetic crane models, fault codes, causes, shared/own signs, readings, and approved repair procedures (merged idempotently on startup) |
+| `data/synthetic/portlens.rl` | Pre-built single-file Relate store committed in the repo (1,591 nodes, 2,576 relationships, 384-dim vector indexes — inspect directly or set `PORTLENS_STORE=data/synthetic/portlens.rl`) |
+| `storage/portlens.rl` | Runtime single-file Relate store for the live site graph, incidents, verified experiences, and audit hash chain (git-ignored) |
 | `storage/layers/<user>.rl` | Per-technician single-file Relate store for personal site-word mappings (runtime, git-ignored) |
 | `storage/reports/<year>/PL-*.html` | Immutable issued HTML fault/repair reports with SHA-256 integrity checks |
 | `storage/evidence/` | Content-addressed uploaded inspection photos |
