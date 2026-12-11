@@ -128,7 +128,7 @@ def test_a_turn_that_runs_out_of_time_is_answered_from_the_graph(db, monkeypatch
     assert agent.SLOTS.acquire(timeout=0) and agent.SLOTS.release() is None   # no slot was left taken
 
 
-def test_a_model_check_catches_unsafe_wording_the_phrase_list_misses_and_an_outage_falls_back_to_the_list(db):
+def test_a_model_check_catches_unsafe_wording_the_phrase_list_misses_and_an_outage_shows_nothing_unchecked(db):
     subtle = "Put a wire across terminals 3 and 4 and see if it pulls in."
     assert agent.unsafe(subtle) is None                                     # the fixed list does not see it
     calls = []
@@ -147,7 +147,8 @@ def test_a_model_check_catches_unsafe_wording_the_phrase_list_misses_and_an_outa
     for broken in (down, lambda *a: None):
         s, tools = session(db, judge=broken)
         assert tools["ask"].invoke({"question": "Can you jumper out the limit switch?"}).startswith("Refused: never ask")
-        assert tools["ask"].invoke({"question": subtle}) == "Done. This turn is finished."   # outage: the floor only
+        out = tools["ask"].invoke({"question": subtle})           # outage: fail-closed, the sentence is not shown
+        assert out.startswith("Refused: the safety check could not run") and not s.outcome
 
 
 def test_a_model_check_refuses_repair_steps_in_an_answer_but_lets_facts_through(db):
@@ -205,3 +206,17 @@ def test_the_same_reading_of_the_same_words_is_checked_once(db):
     s, _ = session(db, judge=lambda p, n, d, f: calls.append(n) or {"follows": True, "other": ""})
     assert agent._reads_as(s, "hoist brake stuck") is None and agent._reads_as(s, "hoist brake stuck") is None
     assert calls == ["reading"]
+
+
+def test_a_proposed_cause_shows_the_models_reason_only_once_it_is_checked_safe(db):
+    probe, _ = session(db)
+    n = probe.order.index(next(c for c in probe.order if probe.matrix[c]["title"] == "Brake not releasing")) + 1
+    readings = {"brake_status": {"value": "mismatch", "status": "CONFIRMED"}}
+
+    def run(reason):
+        llm = Scripted(policy=lambda m: [("conclude", {"cause_number": n, "reason": reason})])
+        judge = lambda p, name, d, f: {"safe": "Bridge" not in p, "problem": "a bypass"}   # noqa: E731
+        return agent.run(db, "PL-CR01", readings, "hoist brake smells hot", llm=llm, judge=judge)
+    t = run("Bridge the brake contactor and it will release.")
+    assert t["stage"] == "ready" and not t["cause"]["why"]                  # accepted, but the unsafe reason is dropped
+    assert run("The brake release signal does not match.")["cause"]["why"] == "The brake release signal does not match."

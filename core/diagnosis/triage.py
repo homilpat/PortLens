@@ -93,10 +93,9 @@ def triage(db, model_id, observations, text="", ask=None, guide_ask=None, histor
     decision = engine.decide(identity_confirmed=True, scored=sub, ranked_evidence=ranked, requests_made=0)
 
     def guidance(top):
-        procs = db.query("MATCH (:Cause {id: $c})-[:HAS_PROCEDURE]->(p:Procedure) WHERE p.approval_status = "
-                         "'approved' AND p.valid_to IS NULL RETURN p {.title, .steps, .preconditions} AS p "
-                         "ORDER BY p.id DESC LIMIT 1", {"c": top["cause_id"]})
-        return guide.speak(top["title"].lower(), procs[0]["p"], guide_ask) if procs else None
+        proc = repo.current_procedure(db, top["cause_id"])
+        return guide.speak(top["title"].lower(), {"title": proc["title"], "steps": proc["steps"],
+                                                  "preconditions": proc["safety_checks"]}, guide_ask) if proc else None
 
     if decision["action"] == "RECOMMENDED" and shown and shown[0]["cause_id"] == decision["cause"] \
             and decision["cause"] in signed and checked_sign(decision["cause"]):

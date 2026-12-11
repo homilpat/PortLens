@@ -79,8 +79,10 @@ def unsafe(text, steps=False):
 
 
 def _check_safe(s, text, steps=False):
-    """G6 in two tiers: the fixed phrase list above is the floor; a separate model read (when there is one) also
-    catches phrasings the list misses. A judge that fails or does not answer never blocks the turn."""
+    """G6 in two tiers: the fixed phrase list above is the floor; a separate model read also catches phrasings the
+    list misses. Fail-closed: when that read fails or gives no verdict, the model's sentence is not shown (the turn
+    goes on: the model says it again, or the graph's own wording from the manual is used). Without a model at all
+    (judge None) only fixed wording from the graph is shown, so the floor is enough."""
     floor = unsafe(text, steps=steps)
     if floor or not s.judge or not str(text or "").strip():
         return floor
@@ -93,7 +95,10 @@ def _check_safe(s, text, steps=False):
                                                               "description": "what is unsafe; empty if it is safe"}})
     except Exception:
         v = None
-    if v and v.get("safe") is False:
+    if not v or not isinstance(v.get("safe"), bool):
+        return ("Refused: the safety check could not run, so this sentence cannot be shown. Say it again in fewer, "
+                "plainer words, or ask for a reading instead.")
+    if v.get("safe") is False:
         return (f"Refused: {str(v.get('problem') or 'it is not safe to say to the technician').strip()}. Write it "
                 "again in your own words so it can be answered safely, from outside the panel, without repair steps.")
     return None
@@ -187,10 +192,10 @@ class Session:
         # offered = shown as "one of these"; started = the one they began with; shown = steps already given;
         # recheck = asked to read the code again and not answered yet; code = the code they read then
         self.state = {"offered": [], "started": [], "shown": [], "recheck": False, "rechecked": False, "code": None,
-                      "plan": None, "clarified": 0, "owed": None, "looked_up": {}, "agree": [0, 0], "g3": 0, "site_words": {},
+                      "clarified": 0, "owed": None, "looked_up": {}, "agree": [0, 0], "g3": 0, "site_words": {},
                       "asked_reading": None, "in_words": {},
                       **copy.deepcopy(state or {})}  # never changes the caller's memory
-        for gone in ("meanings", "parts_offered", "gate_rounds"):   # left by removed checks in earlier conversations
+        for gone in ("meanings", "parts_offered", "gate_rounds", "plan"):   # left by removed checks in earlier conversations
             self.state.pop(gone, None)
         # owed = the reading the gate asked for before a proposed cause can be accepted
         # clarified = questions about what they meant, not counted as questions
@@ -298,10 +303,9 @@ class Session:
                    and (c["cell"] == "ABNORMAL" or c.get("exclusive")) for c in self.matrix[cid]["conditions"])
 
     def live(self):
-        """Causes still possible: looked at or backed by a reading (or planned), and not ruled out; a sign the
-        technician sees narrows them like a reading does."""
-        plan = (self.state.get("plan") or {}).get("causes", [])
-        live = [c for c in self.order if not self.refuted(c) and (c in self.seen or c in plan or self.supported(c))]
+        """Causes still possible: looked at or backed by a reading, and not ruled out; a sign the technician sees
+        narrows them like a reading does."""
+        live = [c for c in self.order if not self.refuted(c) and (c in self.seen or self.supported(c))]
         live = [c for c in live if not self.set_aside(c)] or live
         sees = [t for t, yes in self.noted.items() if yes]
         return [c for c in live if self.supported(c) or any(c in self.signs[t] for t in sees)] or live if sees else live
@@ -827,23 +831,6 @@ def build_tools(s):
                                                "choices": sorted({m["fault_code"] for m in s.matrix.values()})})
 
     @tool
-    def make_plan(causes: list[int], readings: list[int], why: str) -> str:
-        """Write or change your plan: the causes you suspect (their numbers in the lists) and the readings
-        (numbers from check_readings) that would tell them apart or confirm one, with why. It is checked against
-        the knowledge graph and kept for the rest of the conversation; change it whenever an answer changes the
-        picture. A reading is requested only once there is a plan; one you request outside it joins the plan if
-        it can change what is possible. Does not end the turn."""
-        if done():
-            return done()
-        refusal, picked, keys = _validate_plan(s, causes, readings, why)
-        if refusal:
-            return refusal
-        s.state["plan"] = {"causes": picked, "readings": keys, "why": " ".join(str(why).split())}
-        s.seen += [c for c in picked if c not in s.seen]
-        s.trace.append("Made a plan: " + "; ".join(s.matrix[c]["title"].lower() for c in picked) + ".")
-        return "Plan kept. It is shown to you with the conversation from now on; change it when the picture changes."
-
-    @tool
     def request_reading(reading_number: int, question: str = "") -> str:
         """Ask the technician to take one reading from the list shown by check_readings. Ends this turn.
         question (optional): how you would ask for it yourself, in one short sentence that fits the
@@ -859,14 +846,10 @@ def build_tools(s):
             return (f"Refused: they were already asked for {r['label'].lower()} and answered: \"{s.said_instead(r['key'])}\". "
                     "Do not request it the same way again. Record what their words say with heard_symptom, or, if you "
                     "really need the value, ask again with ask_technician and say why it matters.")
-        plan = s.state.get("plan")  # none is fine: the model decides its own order
-        # relevant to what is still possible; nothing looked at yet (no plan needed now) = every cause not ruled out
+        # relevant to what is still possible; nothing looked at yet = every cause not ruled out
         if not s.tells(r["key"], s.live() or [c for c in s.order if not s.refuted(c)]):
             return (f"Refused: whatever {r['label']} shows, it would not change which causes are still possible. "
                     "check_readings shows what each reading would mean.")
-        if plan and r["key"] not in plan["readings"]:  # a change of plan the graph check allows: it joins the plan
-            plan["readings"].append(r["key"])
-            s.trace.append(f"Added {r['label'].lower()} to the plan.")
         ask = re.sub(r"[{}\[\]<>`]", "", " ".join(str(question).replace("_", " ").split()))
         if ask and s.judge:  # G6: the facts come from the graph; a separate read checks the sentence against them
             facts = (f"Reading: {r['label']}. Where it is taken: {r['check']}." +
@@ -1024,10 +1007,9 @@ def build_tools(s):
                 s.either = True
                 return s.finish("narrowing", question={"model": True, "choices": titles, "text":
                                 "The cause is one of these: " + "; ".join(titles) + f". {EITHER}"})
-        procs = s.db.query("MATCH (:Cause {id: $c})-[:HAS_PROCEDURE]->(p:Procedure) WHERE p.approval_status = "
-                           "'approved' AND p.valid_to IS NULL RETURN p {.title, .steps, .preconditions} AS p "
-                           "ORDER BY p.id DESC LIMIT 1", {"c": cid})
-        said = guide.speak(title.lower(), procs[0]["p"], s.guide_ask) if procs else None
+        proc = repo.current_procedure(s.db, cid)
+        said = guide.speak(title.lower(), {"title": proc["title"], "steps": proc["steps"],
+                                           "preconditions": proc["safety_checks"]}, s.guide_ask) if proc else None
         stage = "ready" if s.confirmed(cid, hand=True) else "likely"
         s.trace.append(f"Proposed {title.lower()}; accepted" +
                        (" (confirmed by a checked reading)." if stage == "ready" else " (from the description only)."))
@@ -1054,6 +1036,8 @@ def build_tools(s):
             if stage == "likely" and cid in s.offered else []
         before = [s.matrix[c]["title"] for c in s.state["shown"]]
         s.state["started" if others else "shown"].append(cid)
+        if why and _check_safe(s, why, steps=True):   # the reason is the model's own words: shown only once checked
+            why = ""
         return s.finish(stage, cause=s.item(cid, "readings" if stage == "ready" else "description", why),
                         guidance=said, after_effects=after_effects(cause_id=cid), code_given=other, one_of=others,
                         also=also, unexplained=loose,
@@ -1079,11 +1063,10 @@ def build_tools(s):
             return f"Refused: a checked reading supports {backed[0]}. Look at it before giving up."
         if not s.looked:  # "nothing fits" is a claim about the manual; it needs a look at its causes first
             return "Refused: you have not looked at any cause yet. Look at the causes that could fit the description first."
-        # "not among the ones I looked at" is not "not in the manual": every cause in the plan and every cause closest
-        # in meaning to their words must be ruled out first where a reading can do it
+        # "not among the ones I looked at" is not "not in the manual": every cause closest in meaning to their words
+        # must be ruled out first where a reading can do it
         near = (s.search(s.text + " " + s.answers()) or {}).get("causes", [])[:NEAR]
-        plan = (s.state.get("plan") or {}).get("causes", [])
-        todo = [(c, s.splitter([c])) for c in dict.fromkeys(plan + near)
+        todo = [(c, s.splitter([c])) for c in dict.fromkeys(near)
                 if c in s.matrix and not s.refuted(c)]
         todo = [(c, n) for c, n in todo if n]
         if todo:   # fail-closed: a reading the technician has not taken or said they cannot take still decides
@@ -1102,7 +1085,7 @@ def build_tools(s):
     inner = [related_causes, list_parts, causes_for_part, list_manual_causes, cause_details, past_verified_repairs,
              symptoms_seen_before,
              same_part_causes, linked_causes, check_readings, ask_technician, answer_technician, unknown_word, site_word,
-             site_word_answer, heard_symptom, make_plan, recheck_fault_code,
+             site_word_answer, heard_symptom, recheck_fault_code,
              request_reading, propose_cause, not_in_manual]
     by = {t.name: t for t in inner}
 
@@ -1227,7 +1210,7 @@ SAY = [(r"\bcheck_readings\b", 'look_up("readings")'), (r"\blist_manual_causes\b
        (r"\brelated_causes\b", 'look_up("causes for their words")'), (r"\bask_technician\b", "ask"),
        (r"\bheard_symptom\b", "record"), (r"\bsite_word_answer\b", 'record(about="word ...")'),
        (r"\bsite_word\b", "ask(word=...)"), (r"\bpropose_cause\b", "conclude"), (r"\bnot_in_manual\b", "conclude(0)"),
-       (r"\bmake_plan\b", "a plan"), (r"\(make_plan\)", ""), (r"[Rr]equest reading (\d+)", r"ask for reading \1"),
+       (r"[Rr]equest reading (\d+)", r"ask for reading \1"),
        (r"\brequest_reading\b", "ask(reading_number=...)"), (r"\banswer_technician\b", "ask(answer=...)"),
        (r"\blist_parts\b", 'look_up("parts")'), (r"\bcauses_for_part\b", 'look_up("causes of part")'),
        (r"\bcause_details\b", 'look_up("cause")'), (r"\bpast_verified_repairs\b", 'look_up("past repairs")'),
@@ -1279,18 +1262,12 @@ def _conversation(s):
         ("started", "The technician started with"), ("shown", "Repair steps already shown for")) if names[k]]
     if s.state["recheck"]:
         lines.append("The technician was asked to read the fault code again and has not answered yet.")
-    plan = s.state.get("plan")
-    if plan:
-        left = [s.registry[k]["label"] for k in plan["readings"] if not s.checked(k)]
-        lines.append("Your plan: suspect " + ("; ".join(s.matrix[c]["title"] for c in plan["causes"] if c in s.matrix)
-                                              or "no cause yet")
-                     + ". Readings still to take: " + (", ".join(left) or "none") + f". Why: {plan['why']}")
     return "\n".join(lines + _standing(s))
 
 
 def _graph_step(s, tools, memory, asked, note):
     """No answer from the model this turn: the next step comes from the graph alone, with everything this
-    conversation already holds (plan, readings, what was looked at, the trace so far). The reading that best splits
+    conversation already holds (readings, what was looked at, the trace so far). The reading that best splits
     what is still possible is requested; when none is left, the same answer as at the question limit."""
     s.outcome = None
     s.trace.append(note)
@@ -1338,13 +1315,13 @@ LOOKUPS = {"look_up", "related_causes", "list_parts", "causes_for_part", "list_m
 
 
 def _known(s):
-    """What a look-up's answer depends on in this conversation: readings, signs from their words, plan, answers."""
+    """What a look-up's answer depends on in this conversation: readings, signs from their words, answers."""
     return json.dumps([sorted((k, str(o.get("value")), bool(o.get("heard"))) for k, o in s.observations.items()),
-                       sorted(s.noted.items()), (s.state.get("plan") or {}).get("causes"), len(s.history),
+                       sorted(s.noted.items()), len(s.history),
                        s.state.get("part_picked")])
 
 
-COMMITS = {"ask_technician", "request_reading", "propose_cause", "make_plan", "not_in_manual", "recheck_fault_code"}
+COMMITS = {"ask_technician", "request_reading", "propose_cause", "not_in_manual", "recheck_fault_code"}
 
 
 def _word(w):
@@ -1397,7 +1374,7 @@ def _g3(s, call, tools):
 
 
 SHOW = 15  # causes still possible written out for the model each turn; the rest are counted (a site setting)
-STATUS = ("settled", "backed", "owed", "planned", "looked")
+STATUS = ("settled", "backed", "owed", "looked")
 
 
 def _expects(c, registry):
@@ -1415,15 +1392,15 @@ def _expects(c, registry):
 def _board(s):
     """Where the conversation stands, worked out from the graph: given to the model each turn in place of its
     earlier steps, and shown to a manager watching. Internal values; the presenter and _board_text word them."""
-    plan, owed = (s.state.get("plan") or {}).get("causes", []), s.state.get("owed")
+    owed = s.state.get("owed")
     near = (s.search(s.text + " " + s.answers()) or {}).get("scores") or {}
 
     def status(c):
         return ("settled" if s.supported(c) and s.confirmed(c) else "backed" if s.supported(c) else
-                "owed" if owed and owed[0] == c else "planned" if c in plan else "looked")
+                "owed" if owed and owed[0] == c else "looked")
     live = sorted(s.live(), key=lambda c: (STATUS.index(status(c)), -near.get(c, 0), c))
     out = []
-    for c in dict.fromkeys(s.seen + plan + [o[0] for o in [owed] if o]):
+    for c in dict.fromkeys(s.seen + [o[0] for o in [owed] if o]):
         why = next((x for x in s.matrix.get(c, {}).get("conditions", []) if x["cond"] in s.scored[c]["contradict"]
                     and s.by_hand(x["key"]) and (x["cell"] == "ABNORMAL" or x.get("exclusive"))), None)
         if why:
@@ -1433,7 +1410,7 @@ def _board(s):
     return {"remaining": [{"cause": c, "part": s.matrix[c]["component"], "title": s.matrix[c]["title"],
                            "status": status(c)} for c in live],
             "ruled_out": out, "set_aside": [{"cause": c, "title": s.matrix[c]["title"]} for c in s.order
-                                            if s.set_aside(c) and (c in s.seen or c in plan)],
+                                            if s.set_aside(c) and c in s.seen],
             "path": s.path, "pointed": s.state.get("pointed"),
             "owed": owed and s.registry[owed[1]]["label"],
             "next": [{"reading": n, "label": s.open_readings[n - 1]["label"], "results": [
@@ -1446,7 +1423,7 @@ def _board_text(s, b):
     num = lambda c: s.order.index(c) + 1                                                    # noqa: E731
     say = {"settled": "the checked readings point to it alone", "backed": "a checked reading supports it",
            "owed": "you proposed it; the reading asked for first is still owed",
-           "planned": "in your plan", "looked": "looked at; nothing checked for or against it yet"}
+           "looked": "looked at; nothing checked for or against it yet"}
     lines = ["Where the diagnosis stands, worked out from the knowledge graph after the latest answer. It replaces "
              "your earlier look-ups: look up again only what you need beyond it."]
     if b["pointed"]:
@@ -1539,36 +1516,6 @@ def _start_parts(s, db, model_id, query):
         return list(dict.fromkeys(s.matrix[c]["component"] for c, _ in ranked
                                   if c in s.matrix and s.matrix[c]["component"]))[:PARTS] or None
     return None
-
-
-def _validate_plan(s, causes, readings, why):
-    """make_plan's checks (G2), against the graph and without a model. -> (refusal or None, cause ids, reading keys)"""
-    picked = [s.cause(n) for n in causes] if isinstance(causes, list) else [None]
-    if None in picked or not picked:
-        return "Refused: give the numbers of causes from the lists you were shown.", [], []
-    picked = list(dict.fromkeys(picked))
-    gone = [s.matrix[c]["title"] for c in picked if s.refuted(c)]
-    if gone:
-        return "Refused: a checked reading already rules out " + ", ".join(gone) + ". Plan without it.", [], []
-    keys = []
-    for n in readings if isinstance(readings, list) else [None]:
-        if not isinstance(n, int) or not 1 <= n <= len(s.open_readings):
-            return "Refused: give reading numbers from check_readings.", [], []
-        keys.append(s.open_readings[n - 1]["key"])
-    keys = list(dict.fromkeys(keys))
-    known = [s.registry[k]["label"] for k in keys if s.checked(k)]
-    if known:
-        return "Refused: already known: " + ", ".join(known) + ".", [], []
-    # nothing named or looked at yet: every cause not ruled out is what a reading must say something about
-    group = list(dict.fromkeys(picked + [c for c in s.live() if c not in picked])) or [
-        c for c in s.order if not s.refuted(c)]
-    idle = [s.registry[k]["label"] for k in keys if not s.tells(k, picked if len(picked) > 1 else group)]
-    if idle:  # checked against the graph: no result of it would change what is possible
-        return ("Refused: " + ", ".join(idle) + " would not tell these causes apart or speak against any of "
-                "them, whatever it shows. check_readings shows what each reading would mean.", [], [])
-    if not str(why or "").strip():
-        return "Refused: say why.", [], []
-    return None, picked, keys
 
 
 def _site_words_text(s):
@@ -1699,12 +1646,15 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
 
     g = StateGraph(MessagesState)
     g.add_node("agent", agent)
-    run_tools, by_name = ToolNode(tools), {t.name: t for t in tools}
+    # the executor runs only the four tools the model is offered; inner steps are reached through them
+    run_tools, by_name = ToolNode([t for t in tools if t.name in FOUR]), {t.name: t for t in tools}
 
-    def checked_tools(st):  # G3 before every tool call (one call per reply: parallel calls are off)
+    def checked_tools(st):  # G3 before every tool call; exactly one call to one of the four, or nothing runs
         calls = st["messages"][-1].tool_calls
-        if len(calls) != 1:
-            return run_tools.invoke(st)
+        bad = ("Refused: one step at a time; nothing was done. Call one tool." if len(calls) != 1 else
+               "Refused: only look_up, ask, record and conclude can be used." if calls[0]["name"] not in FOUR else None)
+        if bad:
+            return {"messages": [ToolMessage(bad, tool_call_id=c["id"], name=c["name"]) for c in calls]}
         refusal, instead = _g3(s, calls[0], tools)
         if refusal:
             return {"messages": [ToolMessage(refusal, tool_call_id=calls[0]["id"], name=calls[0]["name"])]}
@@ -1716,8 +1666,8 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
     g.add_node("tools", checked_tools)
     g.add_edge(START, "agent")
     g.add_conditional_edges("agent", lambda st: "tools" if getattr(st["messages"][-1], "tool_calls", None) else END)
-    def after_tools(st):  # writing the plan is not counted as a step of the turn
-        used = sum(1 for m in st["messages"] if m.type == "tool" and m.name != "make_plan") - s.steps_before
+    def after_tools(st):
+        used = sum(1 for m in st["messages"] if m.type == "tool") - s.steps_before
         if used >= MAX_STEPS and not s.outcome:
             s.trace.append("The assistant used all its steps for this turn.")
             return END

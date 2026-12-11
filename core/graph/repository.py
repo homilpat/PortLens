@@ -327,3 +327,13 @@ def discriminating_pairs(db, candidates, acquired):
     for r in rows:
         pairs.setdefault(r["evidence"], set()).add((min(r["a"], r["b"]), max(r["a"], r["b"])))
     return pairs
+
+
+def current_procedure(db, cause_id):
+    """The one approved, still valid repair for a cause (the latest version); every screen uses this same one, so the
+    spoken guidance, the steps and the cited manual page cannot come from different versions. None: no such repair."""
+    rows = db.query("MATCH (:Cause {id: $c})-[:HAS_PROCEDURE]->(p:Procedure) WHERE p.approval_status = 'approved' "
+                    "AND p.valid_to IS NULL RETURN p.id AS id, p.title AS title, p.steps AS steps, "
+                    "p.preconditions AS safety_checks ORDER BY id DESC LIMIT 1",
+                    {"c": cause_id})
+    return rows[0] if rows else None

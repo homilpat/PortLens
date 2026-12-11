@@ -21,13 +21,54 @@ class Scripted(BaseChatModel):
         return "scripted"
 
     def bind_tools(self, tools, **kw):
+        names = [(x.get("function") or {}).get("name") if isinstance(x, dict) else getattr(x, "name", None) for x in tools]
+        if names == ["safety"]:   # the app's safety check through this same model: a scripted model writes safe text
+            return Scripted(policy=lambda m: [("safety", {"safe": True, "problem": ""})])
         return self
 
     def _generate(self, messages, stop=None, run_manager=None, **kw):
         out = self.policy(messages)
         msg = AIMessage(content=out) if isinstance(out, str) else AIMessage(content="", tool_calls=[
-            {"name": n, "args": a, "id": f"call{len(messages)}_{i}"} for i, (n, a) in enumerate(out)])
+            {"name": n, "args": a, "id": f"call{len(messages)}_{i}"} for i, (n, a) in enumerate(map(outer, out))])
         return ChatResult(generations=[ChatGeneration(message=msg)])
+
+
+LOOK = {"list_manual_causes": "all causes", "list_parts": "parts", "check_readings": "readings",
+        "symptoms_seen_before": "seen before", "past_verified_repairs": "past repairs", "linked_causes": "linked",
+        "same_part_causes": "same part", "cause_details": "cause", "causes_for_part": "causes of part"}
+
+
+def outer(call):
+    """A script may name an inner step for brevity; the model only has the four tools, so it is sent as the call a
+    model would make to reach that step (the executor refuses any other name)."""
+    n, a = call
+    a = dict(a)
+    if n in LOOK:
+        return "look_up", {"what": LOOK[n], **({"number": a.get("cause_number", a.get("part_number"))}
+                                               if a.get("cause_number") or a.get("part_number") else {})}
+    if n == "related_causes":
+        return "look_up", {"what": "causes for their words", **({"words": a["in_other_words"]} if a.get("in_other_words") else {})}
+    if n == "ask_technician":
+        return "ask", a
+    if n == "request_reading":
+        return "ask", {"question": a.get("question", ""), "reading_number": a["reading_number"]}
+    if n == "unknown_word":
+        return "ask", {"question": "", "word": a["word"]}
+    if n == "site_word":
+        return "ask", {"question": a["question"], "word": a["word"]}
+    if n == "answer_technician":
+        return "ask", {"question": "", "answer": a["answer"]}
+    if n == "recheck_fault_code":
+        return "ask", {"question": a["reason"], "fault_code_again": True}
+    if n == "propose_cause":
+        return "conclude", a
+    if n == "not_in_manual":
+        return "conclude", a
+    if n == "heard_symptom":
+        return "record", {"about": a["symptom"], "value": a.get("value", ""), "their_words": a.get("their_words", "")}
+    if n == "site_word_answer":
+        return "record", {"about": "word " + a["word"], "value": "yes" if a["they_mean_it"] else "no"}
+    return n, a
 
 
 def results(messages):
@@ -55,9 +96,6 @@ def test_agent_chooses_its_own_steps_and_the_gate_makes_it_confirm(db):
             return [("list_manual_causes", {})]
         if any(t.startswith("Not accepted yet") for t in seen):   # advice: this model takes it and asks for the reading
             n = int(next(t for t in seen if t.startswith("Not accepted yet")).split("(reading ")[1].split(")")[0])
-            if not any(t.startswith("Plan kept") for t in seen):   # a reading is requested only as part of a plan
-                return [("make_plan", {"causes": [number(messages, "Brake not releasing")], "readings": [n],
-                                       "why": "The brake signal shows whether the brake follows the command."})]
             return [("request_reading", {"reading_number": n})]
         if "Technician answered" not in messages[1].content:
             return [("ask_technician", {"question": "Does the hoist shudder when it starts to lift?"})]
@@ -177,9 +215,6 @@ def test_api_round_trip_through_the_agent_is_plain(clients, monkeypatch):
             return [("list_manual_causes", {})]
         if any(t.startswith("Not accepted yet") for t in seen):   # advice: this model takes it and asks for the reading
             n = int(next(t for t in seen if t.startswith("Not accepted yet")).split("(reading ")[1].split(")")[0])
-            if not any(t.startswith("Plan kept") for t in seen):   # a reading is requested only as part of a plan
-                return [("make_plan", {"causes": [number(messages, "Brake not releasing")], "readings": [n],
-                                       "why": "The brake signal shows whether the brake follows the command."})]
             return [("request_reading", {"reading_number": n})]
         if "Technician answered" not in messages[1].content:
             return [("ask_technician", {"question": "Does the hoist shudder when it starts to lift?"})]
@@ -551,10 +586,10 @@ def test_harness_checks_the_plan_the_meaning_and_the_sentence_against_the_graph(
     brake = next(i for i, r in enumerate(probe.open_readings, 1) if r["key"] == "brake_status")
     cause = lambda m: number(m, "Brake not releasing")                                  # noqa: E731
 
-    # a reading may be requested without a plan first (the model decides its own order); it joins the plan
+    # a reading may be requested at any point (the model decides its own order)
     t = agent.run(db, "PL-CR01", {}, words, llm=steps(
         ("list_manual_causes", {}), ("request_reading", {"reading_number": brake})))
-    assert t["question"]["key"] == "brake_status" and t["memory"]["state"]["plan"] is None
+    assert t["question"]["key"] == "brake_status"
 
     # G6: the sentence names a value the manual does not have: written again, then the plain wording is used
     verdicts = []
@@ -580,7 +615,7 @@ def test_harness_checks_the_plan_the_meaning_and_the_sentence_against_the_graph(
     assert readings["brake_status"]["value"] == "mismatch" and "meaning" not in asked
 
 
-def test_giving_up_is_refused_while_a_reading_can_still_check_and_accepted_once_they_cannot_take_it(db):
+def test_giving_up_is_refused_while_a_reading_can_still_check_and_accepted_once_they_cannot_take_it(db, monkeypatch):
     """Not among the causes looked at is not "not in the manual": while a reading could still check a cause that
     fits, giving up is refused however often it is declared (fail-closed); once the technician says they cannot take
     it, it is accepted. A pending reading never blocks a question of its own."""
@@ -592,10 +627,12 @@ def test_giving_up_is_refused_while_a_reading_can_still_check_and_accepted_once_
         it = iter(calls)
         return Scripted(policy=lambda m: [(lambda c: c(m) if callable(c) else c)(next(it))])
     cause = lambda m: number(m, "Brake not releasing")                                   # noqa: E731
+    near = next(c for c in probe.order if probe.matrix[c]["title"] == "Brake not releasing")   # closest to their words
+    monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: {
+        "causes": [near], "signs": {}, "symptoms": [], "nearest_signs": [], "scores": {near: 0.9}})
     seen = []
     t = agent.run(db, "PL-CR01", {}, words, llm=steps(
         ("list_manual_causes", {}),
-        lambda m: ("make_plan", {"causes": [cause(m)], "readings": [brake], "why": "the brake signal shows it"}),
         ("not_in_manual", {"reason": "nothing fits"}),
         lambda m: seen.append(results(m)[-1]) or ("not_in_manual", {"reason": "the smell is from the paint shop"}),
         lambda m: seen.append(results(m)[-1]) or ("request_reading", {"reading_number": brake})))
@@ -647,7 +684,7 @@ def test_words_that_speak_against_a_cause_set_it_aside_and_it_comes_back_when_no
     assert s.live() == [cid]                                                 # nothing else left: it is back
 
 
-def test_without_a_model_answer_the_next_reading_comes_from_the_graph_and_the_plan_is_kept(db):
+def test_without_a_model_answer_the_next_reading_comes_from_the_graph(db):
     words = "there is a strange smell near the hoist"
     probe = agent.Session(db, "PL-CR01", {}, words, [], None)
     brake = next(i for i, r in enumerate(probe.open_readings, 1) if r["key"] == "brake_status")
@@ -658,13 +695,11 @@ def test_without_a_model_answer_the_next_reading_comes_from_the_graph_and_the_pl
         if c is None:
             raise TimeoutError
         return [c] if c[0] == "list_manual_causes" else c
-    plan = {"causes": [c for c in probe.order if probe.matrix[c]["title"] in ("Brake not releasing", "Cooling fan failure")],
-            "readings": ["brake_status"], "why": "x"}
-    t = agent.run(db, "PL-CR01", {}, words, llm=Scripted(policy=policy), memory={"state": {"plan": plan}, "turns": 2})
-    assert not t["agent"] and t["stage"] == "narrowing" and t["memory"]["state"]["plan"] == plan
+    t = agent.run(db, "PL-CR01", {}, words, llm=Scripted(policy=policy), memory={"state": {}, "turns": 2})
+    assert not t["agent"] and t["stage"] == "narrowing"
     assert t["memory"]["turns"] == 3 and any("manual's links alone" in step for step in t["trace"])
-    q = t["question"]["key"]                    # a reading that really splits the two planned causes
-    assert probe.tells(q, plan["causes"]), q
+    q = t["question"]["key"]                    # a reading that says something about the causes still possible
+    assert probe.tells(q, [c for c in probe.order if not probe.refuted(c)]), q
     assert brake  # the reading list is unchanged
 
 
@@ -733,7 +768,8 @@ def test_each_turn_starts_from_where_the_diagnosis_stands_not_from_earlier_steps
 def test_the_agents_own_reading_of_their_words_is_searched_only_when_a_separate_read_agrees(db):
     words = "lift won't leave the bottom"
     other = lambda prompt, name, description, properties: (                         # noqa: E731
-        {"follows": False, "other": "the personnel elevator"} if name == "reading" else None)
+        {"follows": False, "other": "the personnel elevator"} if name == "reading" else
+        {"safe": True} if name == "safety" else None)
     seen = []
     t = agent.run(db, "PL-CR01", {}, words, judge=other, llm=Scripted(policy=lambda m: [
         ("related_causes", {"in_other_words": "the hoist will not lift the load"})] if not results(m) else
@@ -917,12 +953,12 @@ def test_a_question_about_what_they_meant_does_not_use_up_a_question_up_to_a_lim
     assert capped["memory"]["turns"] == 1
 
 
-def test_meanings_left_by_an_earlier_version_no_longer_refuse_a_plan(db):
+def test_meanings_left_by_an_earlier_version_are_dropped(db):
     probe = agent.Session(db, "PL-CR01", {}, "x", [], None)
     parts = sorted({m["component"] for m in probe.matrix.values() if m["component"]})
     s = agent.Session(db, "PL-CR01", {}, "x", [], None, state={"meanings": [[parts[0]], [parts[1]]]})
     one = next(i for i, c in enumerate(s.order, 1) if s.matrix[c]["component"] == parts[0])
-    assert "meanings" not in s.state and agent._validate_plan(s, [one], [], "fits")[0] is None
+    assert "meanings" not in s.state and one
 
 
 def test_the_model_reads_which_part_they_name_in_their_own_words(db):

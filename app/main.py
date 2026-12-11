@@ -437,17 +437,17 @@ def create_app(store_path=None, seed_path=None):
         # where the guidance comes from: the technician can open the manual page and read it themselves
         src = manual_source(t["cause"]["cause_id"]) if t["stage"] in ("ready", "likely") else None
         view["source"] = f"Manual page {src['page']}" if src else None
+        proc = procedure_of(t["cause"]["cause_id"]) if t["stage"] in ("ready", "likely") else None
         view["needs"] = presenter.needs(db.query(
-            "MATCH (:Cause {id: $c})-[:HAS_PROCEDURE]->(p:Procedure) WHERE p.approval_status = 'approved' "
+            "MATCH (p:Procedure {id: $p}) "
             "OPTIONAL MATCH (p)-[:NEEDS_PART]->(x:Part) OPTIONAL MATCH (p)-[:NEEDS_TOOL]->(y:Tool) "
             "RETURN p.minutes AS minutes, p.verify AS verify, collect(DISTINCT x.name) AS parts, "
-            "collect(DISTINCT y.name) AS tools LIMIT 1", {"c": t["cause"]["cause_id"]})) \
-            if t["stage"] in ("ready", "likely") else []
+            "collect(DISTINCT y.name) AS tools LIMIT 1", {"p": proc["id"]})) if proc else []
         return {"view": view, "memory": t.get("memory"), "unsure": t.get("unsure") or [], "model": model[0]["m"],
                 "refs": {"stage": t["stage"], "heard": t.get("heard") or [], "noted": t.get("noted") or [], "unheard": t.get("unheard") or [], "source": src and {"asset_id": asset_id, "page": src["page"]},
                          "fault_code": t["cause"]["fault_code"] if t["stage"] in ("ready", "likely") else None,
                          "cause_id": t["cause"]["cause_id"] if t["stage"] in ("ready", "likely") else None,
-                         "procedure": procedure_of(t["cause"]["cause_id"]) if t["stage"] in ("ready", "likely") else None,
+                         "procedure": proc,
                          "question": None if not t.get("question") else
                          {"follow_up": t["question"]["text"]} if t["question"].get("model") else
                          {"key": t["question"]["key"], "values": t["question"]["values"]},
@@ -455,16 +455,14 @@ def create_app(store_path=None, seed_path=None):
 
     def procedure_of(cause_id):
         """The approved repair for a cause, step by step, for the technician to follow in the conversation."""
-        rows = db.query("MATCH (:Cause {id: $c})-[:HAS_PROCEDURE]->(p:Procedure) WHERE p.approval_status = 'approved' "
-                        "RETURN p.id AS id, p.title AS title, p.steps AS steps, p.preconditions AS safety_checks "
-                        "LIMIT 1", {"c": cause_id})
-        return rows[0] if rows else None
+        return repo.current_procedure(db, cause_id)
 
     def manual_source(cause_id):
         """The manual page a cause's procedure is documented on, when the manual's text is on file."""
-        rows = db.query("MATCH (:Cause {id: $c})-[:HAS_PROCEDURE]->(:Procedure)-[:SUPPORTED_BY]->(s:SourceSection)"
-                        "-[:PART_OF]->(m:ManualVersion) WHERE m.source IS NOT NULL AND s.page IS NOT NULL "
-                        "RETURN s.page AS page, m.source AS source LIMIT 1", {"c": cause_id})
+        proc = repo.current_procedure(db, cause_id)   # the same version the steps come from
+        rows = proc and db.query("MATCH (:Procedure {id: $p})-[:SUPPORTED_BY]->(s:SourceSection)-[:PART_OF]->"
+                                 "(m:ManualVersion) WHERE m.source IS NOT NULL AND s.page IS NOT NULL "
+                                 "RETURN s.page AS page, m.source AS source LIMIT 1", {"p": proc["id"]})
         return rows[0] if rows else None
 
     @app.get("/api/manual/page")

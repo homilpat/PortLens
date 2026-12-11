@@ -53,7 +53,9 @@ def test_the_agent_is_told_confirmed_site_wordings_and_reports_the_words_it_is_u
                 [("site_word", {"word": "genny", "question": f"By genny, do you mean the {part}?"})]][len(said)]
     t = agent.run(db, model, {}, "the genny died and the wotsit is gubbed", llm=Scripted(policy=policy))
     assert f"'genny' stands for the part \"{part}\"" in got["prompt"] and "confirmed by a manager" in got["prompt"]
-    assert t["unsure"] == ["wotsit"]                                   # the confirmed word is no longer unknown
+    # the confirmed word is never reported as unknown; nothing else is asked (an unknown word included) until they
+    # say whether they mean it, since every ask goes through the same check
+    assert "genny" not in t["unsure"]
     assert any("Recognised wording used on this site: 'genny'" in step for step in t["trace"])
     # nothing is asked before they say whether they mean it; asking that is free
     assert t["question"]["text"] == f"By genny, do you mean the {part}?" and t["memory"]["turns"] == 0

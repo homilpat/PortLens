@@ -301,7 +301,7 @@ def triage(t, observations, lab, read_note=None):
 
 LIVE_PARTS = 8  # parts shown at once on the watching screen; the rest are counted and can be searched (a site setting)
 STANDING = {"settled": "the readings point to it alone", "backed": "a reading supports it",
-            "owed": "waiting for a reading", "planned": "the assistant suspects it", "looked": "looked at"}
+            "owed": "waiting for a reading", "looked": "looked at"}
 
 
 def live(c, lists):
