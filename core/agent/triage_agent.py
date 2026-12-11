@@ -121,8 +121,8 @@ You have four tools:
   reasoning, shown as yours).
 
 How to work:
-- When a goal and a plan for this turn are given above, they were checked against the knowledge graph: carry
-  them out with the four tools, and change course when a look-up or their answer changes the picture.
+- Keep what they saw, heard, smelled or measured (symptoms: evidence) apart from their guess at the cause (a
+  candidate to check, not evidence). Record a part only where the symptom shows itself, not the part they guess.
 - Narrow down before you conclude; prefer a reading that can be checked over an opinion.
 - A refusal means something is false (not in the graph, not what they said, ruled out by a reading a person took):
   choose another step. "Not accepted yet" means a reading can still confirm or rule it out: ask for it. If the
@@ -167,7 +167,6 @@ class Session:
         self.normal = repo.observation_keys(db)   # once per turn: the prefetch, planner, board and tools share it
         self.searched = {}   # meaning searches this turn, by their words (see search)
         self._leaves_cache = {}   # (reading, causes) -> leaves(); depends only on the graph view, not the readings
-        self.understood = None   # this turn's checked plan and what was seen versus guessed (see _plan_turn)
         self.scored = engine.score_causes(self.matrix, observations, self.normal)
         self.order = sorted(self.matrix)
         # one symptom graph: sign statement -> causes that show it (SHOWS); a measured one names its reading
@@ -1261,14 +1260,17 @@ def _standing(s):
     settled = [c for c in s.order if s.confirmed(c) and not s.refuted(c)]
     shared = [c for c in s.order if s.supported(c) and not s.refuted(c) and c not in settled]
     part = s.state.get("part_picked")
+    widened = getattr(s, "widened", None)   # said once, the turn it happens
+    opened = [f"Every cause on the {widened} was ruled out by a reading, so all parts are open again; what was "
+              "measured still counts. Tell the technician in one short sentence and go on."] if widened else []
     # the part they chose is the frame for everything they say after it: kept last so it is not lost under long lists
     # a manager linked their word to this part while watching: settled, so asking which part again only repeats it
     by_manager = part and any(k.get("kind") == "part" and k.get("means") == part and k.get("by") == "manager"
                               for k in s.site_words)
-    return ([f"A manager confirmed that their words are about the {part}. Only its causes are open. Do not ask which "
+    return opened + ([f"A manager confirmed that their words are about the {part}. Only its causes are open. Do not ask which "
              "part or machine it is again; ask about the fault itself."] if by_manager else
-            [f"The technician chose the part: {part}. Only its causes are open; their words are about it. If you "
-             "think it is another part, ask them."] if part else []) +            ([f"The checked readings settle: {', '.join(s.matrix[c]['title'] for c in settled[:3])}. "
+            [f"The technician chose the part: {part}. Its causes are looked at first; if a reading rules them all "
+             "out, every part is open again. If you think it is another part, ask them."] if part else []) +            ([f"The checked readings settle: {', '.join(s.matrix[c]['title'] for c in settled[:3])}. "
              ] if settled else []) + \
            ([f"The checked readings fit several causes and do not yet tell them apart: "
              f"{', '.join(s.matrix[c]['title'] for c in shared[:5])}."] if shared and not settled else [])
@@ -1294,13 +1296,6 @@ def _conversation(s):
         lines.append("Their words could be about different things on the crane, and do not say which yet: " +
                      "; or ".join(", ".join(g) for g in s.state["meanings"]) + ". Do not settle on one: keep each "
                      "in your plan, or ask them something they can see or hear that tells these apart.")
-    u = s.understood or {}   # this turn's checked plan (see _plan_turn)
-    if u.get("observed"):
-        lines.append("What they directly saw, heard, smelled or measured: " + "; ".join(u["observed"]) + ".")
-    if u.get("guesses"):
-        lines.append("Their own guess at the cause (a guess, not a fact): " + "; ".join(u["guesses"]) + ".")
-    if u.get("goal"):
-        lines.append(f"Goal for this turn: {GOAL_SAID[u['goal']]}.")
     plan = s.state.get("plan")
     if plan:
         left = [s.registry[k]["label"] for k in plan["readings"] if not s.checked(k)]
@@ -1409,12 +1404,6 @@ def _g3(s, call, tools):
     if refusal:
         s.state["g3"] += 1
         return refusal, None
-    # this turn's checked goal is to clear up what their words mean, and they could still mean different things
-    if name in ("conclude", "propose_cause", "not_in_manual") and (s.understood or {}).get("goal") == \
-            "clarify_meaning" and len(s.state.get("meanings") or []) > 1:
-        s.state["g3"] += 1
-        return ("Refused: the goal of this turn is to clarify what the technician's words refer to, and they could "
-                "still be about different things. Ask them first."), None
     if name in LOOKUPS:
         if s.state["looked_up"].get(key) == _known(s):
             s.state["g3"] += 1
@@ -1599,40 +1588,20 @@ def _take_meanings(s, was, got):
         s.trace.append("Their answer made clear what they are talking about.")
 
 
-# the sub-goal of one turn, chosen by the planner and checked in _validate_plan; said in words to the model
-GOALS = ("clarify_meaning", "find_causes", "narrow_causes", "confirm_cause", "conclude")
-GOAL_SAID = {"clarify_meaning": "Clarify what the technician's words refer to",
-             "find_causes": "Find the causes that could fit",
-             "narrow_causes": "Narrow down the causes that could fit",
-             "confirm_cause": "Confirm or rule out the suspected cause",
-             "conclude": "Conclude"}
-
-
-def _validate_plan(s, causes, readings, why, goal=None, meanings=None):
-    """G2 (with G1 on what their words are about), against the graph and without a model; shared by the turn's
-    planner and make_plan. goal None: make_plan's own rules (a plan always names causes).
+def _validate_plan(s, causes, readings, why):
+    """make_plan's checks (G2, with G1 on what their words are about), against the graph and without a model.
     -> (refusal or None, cause ids, reading keys)"""
-    meanings = s.state["meanings"] if meanings is None else meanings
-    if goal is not None and goal not in GOALS:
-        return "Refused: the goal must be one of: " + ", ".join(GOALS) + ".", [], []
+    meanings = s.state["meanings"]
     picked = [s.cause(n) for n in causes] if isinstance(causes, list) else [None]
-    if None in picked or (not picked and (goal is None or goal in ("narrow_causes", "confirm_cause"))):
+    if None in picked or not picked:
         return "Refused: give the numbers of causes from the lists you were shown.", [], []
     picked = list(dict.fromkeys(picked))
     gone = [s.matrix[c]["title"] for c in picked if s.refuted(c)]
     if gone:
         return "Refused: a checked reading already rules out " + ", ".join(gone) + ". Plan without it.", [], []
-    if goal in ("confirm_cause", "conclude"):
-        pending = [x["word"] for x in s.site_words if s.state["site_words"].get(x["word"].lower()) in (None, "asked")]
-        if pending:
-            return (f"Refused: what they mean by '{pending[0]}' is not settled yet. The goal is clarify_meaning "
-                    "first.", [], [])
-        if len(meanings or []) > 1:
-            return ("Refused: the technician's words could be about " + "; or ".join(", ".join(g) for g in meanings)
-                    + ", and they do not say which yet. The goal is clarify_meaning or narrow_causes first.", [], [])
     # G1 on the first understanding: while their words could mean different things, none is left out of the plan
     left = [g for g in meanings or [] if not any(s.matrix[c]["component"] in g for c in picked)]
-    if len(meanings or []) > 1 and left and picked and goal != "clarify_meaning":
+    if len(meanings or []) > 1 and left:
         return ("Refused: the technician's words could also be about " + "; or ".join(", ".join(g) for g in left)
                 + ", and they do not say which yet. Include a cause there too, or ask them something they can "
                 "see or hear that tells these apart.", [], [])
@@ -1645,10 +1614,6 @@ def _validate_plan(s, causes, readings, why, goal=None, meanings=None):
     known = [s.registry[k]["label"] for k in keys if s.checked(k)]
     if known:
         return "Refused: already known: " + ", ".join(known) + ".", [], []
-    said = [s.registry[k]["label"] for k in keys if s.said_instead(k)] if goal is not None else []
-    if said:
-        return ("Refused: they were already asked for " + ", ".join(said) + " and answered in words. Plan without "
-                "it.", [], [])
     # nothing named or looked at yet: every cause not ruled out is what a reading must say something about
     group = list(dict.fromkeys(picked + [c for c in s.live() if c not in picked])) or [
         c for c in s.order if not s.refuted(c)]
@@ -1656,48 +1621,13 @@ def _validate_plan(s, causes, readings, why, goal=None, meanings=None):
     if idle:  # checked against the graph: no result of it would change what is possible
         return ("Refused: " + ", ".join(idle) + " would not tell these causes apart or speak against any of "
                 "them, whatever it shows. check_readings shows what each reading would mean.", [], [])
-    if goal == "conclude":  # the same rule as a proposal: a reading that can still settle it comes first
-        for cid in picked:
-            n = None if s.confirmed(cid) else s.splitter([cid] + s.rivals(cid)) or s.splitter([cid])
-            if n:
-                return (f"Refused: {s.open_readings[n - 1]['label']} (reading {n}) can still confirm or rule out "
-                        f"{s.matrix[cid]['title']}. The goal is confirm_cause or narrow_causes first, with that "
-                        "reading.", [], [])
     if not str(why or "").strip():
         return "Refused: say why.", [], []
     return None, picked, keys
 
 
-def _candidates(s):
-    """Stage 1, without a model: what the graph already links to this turn (the fault code, the readings, the
-    nearest causes and signs to their words), by the numbers the tools take. Nothing is marked as looked at."""
-    by_code = [c for c in s.order if s.fault_code and s.matrix[c]["fault_code"] == s.fault_code]
-    by_reading = [c for c in s.order if c not in by_code and
-                  any(x["cond"] in s.scored[c]["support"] for x in s.own_signs(c))]
-    near = _merge([s.search(q) for q in (s.text, s.answers()) if q.strip()]) or {}
-    by_words = [c for c in near.get("causes", []) if c in s.matrix and c not in by_code + by_reading][:6]
-    plan = [c for c in (s.state.get("plan") or {}).get("causes", []) if c in s.matrix]
-    group = list(dict.fromkeys(by_code + by_reading + by_words + s.seen + plan))
-    lines = []
-    for c in group[:20]:
-        m = s.matrix[c]
-        how = ("fault code" if c in by_code else "a reading points to it" if c in by_reading else
-               "close in meaning to their words" if c in by_words else "looked at earlier")
-        lines.append(f"{s.order.index(c) + 1}. {m['component'] or 'Part not recorded'}: {m['title']} "
-                     f"(fault {m['fault_code']}; {how})" + (" - ruled out by a checked reading" if s.refuted(c) else
-                                                            " - a checked reading supports it" if s.supported(c) else ""))
-    signs = [t for t in near.get("nearest_signs", []) if t in s.signs]
-    if signs:
-        lines.append("Manual signs closest in meaning to their words: " + "; ".join(
-            f'"{t}" ({", ".join(str(s.order.index(c) + 1) for c in s.signs[t])})' for t in signs))
-    live = [c for c in group if not s.refuted(c)] or [c for c in s.order if not s.refuted(c)]
-    reads = [f"{i}. {r['label']} ({r['check']})" for i, r in enumerate(s.open_readings, 1)
-             if not s.checked(r["key"]) and not s.said_instead(r["key"]) and s.tells(r["key"], live)]
-    return lines, reads
-
-
 def _site_words_text(s):
-    """The site wordings found in what they said and where each stands now, for the planner and the agent."""
+    """The site wordings found in what they said and where each stands now, for the agent."""
     told = {None: "ask them whether they mean that, with site_word", "asked": "they answered: record it "
             "with site_word_answer", "yes": "they confirmed it", "no": "they do not mean that; leave it aside"}
     return ("Wordings used on this site (confirmed by a manager, or worked out from this technician's own "
@@ -1707,80 +1637,6 @@ def _site_words_text(s):
            "proposed": ", proposed from their own earlier explanation, not confirmed yet"}[k["by"]]
         + f" ({'settled by a manager: do not ask about it again' if k['by'] == 'manager' and s.state['site_words'].get(k['word'].lower()) == 'yes' else told[s.state['site_words'].get(k['word'].lower())]})"
         for k in s.site_words) + "."
-
-
-def _plan_turn(s, was, open_meaning):
-    """Understand, sub-goal and plan for this turn in one model call, checked by _validate_plan (G1, G2) and asked
-    again at most once with the refusal. -> False when the call gave no plan (the caller reads the meanings as
-    before), else True. A plan refused twice is left out; the four tools' own checks still hold."""
-    parts = sorted({m["component"] for m in s.matrix.values() if m["component"]})
-    causes, reads = _candidates(s)
-    prompt = (plain(_conversation(s)) + "\n\nThe crane's parts:\n" + "\n".join(f"{i}. {p}" for i, p in enumerate(parts, 1))
-              + "\n\nCauses the knowledge graph already links to this (numbers as in the manual):\n"
-              + ("\n".join(causes) or "none yet")
-              + "\n\nReadings that would say something about them:\n" + ("\n".join(reads) or "none")
-              + ("\n\n" + _site_words_text(s) if s.site_words else "")
-              + "\n\nPlan this turn of the diagnosis. Keep what they saw, heard, smelled or measured apart from what "
-              "they guess the cause is. Group the parts their words could be about (one group when it is clear). "
-              "Choose one goal: clarify_meaning (their words could mean different things), find_causes (nothing "
-              "fits yet), narrow_causes (several causes fit), confirm_cause (one cause is suspected and a reading "
-              "can confirm it), conclude (nothing is left to check). Name the causes you suspect and the readings "
-              "that would tell them apart or confirm one, by their numbers above.")
-    props = {"observed": {"type": "array", "items": {"type": "string"},
-                          "description": "what the technician directly saw, heard, smelled or measured; not guesses"},
-             "guesses": {"type": "array", "items": {"type": "string"},
-                         "description": "the technician's own guesses about the cause"},
-             "meanings": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}},
-                          "description": "groups of part numbers their words could refer to; one group when clear"},
-             "goal": {"type": "string", "enum": list(GOALS), "description": "the one goal of this turn"},
-             "causes": {"type": "array", "items": {"type": "integer"}, "description": "suspected cause numbers"},
-             "readings": {"type": "array", "items": {"type": "integer"}, "description": "reading numbers to ask for"},
-             "why": {"type": "string", "description": "one short sentence on why"}}
-
-    def words(x):
-        return [w for w in (re.sub(r"[{}\[\]<>`]", "", " ".join(str(v).split()))[:200]
-                            for v in (x if isinstance(x, list) else [])) if w][:8]
-    note, first, tries = "", None, 0
-    for tries in (1, 2):
-        try:
-            got = s.judge(prompt + note, "plan_turn", "Your plan for this turn of the diagnosis.", props)
-        except Exception:
-            got = None
-        if not isinstance(got, dict) or "goal" not in got:   # no plan (a check that does not plan, or no answer)
-            got = first
-            break
-        groups = [sorted({parts[n - 1] for n in g if isinstance(n, int) and 1 <= n <= len(parts)})
-                  for g in got.get("meanings") or [] if isinstance(g, list)]
-        groups = [g for i, g in enumerate(groups) if g and g not in groups[:i]] or None
-        got = {**got, "meanings": groups if open_meaning else None, "observed": words(got.get("observed")),
-               "guesses": words(got.get("guesses"))}
-        refusal, picked, keys = _validate_plan(s, got.get("causes") or [], got.get("readings") or [], got.get("why"),
-                                               goal=got.get("goal"),
-                                               meanings=(groups or was) if open_meaning else s.state["meanings"])
-        if not refusal:
-            break
-        got = {**got, "refused": True}
-        first = first or got   # a second call without an answer: the first one's understanding is still used
-        note = f"\n\nYour plan was not accepted: {plain(refusal)} Plan again."
-    if got is None:
-        return False
-    if open_meaning:
-        _take_meanings(s, was, got["meanings"])
-    accepted = not got.get("refused")
-    s.state["planner"] = {"tries": tries, "accepted": accepted}
-    s.understood = {"observed": got["observed"], "guesses": got["guesses"], "goal": accepted and got["goal"]}
-    if not accepted:
-        s.trace.append("The plan for this turn did not hold up against the manual twice; the assistant went on "
-                       "step by step instead.")
-        return True
-    why = " ".join(str(got["why"]).split())
-    s.state["plan"] = {"goal": got["goal"], "causes": picked, "readings": keys, "why": why,
-                       "observed": got["observed"], "guesses": got["guesses"]}
-    s.seen += [c for c in picked if c not in s.seen]
-    s.trace.append(("The first plan did not hold up against the manual; it was made again. " if tries > 1 else "")
-                   + f"Plan for this turn: {GOAL_SAID[got['goal']].lower()}"
-                   + (": " + "; ".join(s.matrix[c]["title"].lower() for c in picked) if picked else "") + ".")
-    return True
 
 
 class Stopped(Exception):
@@ -1828,7 +1684,16 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
         if pick:
             s.state["meanings"] = [[pick]]
             s.trace.append(f"They said it is about: {pick.lower()}.")
-    if s.state.get("part_picked") and {m["component"] for m in s.matrix.values()} != {s.state["part_picked"]}:
+    picked = s.state.get("part_picked")
+    if picked and s.matrix and {m["component"] for m in s.matrix.values()} == {picked} and \
+            all(s.refuted(c) for c in s.matrix):
+        # what was measured stays; only the part frame is lifted, so the other parts start with fewer causes
+        s.state.update(part_picked=None, parts_offered=None, meanings=None, widened=picked)
+        s.trace.append(f"Every cause on the {picked.lower()} was ruled out by a reading; all parts are open again.")
+        was = s
+        s = Session(db, model_id, observations, text, list(history), guide_ask, fault_code, s.state, judge or None)
+        s.trace, s.widened = was.trace, picked
+    elif s.state.get("part_picked") and {m["component"] for m in s.matrix.values()} != {s.state["part_picked"]}:
         # the part was just chosen or changed: only its causes from here on
         was = s
         s = Session(db, model_id, observations, text, list(history), guide_ask, fault_code, s.state, judge or None)
@@ -1872,11 +1737,7 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
     if by_reading:
         s.state["meanings"] = shown_by
         s.trace.append("A reading showed what they are talking about.")
-    open_meaning = not by_reading and bool(s.text.strip()) and (was is None or len(was) > 1)
-    # understand, sub-goal and plan in one checked call; a check that gives no plan: the meanings read as before
-    planned = bool(s.judge and (s.text.strip() or s.history or s.fault_code or s.observations)) and \
-        _plan_turn(s, was, open_meaning)
-    if not planned and s.judge and open_meaning:
+    elif s.judge and s.text.strip() and (was is None or len(was) > 1):
         _take_meanings(s, was, _meanings(s))
     bound = llm.bind_tools([t for t in tools if t.name in FOUR], parallel_tool_calls=False)
     deadline = time.monotonic() + DEADLINE

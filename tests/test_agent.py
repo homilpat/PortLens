@@ -994,6 +994,23 @@ def test_after_none_of_these_the_model_reads_what_they_type(db, monkeypatch):
     assert t["memory"]["state"]["part_picked"] == "Hoist brake" and t["question"]["text"] == "Is the disc hot?"
 
 
+def test_a_chosen_part_is_looked_at_first_and_every_part_opens_again_once_its_causes_are_ruled_out(db):
+    """"Probably the brake": its causes first; when every one of them is ruled out, the other parts come back with
+    what was measured kept, instead of ending at "not in the manual"."""
+    probe = agent.Session(db, "PL-CR01", {}, "x", [], None)
+    part = probe.matrix[probe.order[0]]["component"]
+    mine = [c for c in probe.order if probe.matrix[c]["component"] == part]
+    prompts = []
+    llm = Scripted(policy=lambda m: prompts.append(" ".join(str(x.content) for x in m)) or [
+        ("ask_technician", {"question": "Does it hum?"})])
+    t = agent.run(db, "PL-CR01", {}, "x", [{"q": "Which part?", "a": part}], llm=llm,
+                  memory={"state": {"part_picked": part, "tried": mine}})
+    assert t["memory"]["state"]["part_picked"] is None and t["memory"]["state"]["widened"] == part
+    assert any("all parts are open again" in step for step in t["trace"]) and "all parts are open again" in prompts[0]
+    s = agent.Session(db, "PL-CR01", {}, "x", [], None, state=t["memory"]["state"])
+    assert len({m["component"] for m in s.matrix.values()}) > 1
+
+
 def test_record_checks_the_part_but_leaves_the_meaning_to_the_model(db):
     s = agent.Session(db, "PL-STS40", {}, "it's not the hoist brake, it's the gantry brake", [], None)
     record = {t.name: t for t in agent.build_tools(s)}["record"]
