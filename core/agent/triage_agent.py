@@ -191,11 +191,10 @@ class Session:
         # offered = shown as "one of these"; started = the one they began with; shown = steps already given;
         # recheck = asked to read the code again and not answered yet; code = the code they read then
         self.state = {"offered": [], "started": [], "shown": [], "recheck": False, "rechecked": False, "code": None,
-                      "plan": None, "doubt": None, "meanings": None, "clarified": 0, "doubts": {}, "owed": None, "looked_up": {}, "agree": [0, 0], "g3": 0, "site_words": {},
+                      "plan": None, "meanings": None, "clarified": 0, "owed": None, "looked_up": {}, "agree": [0, 0], "g3": 0, "site_words": {},
                       "asked_reading": None, "in_words": {},
                       **copy.deepcopy(state or {})}  # never changes the caller's memory
-        # doubts = how often the technician was asked what they meant by one reading of their words; owed = the
-        # reading the gate asked for before a proposed cause can be accepted
+        # owed = the reading the gate asked for before a proposed cause can be accepted
         # meanings = the different things on the equipment the technician's words could be about (part names per
         # thing), from a separate read; clarified = questions about what they meant, not counted as questions
         self.clarify = False  # this turn found something unclear in what they meant: a question now is about that
@@ -274,10 +273,19 @@ class Session:
         return [o for o in self.order if o != cid and not self.refuted(o)
                 and any(c["key"] in keys for c in self.backing(o))]
 
-    def confirmed(self, cid):
-        """Settled by evidence: a checked reading that, of the causes not ruled out, points to this one only."""
+    def confirmed(self, cid, hand=False):
+        """Settled by evidence: a checked reading that, of the causes not ruled out, points to this one only.
+        hand: only a reading a person took counts (what "confirmed" means to the technician)."""
         others = [o for o in self.order if o != cid and not self.refuted(o)]
-        return any(not any(x["key"] == c["key"] for o in others for x in self.backing(o)) for c in self.backing(cid))
+        return any(not any(x["key"] == c["key"] for o in others for x in self.backing(o))
+                   for c in self.backing(cid) if not hand or self.by_hand(c["key"]))
+
+    def set_aside(self, cid):
+        """Their words speak against it (not a reading a person took): left out of what is still possible while
+        others are, never ruled out; it comes back when a reading backs it or nothing else is left."""
+        return not self.refuted(cid) and not self.supported(cid) and any(
+            c["cond"] in self.scored[cid]["contradict"] and self.checked(c["key"]) and not self.by_hand(c["key"])
+            and (c["cell"] == "ABNORMAL" or c.get("exclusive")) for c in self.matrix[cid]["conditions"])
 
     def by_hand(self, key):
         """A reading a person took, not one understood from their words."""
@@ -297,6 +305,7 @@ class Session:
         technician sees narrows them like a reading does."""
         plan = (self.state.get("plan") or {}).get("causes", [])
         live = [c for c in self.order if not self.refuted(c) and (c in self.seen or c in plan or self.supported(c))]
+        live = [c for c in live if not self.set_aside(c)] or live
         sees = [t for t, yes in self.noted.items() if yes]
         return [c for c in live if self.supported(c) or any(c in self.signs[t] for t in sees)] or live if sees else live
 
@@ -378,12 +387,9 @@ class Session:
     DERIVED = ("matrix", "all_parts", "scored", "order", "signs", "measured", "sign_list", "evidence", "open_readings",
                "_leaves_cache")
 
-    def choose_part(self, part, their_words):
-        """The model judged which part their words are about: checked (their words, a real part), then only that
-        part's causes are open from here on, this turn included. -> a sentence for the model."""
-        quote = " ".join(str(their_words).lower().split())
-        if len(quote) < 2 or quote not in " ".join((self.text + " " + self.answers()).lower().split()):
-            return "Refused: give the technician's own words exactly as they said them."
+    def choose_part(self, part, their_words=""):
+        """The model judged which part their words are about: checked (a real part), then only that part's causes
+        are open from here on, this turn included. -> a sentence for the model."""
         name = next((p for p in self.all_parts if p.lower() == " ".join(str(part).lower().split())), None)
         if not name:
             return "Refused: that is not a part of this equipment. look_up(\"parts\") lists them."
@@ -900,66 +906,20 @@ def build_tools(s):
                 went(node(c), ("reading", r["label"]), "can confirm it")
         return s.finish("narrowing", question={**r, "ask": ask} if ask else r)
 
-    def asked_about(quote, meant):
-        """They were asked about exactly this symptom and the words are from their answer: their answer decides."""
-        last = next((h for h in reversed(s.history) if not h["q"].startswith(NOTED)), None)
-        return s.state.get("doubt") == meant and bool(last) and last["q"] != ASKS and             quote in " ".join(last["a"].lower().split())
-
-    def second_read(quote, meant, also):
-        """G1: a separate read of the technician's own words (never the agent's questions or choice) picks what
-        they mean from the agent's choice and the manual symptoms closest in meaning. -> a refusal, or None."""
-        if not s.judge:
-            return None  # no model to check with (tests, fixed setups): the settle check still asks the technician
-        near = (s.search(quote) or {}).get("nearest_signs", [])
-        options = sorted(dict.fromkeys([meant, *also, *near[:8]]))
-        said = " / ".join([s.text.strip()] + [h["a"] for h in s.history if not h["q"].startswith(NOTED)])
-        try:
-            got = s.judge(f"A port crane technician said, about a fault: \"{said}\"\nThe part to understand: "
-                          f"\"{quote}\"\nWhich of these does that part mean?\n" +
-                          "\n".join(f"{i}. {o}" for i, o in enumerate(options, 1)) + "\n0. none of these",
-                          "meaning", "The number of the option the words mean.", {"number": {"type": "integer"}})
-            n = int(got["number"]) if got else None
-        except Exception:  # the check is a help; without it the agent's reading stands
-            n = None
-        other = options[n - 1] if n is not None and 1 <= n <= len(options) else None
-        if n is not None and other == meant:
-            return None
-        asked = s.state["doubts"].get(meant, 0)
-        s.state["doubts"][meant] = asked + 1
-        if asked:  # they were asked once and their answer did not make it clear: no second question about it
-            s.state["doubt"] = None
-            s.trace.append("Their answer did not make clear what they meant; that reading of their words is left out.")
-            return (f"Not recorded, and do not ask about it again: their answer did not make clear whether they mean "
-                    f"\"{meant}\". Leave it out and use a reading that tells the causes apart (check_readings).")
-        s.state["doubt"] = meant  # not confirmed by the second read, or it could not be done: the technician decides
-        s.clarify = True
-        if n is None:
-            s.trace.append("The second reading of the technician's words could not be done; they are asked.")
-            return (f"Not recorded: what you understood (\"{meant}\") could not be checked. Ask the technician in "
-                    "your own words whether that is what they mean (ask_technician), then record it with their answer.")
-        s.trace.append("A second reading of the technician's words understood them differently; they are asked.")
-        return (f"Not recorded: a second, independent reading of their words understood \"{quote}\" as "
-                + (f"\"{other}\"" if other else "none of the manual's symptoms") + f", not \"{meant}\". Ask the "
-                "technician in your own words which they mean (ask_technician), then record it with their answer.")
-
     @tool
-    def heard_symptom(symptom: str, value: str, their_words: str) -> str:
+    def heard_symptom(symptom: str, value: str, their_words: str = "") -> str:
         """Record or correct a symptom from the technician's own words: a reading or a sign.
         symptom: its number in the lists (in square brackets, or in the readings list), or its name as shown
         under what is known so far.
         value: what their words say: one of the reading's listed values; for a sign: seen, or not seen; empty
         to remove something recorded earlier that they did not mean.
-        their_words: their words exactly as they said them.
+        their_words: the words of theirs it comes from (shown to them with what you recorded).
         For example "the fan runs but pushes no air" for a blower reading that can be "weak airflow". It is
         recorded like a reading you requested, they are shown what you understood, and you go on. For a reading
         that is a number, the value is the range their words describe, as check_readings lists it (for example
         "pads look thick, changed last month" -> "above 5 mm"); it never rules a cause out, unless it is their answer to this reading's own request."""
         if done():
             return done()
-        # the one check on this step: the words must be the technician's, not the model's
-        quote = " ".join(str(their_words).lower().split())
-        if len(quote) < 2 or quote not in " ".join((s.text + " " + s.answers()).lower().split()):
-            return "Refused: give the technician's own words exactly as they said them."
         name = " ".join(str(symptom).lower().split()).strip(' "[]')
         want = " ".join(shown(value).lower().split())
         labels = {s.registry[k]["label"].lower(): k for k in [r["key"] for r in s.open_readings] + list(s.observations)}
@@ -976,41 +936,25 @@ def build_tools(s):
             if want and v is None:
                 return ("Refused: this reading can only be: " + ", ".join(shown(x) for x in values) + "."
                         if values else "Refused: this reading is a number; request it instead.")
-            # their answer, in words, to this very reading's request: what they measured, not a reading of their words
-            answer = s.said_instead(key)
-            measured = bool(want and answer and quote in " ".join(answer.lower().split()))
-            doubt = want and not measured and second_read(quote, f"{label}: {want}", [
-                f"{label}: {x}" for x in ([shown(x) for x in values] or list(ranges))])
-            if doubt:
-                return doubt
+            # they answered this very reading's request in words: that is the reading they took (the conversation
+            # says so, not the wording); they see what was recorded and can correct it
+            measured = bool(want and s.said_instead(key))
             had = s.observations.get(key)
             if (not want and not had) or (want and had and had["value"] == v):
                 return "Refused: nothing changes. Use check_readings to see where things stand."
             if had and s.by_hand(key):  # their words never replace what a person measured; the conflict is shown
                 return (f"Refused: a person took this reading: {s.value(key)}. Their words do not replace it. If they "
                         "think the reading is wrong, tell them: they can take it again and correct it on their screen.")
-            settled = {c for c in s.order if s.confirmed(c) and not s.refuted(c)}
+            aside = {c for c in s.order if s.set_aside(c)}
             if want:
                 s.observations[key] = {"value": v, "status": "CONFIRMED", **({} if measured else {"heard": True}),
                                        **({"said": want} if ranges else {})}
             else:
                 del s.observations[key]
             s.scored = engine.score_causes(s.matrix, s.observations, s.normal)
-            new = [c for c in s.order if s.confirmed(c) and not s.refuted(c) and c not in settled]
-            # their words alone would settle a cause: they are asked once, in the model's own words, before it counts
-            if new and not measured and not asked_about(quote, f"{label}: {(want if ranges else shown(v))}"):
-                s.observations.pop(key, None)
-                if had:
-                    s.observations[key] = had
-                s.scored = engine.score_causes(s.matrix, s.observations, s.normal)
-                s.state["doubt"] = f"{label}: {(want if ranges else shown(v))}"
-                s.clarify = True
-                s.trace.append(f"Understood the technician's words as {label.lower()}: {(want if ranges else shown(v))}; that alone would "
-                               "settle the cause, so they are asked first whether that is what they meant.")
-                return (f"Not recorded yet: {label}: {(want if ranges else shown(v))} alone would settle "
-                        f"{', '.join(s.matrix[c]['title'] for c in new[:3])}. Ask the technician in your own words "
-                        "whether that is what they meant (ask_technician), then record it with their answer.")
-            s.state["doubt"] = None
+            gone = [s.matrix[c]["title"].lower() for c in s.order if s.set_aside(c) and c not in aside]
+            if gone:
+                s.trace.append("Set aside from their words, not ruled out: " + "; ".join(gone) + ".")
             s.heard = [h for h in s.heard if h["key"] != key] + ([{"key": key, "value": v, "heard": not measured}]
                                                                 if want else [])
             if not want:
@@ -1026,11 +970,7 @@ def build_tools(s):
                 return "Refused: for a sign the value is: seen, or: not seen (or empty to remove one recorded earlier)."
             if want and s.noted.get(sign) == (want == "seen"):
                 return "Refused: that is already known. Use check_readings to see where things stand."
-            doubt = want == "seen" and second_read(quote, sign, [])
-            if doubt:
-                return doubt
             s.noted.pop(sign, None)
-            s.state["doubt"] = None
             if want:
                 s.noted[sign] = want == "seen"
             s.heard_signs.append({"q": f'{NOTED} "{sign}"', "a": want or "taken back"})
@@ -1057,7 +997,7 @@ def build_tools(s):
             s.trace.append(f"Proposed {title.lower()}; not accepted because a checked reading rules it out.")
             went(node(cid), ("end", "Refused: a checked reading rules it out"), "proposed")
             return f"Refused: a checked reading rules out {title}. Choose another step."
-        if not s.confirmed(cid):
+        if not s.confirmed(cid, hand=True):
             rivals = s.rivals(cid)  # the readings so far fit these as well: a reading that really splits them
             # fail-closed: while a reading can still confirm or rule it out, it is not accepted, however often it is
             # proposed; a reading taken, or the technician saying they cannot take it, is what lets it through
@@ -1093,7 +1033,7 @@ def build_tools(s):
                            "'approved' AND p.valid_to IS NULL RETURN p {.title, .steps, .preconditions} AS p "
                            "ORDER BY p.id DESC LIMIT 1", {"c": cid})
         said = guide.speak(title.lower(), procs[0]["p"], s.guide_ask) if procs else None
-        stage = "ready" if s.confirmed(cid) else "likely"
+        stage = "ready" if s.confirmed(cid, hand=True) else "likely"
         s.trace.append(f"Proposed {title.lower()}; accepted" +
                        (" (confirmed by a checked reading)." if stage == "ready" else " (from the description only)."))
         went(node(cid), ("end", "Accepted: confirmed by a checked reading" if stage == "ready" else
@@ -1262,9 +1202,9 @@ def build_tools(s):
         return use("ask_technician", question=question, choices=choices)
 
     @tool
-    def record(their_words: str, about: str, value: str = "") -> str:
+    def record(about: str, value: str = "", their_words: str = "") -> str:
         """Record what the technician's words mean, in your judgement; it is shown to them. Does not end the turn.
-        their_words: their words exactly as they said them (checked).
+        their_words: the words of theirs it comes from (shown to them with what you recorded).
         about: "part" (value: the part they are talking about, as listed by look_up("parts")) /
                "word <their word>" (value: yes or no - whether they mean what the site wording stands for) /
                a reading or sign, by its number or name (value: one of its values, or for a number the range their
@@ -1520,7 +1460,9 @@ def _board(s):
                         "needs": _expects(why, s.registry)})
     return {"remaining": [{"cause": c, "part": s.matrix[c]["component"], "title": s.matrix[c]["title"],
                            "status": status(c)} for c in live],
-            "ruled_out": out, "path": s.path, "pointed": s.state.get("pointed"),
+            "ruled_out": out, "set_aside": [{"cause": c, "title": s.matrix[c]["title"]} for c in s.order
+                                            if s.set_aside(c) and (c in s.seen or c in plan)],
+            "path": s.path, "pointed": s.state.get("pointed"),
             "owed": owed and s.registry[owed[1]]["label"],
             "next": [{"reading": n, "label": s.open_readings[n - 1]["label"], "results": [
                 [label, points, against] for label, points, against in s.leaves(s.open_readings[n - 1]["key"], live)]}
@@ -1549,6 +1491,10 @@ def _board_text(s, b):
         lines.append("Ruled out by a reading a person took: " + "; ".join(
             f"{num(r['cause'])}. {r['title']} ({r['reading']} was {r['was']}; this cause needs {r['needs']})"
             for r in b["ruled_out"]) + ".")
+    if b.get("set_aside"):
+        lines.append("Set aside because their words speak against it (not ruled out; it comes back if a reading "
+                     "backs it or nothing else is left): " + "; ".join(f"{num(r['cause'])}. {r['title']}"
+                                                                       for r in b["set_aside"]) + ".")
     for x in b["next"]:
         told = [f"{label}: " + ", ".join(filter(None, [
             points and "points to " + ", ".join(str(num(c)) for c in points),

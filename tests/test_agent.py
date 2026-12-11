@@ -516,19 +516,12 @@ def test_symptoms_said_in_the_technicians_own_words_count_like_a_reading_that_wa
     readings = {}
     t = agent.run(db, "PL-CR01", readings, words, llm=steps(
         ("check_readings", {}),
-        brake("the brake signal is broken"),                                  # not what they said: refused
-        brake("the brake light says one thing and the brake does another"),   # alone it would settle the cause
-        ("ask_technician", {"question": "Do you mean the brake does not follow the command?"})))
-    assert t["stage"] == "narrowing" and "brake_status" not in readings and not t["heard"]
-    assert any("that alone would settle the cause" in step for step in t["trace"])
-    # they were asked, in the model's own words, and their answer is what records it
-    history = [{"q": t["question"]["text"], "a": "yes that is it"}]
-    t = agent.run(db, "PL-CR01", readings, words, history, memory=t["memory"], llm=steps(
-        brake("yes that is it"), ("list_manual_causes", {}),
-        lambda m: ("propose_cause", {"cause_number": number(m, "Brake not releasing"), "reason": "Signal and command differ."})))
-    assert t["stage"] == "ready" and t["cause"]["title"] == "Brake not releasing"
+        brake("the brake light says one thing and the brake does another"),   # recorded at once, not asked back
+        lambda m: ("propose_cause", {"cause_number": number(m, "Brake not releasing"), "reason": "Signal and command differ."}),
+        ("ask_technician", {"question": "Does it shudder?"})))
     assert t["heard"] == [{"key": "brake_status", "value": "mismatch", "heard": True}]   # marked: from words, not measured
-    assert readings["brake_status"]["value"] == "mismatch"
+    assert readings["brake_status"]["value"] == "mismatch" and t["stage"] != "ready"     # words alone never confirm
+    assert not any("asked first whether that is what they meant" in step for step in t["trace"])
     # they say it is not what they meant, in their own words: corrected, and it uses up no question
     said = [{"q": agent.ASKS, "a": "No, the brake is fine. That is not what I meant."}]
     t = agent.run(db, "PL-CR01", readings, words, said, llm=steps(
@@ -577,36 +570,14 @@ def test_harness_checks_the_plan_the_meaning_and_the_sentence_against_the_graph(
     assert "Possible results:" in verdicts[0] and not t["question"].get("ask")
     assert any("plain wording was used" in step for step in t["trace"])
 
-    # G1: the second read means something else: not recorded, the technician is asked; their answer decides
-    said = "the brake light says one thing and the brake does another"
-    other = lambda prompt, name, description, properties: {"number": 0}             # noqa: E731
+    # what is understood from their words is not read again by a second model call: it is shown to them instead
+    asked = []
     readings = {}
-    t = agent.run(db, "PL-CR01", readings, said, judge=other, llm=steps(
-        ("check_readings", {}),
-        ("heard_symptom", {"symptom": "Brake", "value": "mismatch", "their_words": said}),
-        ("ask_technician", {"question": "Do you mean the brake does not follow the command?"})))
-    assert "brake_status" not in readings and any("understood them differently" in step for step in t["trace"])
-    # asking is not enough: the second read looks again at their answer, and only agreement records it
-    history = [{"q": t["question"]["text"], "a": "yes it does not follow"}]
-    again = steps(("heard_symptom", {"symptom": "Brake", "value": "mismatch", "their_words": "yes it does not follow"}),
-                  ("ask_technician", {"question": "Does it shudder?"}))
-    t2 = agent.run(db, "PL-CR01", readings, said, history, memory={"state": t["memory"]["state"]}, judge=other, llm=again)
-    assert "brake_status" not in readings
-    agree = lambda prompt, name, description, properties: {                          # noqa: E731
-        "number": next(int(ln.split(".")[0]) for ln in prompt.splitlines() if ln.endswith("Brake: mismatch"))}
-    t2 = agent.run(db, "PL-CR01", readings, said, history, memory={"state": t["memory"]["state"]}, judge=agree,
-                   llm=steps(("heard_symptom", {"symptom": "Brake", "value": "mismatch", "their_words": "yes it does not follow"}),
-                             ("ask_technician", {"question": "Does it shudder?"})))
-    assert readings["brake_status"]["value"] == "mismatch"
-
-    # the check itself cannot be done (server down, no answer in the tool's fields): the technician is asked, and a
-    # question the agent wrote is replaced by the plain wording; nothing goes through unchecked
-    down = lambda prompt, name, description, properties: None                        # noqa: E731
-    readings = {}
-    t = agent.run(db, "PL-CR01", readings, said, judge=down, llm=steps(
-        ("heard_symptom", {"symptom": "Brake", "value": "mismatch", "their_words": said}),
-        ("ask_technician", {"question": "Do you mean the brake does not follow the command?"})))
-    assert "brake_status" not in readings and any("could not be done; they are asked" in s for s in t["trace"])
+    agent.run(db, "PL-CR01", readings, said := "the brake light says one thing and the brake does another",
+              judge=lambda *a: asked.append(a[1]), llm=steps(
+                  ("heard_symptom", {"symptom": "Brake", "value": "mismatch", "their_words": said}),
+                  ("ask_technician", {"question": "Does it shudder?"})))
+    assert readings["brake_status"]["value"] == "mismatch" and "meaning" not in asked
 
 
 def test_words_that_could_mean_two_things_keep_both_open_and_asking_about_them_is_not_counted(db):
@@ -707,18 +678,17 @@ def test_what_was_understood_from_words_never_rules_a_cause_out_or_replaces_a_me
     assert t["trace"] and not t["heard"]       # refused: a person's reading stands
 
 
-def test_a_reading_of_their_words_is_asked_about_once_then_left_out(db):
-    said = "the brake light says one thing and the brake does another"
-    other = lambda prompt, name, description, properties: {"number": 0}                # noqa: E731
-    got = []
-    llm = Scripted(policy=lambda m: [("heard_symptom", {"symptom": "Brake", "value": "mismatch", "their_words": said})]
-                   if not results(m) else got.append(results(m)[-1]) or [("ask_technician", {"question": "Brake?"})])
-    t = agent.run(db, "PL-CR01", {}, said, judge=other, llm=llm)
-    history = [{"q": t["question"]["text"], "a": "dunno"}]
-    t = agent.run(db, "PL-CR01", {}, said, history, judge=other, llm=llm,
-                  memory={"state": t["memory"]["state"], "turns": t["memory"]["turns"]})
-    assert got[0].startswith("Not recorded: a second") and got[1].startswith("Not recorded, and do not ask about it again")
-    assert t["memory"]["turns"] == 1           # the first was about their meaning; the second counts
+def test_words_that_speak_against_a_cause_set_it_aside_and_it_comes_back_when_nothing_else_is_left(db):
+    probe = agent.Session(db, "PL-CR01", {}, "", [], None)
+    cid = next(c for c in probe.order if probe.matrix[c]["title"] == "Brake not releasing")
+    other = next(c for c in probe.order if probe.matrix[c]["title"] == "Cooling fan failure")
+    normal = repo.observation_keys(db)["brake_status"]["value"]
+    s = agent.Session(db, "PL-CR01", {"brake_status": {"value": normal, "status": "CONFIRMED", "heard": True}},
+                      "", [], None)
+    s.seen = [cid, other]
+    assert s.set_aside(cid) and not s.refuted(cid) and s.live() == [other]   # fewer causes to tell apart
+    s.seen = [cid]
+    assert s.live() == [cid]                                                 # nothing else left: it is back
 
 
 def test_without_a_model_answer_the_next_reading_comes_from_the_graph_and_the_plan_is_kept(db):
@@ -1024,11 +994,9 @@ def test_after_none_of_these_the_model_reads_what_they_type(db, monkeypatch):
     assert t["memory"]["state"]["part_picked"] == "Hoist brake" and t["question"]["text"] == "Is the disc hot?"
 
 
-def test_record_checks_their_words_and_the_part_but_leaves_the_meaning_to_the_model(db):
+def test_record_checks_the_part_but_leaves_the_meaning_to_the_model(db):
     s = agent.Session(db, "PL-STS40", {}, "it's not the hoist brake, it's the gantry brake", [], None)
     record = {t.name: t for t in agent.build_tools(s)}["record"]
-    assert record.invoke({"their_words": "the gantry brake is hot", "about": "part",
-                          "value": "Gantry brake"}).startswith("Refused: give the technician's own words")
     assert record.invoke({"their_words": "it's the gantry brake", "about": "part",
                           "value": "Gantry thing"}).startswith("Refused: that is not a part")
     assert record.invoke({"their_words": "it's the gantry brake", "about": "part",
