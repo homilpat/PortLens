@@ -953,7 +953,7 @@ def build_tools(s):
         For example "the fan runs but pushes no air" for a blower reading that can be "weak airflow". It is
         recorded like a reading you requested, they are shown what you understood, and you go on. For a reading
         that is a number, the value is the range their words describe, as check_readings lists it (for example
-        "pads look thick, changed last month" -> "above 5 mm"); it never rules a cause out."""
+        "pads look thick, changed last month" -> "above 5 mm"); it never rules a cause out, unless it is their answer to this reading's own request."""
         if done():
             return done()
         # the one check on this step: the words must be the technician's, not the model's
@@ -976,8 +976,11 @@ def build_tools(s):
             if want and v is None:
                 return ("Refused: this reading can only be: " + ", ".join(shown(x) for x in values) + "."
                         if values else "Refused: this reading is a number; request it instead.")
-            doubt = want and second_read(quote, f"{label}: {want}", [f"{label}: {x}" for x in
-                                                                     ([shown(x) for x in values] or list(ranges))])
+            # their answer, in words, to this very reading's request: what they measured, not a reading of their words
+            answer = s.said_instead(key)
+            measured = bool(want and answer and quote in " ".join(answer.lower().split()))
+            doubt = want and not measured and second_read(quote, f"{label}: {want}", [
+                f"{label}: {x}" for x in ([shown(x) for x in values] or list(ranges))])
             if doubt:
                 return doubt
             had = s.observations.get(key)
@@ -988,14 +991,14 @@ def build_tools(s):
                         "think the reading is wrong, tell them: they can take it again and correct it on their screen.")
             settled = {c for c in s.order if s.confirmed(c) and not s.refuted(c)}
             if want:
-                s.observations[key] = {"value": v, "status": "CONFIRMED", "heard": True,
+                s.observations[key] = {"value": v, "status": "CONFIRMED", **({} if measured else {"heard": True}),
                                        **({"said": want} if ranges else {})}
             else:
                 del s.observations[key]
             s.scored = engine.score_causes(s.matrix, s.observations, s.normal)
             new = [c for c in s.order if s.confirmed(c) and not s.refuted(c) and c not in settled]
             # their words alone would settle a cause: they are asked once, in the model's own words, before it counts
-            if new and not asked_about(quote, f"{label}: {(want if ranges else shown(v))}"):
+            if new and not measured and not asked_about(quote, f"{label}: {(want if ranges else shown(v))}"):
                 s.observations.pop(key, None)
                 if had:
                     s.observations[key] = had
@@ -1008,10 +1011,12 @@ def build_tools(s):
                         f"{', '.join(s.matrix[c]['title'] for c in new[:3])}. Ask the technician in your own words "
                         "whether that is what they meant (ask_technician), then record it with their answer.")
             s.state["doubt"] = None
-            s.heard = [h for h in s.heard if h["key"] != key] + ([{"key": key, "value": v, "heard": True}] if want else [])
+            s.heard = [h for h in s.heard if h["key"] != key] + ([{"key": key, "value": v, "heard": not measured}]
+                                                                if want else [])
             if not want:
                 s.unheard.append(key)
             s.trace.append((f"Corrected from the technician's words: {label.lower()}" if had else
+                            f"Their answer gave the reading they took: {label.lower()}" if measured else
                             f"Understood from the technician's words: {label.lower()}")
                            + (f": {(want if ranges else shown(v))}." if want else " (removed)."))
             return (f"Recorded from their words: {label}: {(want if ranges else shown(v))}." if want else "Removed.") + \
