@@ -1559,23 +1559,17 @@ def _start_parts(s, db, model_id, query):
 
 
 def _meanings(s):
-    """G1 on the first understanding: a separate read of the technician's own words (never the agent's) lists the
-    different things on the equipment they could be about, each as its parts. Run every turn until one is left, so
-    an answer that does not tell them apart leaves them all open. -> [[part, ...], ...] or None: no check."""
-    parts = sorted({m["component"] for m in s.matrix.values() if m["component"]})
-    said = " / ".join([s.text.strip()] + [h["a"] for h in s.history if not h["q"].startswith(NOTED) and h["q"] != ASKS])
-    try:
-        got = s.judge(f"A port crane technician said, about a fault: \"{said}\"\nWhat on the crane could they be "
-                      "talking about? The crane's parts:\n" + "\n".join(f"{i}. {p}" for i, p in enumerate(parts, 1)) +
-                      "\nGive one group for each different thing their words could refer to, each group with the "
-                      "numbers of the parts that belong to that thing. One group when it is clear what they mean.",
-                      "meanings", "The different things the words could refer to.",
-                      {"meanings": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}}}})
-        groups = [sorted({parts[n - 1] for n in g if isinstance(n, int) and 1 <= n <= len(parts)})
-                  for g in got["meanings"]]
-    except Exception:  # no answer in the tool's fields: nothing is known about it, the agent's reading stands
+    """G1 on the first understanding, without a model call: the causes closest in meaning to the technician's own
+    words (never the agent's) lie on different parts when those words could be about different things; one group
+    per part. Run every turn until one is left. The agent reads their words itself and decides what to ask.
+    -> [[part], ...] (one group when it is clear), or None when nothing is close enough to say."""
+    said = " ".join([s.text.strip()] + [h["a"] for h in s.history if not h["q"].startswith(NOTED) and h["q"] != ASKS])
+    ranked = sorted((s.search(said) or {}).get("scores", {}).items(), key=lambda x: -x[1])
+    if not ranked or ranked[0][1] < MIN:
         return None
-    return [g for i, g in enumerate(groups) if g and g not in groups[:i]] or None
+    parts = dict.fromkeys(s.matrix[c]["component"] for c, v in ranked
+                          if c in s.matrix and s.matrix[c]["component"] and v >= ranked[0][1] - SPREAD)
+    return [[p] for p in parts] or None
 
 
 def _take_meanings(s, was, got):

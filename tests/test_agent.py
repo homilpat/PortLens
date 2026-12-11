@@ -580,18 +580,25 @@ def test_harness_checks_the_plan_the_meaning_and_the_sentence_against_the_graph(
     assert readings["brake_status"]["value"] == "mismatch" and "meaning" not in asked
 
 
-def test_words_that_could_mean_two_things_keep_both_open_and_asking_about_them_is_not_counted(db):
-    """G1 on the first understanding: a separate read lists what the words could be about; while it is more than one
-    thing, a plan leaving one out is refused, and a question about what they meant does not use up a question."""
+def test_words_that_could_mean_two_things_keep_both_open_and_asking_about_them_is_not_counted(db, monkeypatch):
+    """G1 on the first understanding, without a model call: when the causes closest in meaning to their words lie on
+    two parts, both stay open; a plan leaving one out is refused, and a question about what they meant is free."""
     words = "the lift will not go"
     probe = agent.Session(db, "PL-CR01", {}, words, [], None)
     parts = sorted({m["component"] for m in probe.matrix.values() if m["component"]})
     on = {p: probe.order.index(next(c for c in probe.order if probe.matrix[c]["component"] == p)) + 1 for p in parts[:2]}
     reads = []
 
-    def two(prompt, name, description, properties):  # the separate read: two different things, then one
+    def near(*on_parts):   # the meaning search: the closest causes lie on these parts
+        top = {c: 0.85 for c in probe.order if probe.matrix[c]["component"] in on_parts}
+        monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: {
+            "causes": list(top), "signs": {}, "symptoms": [], "nearest_signs": [],
+            "scores": {**{c: 0.5 for c in probe.order}, **top}})
+
+    def two(prompt, name, description, properties):  # a model is there; no separate read of the words is asked
         reads.append(name)
-        return {"meanings": [[1], [2]]} if name == "meanings" else None
+        return None
+    near(parts[0], parts[1])
 
     def steps(*calls):
         it = iter(calls)
@@ -600,7 +607,7 @@ def test_words_that_could_mean_two_things_keep_both_open_and_asking_about_them_i
     plan_one = ("make_plan", {"causes": [on[parts[0]]], "readings": [], "why": "it fits"})
     t = agent.run(db, "PL-CR01", {}, words, judge=two, llm=steps(
         ("list_manual_causes", {}), plan_one, ("ask_technician", {"question": "Is it the one people ride in?"})))
-    assert "meanings" in reads and t["memory"]["turns"] == 0           # the question about their meaning is free
+    assert "meanings" not in reads and t["memory"]["turns"] == 0       # the question about their meaning is free
     assert t["memory"]["state"]["clarified"] == 1 and not t["memory"]["state"]["plan"]
     assert any("more than one thing" in step for step in t["trace"])
 
@@ -611,13 +618,14 @@ def test_words_that_could_mean_two_things_keep_both_open_and_asking_about_them_i
     assert not t2["memory"]["state"]["plan"]
 
     # their answer makes it clear: one thing, the plan goes through, and questions count again
-    one = lambda prompt, name, description, properties: {"meanings": [[1]]}   # noqa: E731
-    t3 = agent.run(db, "PL-CR01", {}, words, history, judge=one, llm=steps(
+    near(parts[0])
+    t3 = agent.run(db, "PL-CR01", {}, words, history, judge=two, llm=steps(
         plan_one, ("ask_technician", {"question": "Does it shudder?"})), memory={"state": t["memory"]["state"], "turns": 0})
     assert t3["memory"]["state"]["plan"] and t3["memory"]["turns"] == 1
     assert any("made clear" in step for step in t3["trace"])
 
     # free questions about their meaning are capped; after that they count like any other
+    near(parts[0], parts[1])
     capped = {**t["memory"]["state"], "clarified": agent.MAX_CLARIFY}
     t4 = agent.run(db, "PL-CR01", {}, words, history, judge=two, llm=steps(
         ("ask_technician", {"question": "Which one?"})), memory={"state": capped, "turns": 0})
