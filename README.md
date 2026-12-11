@@ -28,6 +28,7 @@ PortLens runs entirely inside the site network on a local server (with an open-w
 
 - **Technicians** describe faults in plain, informal words (or upload a photo of a drive fault screen, with a vision-capable model) in a clean role-specific chat UI.
 - **The model decides** what to look up, ask, record, and propose through four tools (`look_up`, `ask`, `record`, `conclude`), while **the Relate knowledge graph deterministically verifies every step** (fail-closed): manual causes only, confirmed readings rule out causes, checkable readings cannot be bypassed, live-equipment/bypass instructions are refused, and approved manual repair procedures are shown **word for word** (never rewritten by an LLM). Code checks facts only; the order of steps is the model's. When the technician's words do not point clearly to one part, the graph tells the model which parts they could mean, and the model decides whether to ask.
+- **A value heard in the technician's words never rules a cause out on its own:** it sets causes aside until they tap **I measured this**. A repair that did not fix the fault sets its cause aside instead of ruling it out. Accepting the cause is a server record (who, which turn, which repair version, which readings) in the audit chain, and the repair steps come with it.
 - **Technicians see each step in plain words while a turn runs** ("Looked at the causes for: elevator…"), streamed live over SSE, never internal codes.
 - **Records managers** watch live conversations, pause the assistant mid-turn, link site slang to real equipment parts or manual signs in real time, and let the turn re-run on the updated graph.
 - **Verified repairs become reusable knowledge** only after before/after readings are recorded and a records manager *who did not perform the repair* approves promotion (two-person rule). Past experience is reused only when equipment model and conditions match, with bounded influence, automatic recurrence decay/quarantine, revocation, and a tamper-evident SHA-256 audit chain.
@@ -123,6 +124,20 @@ PORTLENS_TRACE_FILE=calls.jsonl   # optional: one line per model call (seconds, 
 
 Then start the server with the same `uvicorn` command above.
 
+### Running at a site (production mode)
+
+```bash
+PORTLENS_PRODUCTION=1        # refuses to start over plain http, with a model or Langfuse host off the site network,
+PORTLENS_HTTPS=1             #   and never merges the synthetic manuals
+PORTLENS_SEED=path/to/the-site-manuals.json   # the site's own approved manuals
+PORTLENS_TURNS_AT_ONCE=4     # turns running at once (every model call of a turn is inside one); more wait,
+PORTLENS_QUEUE_SECONDS=20    #   then are told the assistant is busy
+PORTLENS_BACKUP_HOURS=6      # versioned backups of the graph, every technician's word file and the photos
+PORTLENS_BACKUP_KEEP=14
+```
+
+`/api/alive` answers without touching the store or the model; `/api/health` is ready only when the records are intact, storage is not full and the model server answers. Turn an account off with `python scripts/create_user.py <name> disable` (server stopped; the restart ends its sessions). Measure a model before it goes live with `python scripts/eval_agent.py --model PL-STS40 --script data/synthetic/eval/technician-PL-STS40.json --min-accuracy 0.9 --max-wrong-confident 0.01 --max-p95-turn-seconds 30 --json results.json`, which exits non-zero when a threshold is missed.
+
 ---
 
 ## Where the Data Lives
@@ -188,6 +203,7 @@ See [benchmarks/results.md](benchmarks/results.md) for the per-scenario breakdow
 
 - **Single-writer store:** `uvicorn` runs with 1 worker process because embedded Relate allows one writer process per `.rl` file.
 - **Synthetic data:** All manuals, equipment models, and calibration benchmarks are synthetic; real terminal deployments require importing the OEM's approved manuals and tuning site thresholds.
+- **Before a site goes live (not done here):** run the evaluator against the site's own on-site model with independently labelled cases, load-test the server at the expected number of technicians, set the queue and slot limits from that test, and restore a backup once on a spare machine. The limits above are starting values, not measured ones.
 - **Planned next:** Offline voice input on the edge server (Whisper), site-level photo enable/disable policy, and DOCX/PDF report exports alongside tamper-checked HTML.
 
 ---
