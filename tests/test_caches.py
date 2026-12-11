@@ -52,3 +52,25 @@ def test_a_server_that_accepts_only_auto_is_not_asked_the_forced_way_twice(monke
     assert vlm.judge("p", "r", "d", {"x": {"type": "string"}}) == {"x": "1"}
     assert vlm.judge("p", "r", "d", {"x": {"type": "string"}}) == {"x": "1"}
     assert forced == [1]
+
+
+def test_every_model_call_is_one_line_in_the_local_trace_file(monkeypatch, tmp_path):
+    import json
+    import uuid
+    from langchain_core.messages import HumanMessage
+    from langchain_core.outputs import ChatGeneration, LLMResult
+    path = tmp_path / "calls.jsonl"
+    monkeypatch.setenv("PORTLENS_TRACE_FILE", str(path))
+    log = vlm._call_log()[0]
+    run = uuid.uuid4()
+    log.on_chat_model_start({}, [[HumanMessage("hi")]], run_id=run,
+                            invocation_params={"tools": [{"function": {"name": "verdict"}}]})
+    log.on_llm_end(LLMResult(generations=[[ChatGeneration(message=AIMessage(content="", tool_calls=[
+        {"name": "verdict", "args": {}, "id": "1"}]))]], llm_output={"token_usage": {"total_tokens": 9}}), run_id=run)
+    log.on_chat_model_start({}, [[HumanMessage("hi")]], run_id=run)
+    log.on_llm_error(TimeoutError(), run_id=run)
+    rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()]
+    assert rows[0]["check"] == "verdict" and rows[0]["chose"] == ["verdict"] and rows[0]["tokens"]["total_tokens"] == 9
+    assert rows[1]["error"] == "TimeoutError"
+    monkeypatch.delenv("PORTLENS_TRACE_FILE")
+    assert vlm._call_log() is None

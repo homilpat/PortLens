@@ -47,7 +47,9 @@ def chat_model():
     if key not in _CLIENTS:
         from langchain_openai import ChatOpenAI
         _CLIENTS.clear()   # a changed setting replaces the old client
-        _CLIENTS[key] = ChatOpenAI(base_url=key[0], api_key=key[1], model=key[2], temperature=0, timeout=key[3])
+        # one retry: a stalled call is cut at the timeout and sent once more, not waited out three times
+        _CLIENTS[key] = ChatOpenAI(base_url=key[0], api_key=key[1], model=key[2], temperature=0, timeout=key[3],
+                                   max_retries=1, callbacks=_call_log())
     return _CLIENTS[key]
 
 
@@ -75,6 +77,48 @@ def judge(prompt, name, description, properties):
         msg = llm.bind_tools([tool]).invoke(f"{prompt}\nAnswer only by calling the tool {name}.")
     calls = [c for c in (getattr(msg, "tool_calls", None) or []) if c.get("name") == name]
     return calls[0]["args"] if calls else None
+
+
+def _call_log():
+    """PORTLENS_TRACE_FILE: every model call (the agent's steps and every check) as one JSON line on this machine:
+    when, how long, tokens, the tools offered and chosen, or the error; retries of the client are logged there too."""
+    path = os.environ.get("PORTLENS_TRACE_FILE")
+    if not path:
+        return None
+    import logging
+    import threading
+    import time
+    from langchain_core.callbacks import BaseCallbackHandler
+    log = logging.getLogger("openai._base_client")   # the client's own "Retrying request" lines
+    if not any(getattr(h, "baseFilename", None) == os.path.abspath(path) for h in log.handlers):
+        h = logging.FileHandler(path, encoding="utf-8")
+        h.setFormatter(logging.Formatter('{"at": "%(asctime)s", "client": "%(message)s"}'))
+        log.addHandler(h)
+        log.setLevel(logging.INFO)
+    lock, started = threading.Lock(), {}
+
+    def write(row):
+        with lock, open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(row, default=str) + "\n")
+
+    class CallLog(BaseCallbackHandler):
+        def on_chat_model_start(self, serialized, messages, *, run_id, invocation_params=None, **kw):
+            tools = [x.get("function", {}).get("name") for x in (invocation_params or {}).get("tools") or []]
+            started[run_id] = (time.time(), tools, sum(len(str(m.content)) for ms in messages for m in ms))
+
+        def on_llm_end(self, response, *, run_id, **kw):
+            t0, tools, chars = started.pop(run_id, (time.time(), [], 0))
+            msg = getattr(response.generations[0][0], "message", None)
+            write({"at": time.strftime("%H:%M:%S"), "seconds": round(time.time() - t0, 1), "prompt_chars": chars,
+                   "tools_offered": len(tools), "check": tools[0] if len(tools) == 1 else None,
+                   "chose": [c["name"] for c in getattr(msg, "tool_calls", None) or []],
+                   "tokens": (response.llm_output or {}).get("token_usage")})
+
+        def on_llm_error(self, error, *, run_id, **kw):
+            t0, tools, _ = started.pop(run_id, (time.time(), [], 0))
+            write({"at": time.strftime("%H:%M:%S"), "seconds": round(time.time() - t0, 1),
+                   "check": tools[0] if len(tools) == 1 else None, "error": type(error).__name__})
+    return [CallLog()]
 
 
 def tracing():

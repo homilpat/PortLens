@@ -403,7 +403,7 @@ def create_app(store_path=None, seed_path=None):
         return {**incident_view(iid), "notes": notes}
 
     def triage_view(asset_id, typed, read, note=None, text="", answers=(), fault_code=None, memory=None, owner=None,
-                    stopped=None, excluded=()):
+                    stopped=None, excluded=(), progress=None):
         model = db.query("MATCH (e:Equipment {asset_id: $a}) RETURN e.model_id AS m", {"a": asset_id})
         if not model:
             raise DomainError("not_found", "This equipment is not registered.")
@@ -422,7 +422,7 @@ def create_app(store_path=None, seed_path=None):
         # the agent chooses its own steps; without a model the fixed steps answer
         t = triage_agent.run(db, model[0]["m"], obs, text, history, callbacks=vlm.tracing(), fault_code=fault_code,
                              memory=memory, owner=owner, stopped=stopped,
-                             excluded=list(excluded))
+                             excluded=list(excluded), progress=progress)
         view = presenter.triage(t, obs, presenter.labels(db), note)
         # what was taken from the technician's own words this turn, so they can say at once that it is wrong
         view["understood"] = presenter.understood(t, presenter.labels(db))
@@ -539,6 +539,35 @@ def create_app(store_path=None, seed_path=None):
         wording.approve(db, a, model, body.word, body.kind, body.target)
         return {"view": {"message": f"Saved. From now on the assistant knows what \"{' '.join(body.word.split())}\" means."}}
 
+    working, working_changed = {}, threading.Condition()   # technician -> steps of the turn running now
+
+    def told(user, line=None):
+        """A step of their running turn (None: a new turn starts), for the progress stream."""
+        with working_changed:
+            working[user] = [] if line is None else working.get(user, []) + [line]
+            working_changed.notify_all()
+
+    def steps_since(user, seen, timeout=20):
+        with working_changed:
+            working_changed.wait_for(lambda: len(working.get(user, [])) != seen, timeout)
+            return list(working.get(user, []))
+
+    @app.get("/api/triage/progress")
+    def triage_progress(request: Request, a=Depends(actor)):
+        """While their turn runs, each step the assistant takes, in plain words, as server-sent events."""
+        async def events():
+            seen = len(working.get(a["username"], []))
+            while not await request.is_disconnected():
+                now = await asyncio.to_thread(steps_since, a["username"], seen)
+                if len(now) < seen:   # a new turn started
+                    seen = 0
+                for line in now[seen:]:
+                    yield "data: " + json.dumps({"step": line}) + "\n\n"
+                if len(now) == seen:
+                    yield ": still here\n\n"
+                seen = len(now)
+        return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
     @app.post("/api/triage")
     def triage(body: TriageIn, tasks: BackgroundTasks, a=Depends(actor)):
         # the description is read for readings on the first turn only; later turns carry them in body.readings
@@ -559,10 +588,12 @@ def create_app(store_path=None, seed_path=None):
         stopped = conversation.start_turn(db, a["username"], cid, request, before["memory"]) if before else None
         if before and before.get("paused_by"):  # stopped by a manager: nothing is asked of the model meanwhile
             raise DomainError("conflict", conversation.PAUSED)
+        told(a["username"])
         try:
             out = triage_view(body.asset_id, body.readings, read["observations"], text=body.text, answers=body.answers,
                               fault_code=body.fault_code, memory=before and before["memory"], owner=a["username"],
-                              stopped=stopped, excluded=body.excluded_causes)
+                              stopped=stopped, excluded=body.excluded_causes,
+                              progress=lambda line: told(a["username"], line))
         except triage_agent.Stopped:   # a manager stepped in while it was running
             raise DomainError("conflict", conversation.PAUSED)
         map_wordings(out, body, a, tasks)

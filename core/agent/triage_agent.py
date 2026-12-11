@@ -1643,12 +1643,26 @@ class Stopped(Exception):
     """A manager stopped this conversation while the turn was running."""
 
 
+class _Told(list):
+    """The steps in plain words; each is also passed on as it happens, so the technician sees the work going on."""
+    def __init__(self, tell):
+        super().__init__()
+        self.tell = tell
+
+    def append(self, line):
+        super().append(line)
+        try:
+            self.tell(line)
+        except Exception:   # a screen that went away never stops the turn
+            pass
+
+
 def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=None, callbacks=None, fault_code=None,
-        memory=None, judge=None, owner=None, stopped=None, excluded=None):
+        memory=None, judge=None, owner=None, stopped=None, excluded=None, progress=None):
     """One turn (see _run). owner: the technician, whose own layer of wordings is used. excluded: cause ids whose
     repair was already tried and did not fix the fault, ruled out from the start. Where the conversation stands
     afterwards is kept with its memory, for a manager watching."""
-    box = {}
+    box = {"progress": progress}   # progress: called with each step in plain words while the turn runs
     if excluded:
         state = (memory or {}).get("state") or {}
         memory = {**(memory or {}), "state": {**state, "tried": sorted({*state.get("tried", ()), *map(str, excluded)})}}
@@ -1674,6 +1688,8 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
         judge = vlm.judge
     s = Session(db, model_id, observations, text, list(history), guide_ask, fault_code, (memory or {}).get("state"),
                 judge or None)
+    if box.get("progress"):
+        s.trace = _Told(box["progress"])
     # their first words point clearly to no part of the crane (the closest causes are all about as close): they
     # choose the part from a list, or say it in their own words, before the model reads anything into them
     offered = s.state.get("parts_offered")

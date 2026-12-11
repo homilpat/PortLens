@@ -767,7 +767,13 @@ function drawPath(p, svg = $("triPath"), box = "triPathBox") {
 }
 async function runTriage() {
   if ($("symText").value !== S.triText) { const said = $("symText").value, typed = S.triAnswers; await leaveConv("close"); S.triText = said; S.triAnswers = typed; }  // new description, new conversation
-  const r = await api("POST", "/api/triage", { asset_id: $("asset").value, text: $("symText").value, readings: S.triAnswers, answers: S.triHistory, keep: true, conversation_id: S.conv, fault_code: S.faultCode || null, excluded_causes: S.excludedCauses || [] });
+  // while the assistant works, each step it takes is shown in plain words under "working on it"
+  const steps = window.EventSource ? new EventSource("/api/triage/progress") : null;
+  if (steps) steps.onmessage = e => { $("chatWait").textContent = JSON.parse(e.data).step; };
+  let r;
+  try {
+    r = await api("POST", "/api/triage", { asset_id: $("asset").value, text: $("symText").value, readings: S.triAnswers, answers: S.triHistory, keep: true, conversation_id: S.conv, fault_code: S.faultCode || null, excluded_causes: S.excludedCauses || [] });
+  } finally { if (steps) steps.close(); $("chatWait").textContent = "The assistant is working on it…"; }
   S.triAnswers = S.triAnswers.filter(x => !(r.refs.unheard || []).includes(x.key));  // taken back: they said it is not what they meant
   for (const h of r.refs.heard || []) S.triAnswers = S.triAnswers.filter(x => x.key !== h.key).concat([h]);  // understood from their words: kept like a typed reading
   for (const n of r.refs.noted || []) S.triHistory.push(n);  // a sign understood from their words stays in the conversation

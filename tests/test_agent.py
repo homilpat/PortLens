@@ -1077,3 +1077,15 @@ def test_a_model_read_works_on_a_server_that_only_accepts_auto_tool_choice(monke
     monkeypatch.setattr(vlm, "chat_model", lambda: Auto())
     assert vlm.judge("read it", "reading", "d", {"facts": {"type": "string"}}) == {"facts": "x"}
     assert "calling the tool reading" in seen[0]
+
+
+def test_each_step_is_passed_on_in_plain_words_while_the_turn_runs(db):
+    """The technician's screen shows the work going on: every step, as it happens, with no internal values."""
+    said = []
+    words = "there is a strange smell near the hoist"
+    t = agent.run(db, "PL-CR01", {}, words, llm=Scripted(policy=lambda m: [("related_causes", {})] if not results(m)
+                                                           else [("check_readings", {})] if len(results(m)) == 1 else
+                                                           [("ask_technician", {"question": "Does it hum?"})]),
+                  progress=said.append)
+    assert said and said == t["trace"]
+    assert not [s for s in said for pattern in FORBIDDEN if pattern.search(s)]
