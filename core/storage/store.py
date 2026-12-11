@@ -98,6 +98,28 @@ def backup(db, out_dir):
     return write_jsonl(out_dir, nodes, rels, created_at=now_iso())
 
 
+def backup_bundle(db, store_dir, layers=(), keep=14):
+    """A complete, versioned backup of a deployment: the site's graph, every technician's own word file, and the
+    photo files the records point to, in backup/<time>/ (the newest `keep` are kept). Photos are content-addressed and
+    never change, so they are copied once into backup/evidence and shared by every version.
+    layers: (owner, GraphDB) of each technician's file. -> the new folder."""
+    root = Path(store_dir) / "backup"
+    out = root / now_iso().replace(":", "-")
+    backup(db, out / "site")
+    for owner, g in layers:
+        backup(g, out / "layers" / owner)
+    src, dst = Path(store_dir) / "evidence", root / "evidence"
+    for f in src.rglob("*") if src.exists() else ():
+        target = dst / f.relative_to(src)
+        if f.is_file() and f.suffix != ".tmp" and not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, target)
+    done = sorted(d for d in root.iterdir() if d.is_dir() and d.name not in ("evidence", "latest"))
+    for old in done[:-keep]:
+        shutil.rmtree(old, ignore_errors=True)
+    return out
+
+
 # --- compaction (§13.3) -------------------------------------------------------
 
 def compact(store_path):

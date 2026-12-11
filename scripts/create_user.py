@@ -1,5 +1,6 @@
-"""Create a local account. Usage: python scripts/create_user.py <username> <role: technician|manager>
-Stop the server first: the store allows one process at a time."""
+"""Create a local account: python scripts/create_user.py <username> <role: technician|manager>
+Turn one off: python scripts/create_user.py <username> disable
+Stop the server first: the store allows one process at a time (the restart also ends every session)."""
 import getpass
 import os
 import sys
@@ -16,7 +17,11 @@ if __name__ == "__main__":
     db = repo.GraphDB(store)
     try:
         repo.ensure_schema(db)
-        auth.create_user(db, name, getpass.getpass("Password (8+ characters): "), role)
-        print(f"Created {name} ({role}).")
+        if role == "disable":
+            auth.disable_user(db, name)
+            print(f"{name} can no longer sign in.")
+        else:
+            auth.create_user(db, name, getpass.getpass("Password (8+ characters): "), role)
+            print(f"Created {name} ({role}).")
     finally:
         db.close()

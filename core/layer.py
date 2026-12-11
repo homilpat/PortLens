@@ -37,6 +37,13 @@ def _db(owner):
         return _open[path]
 
 
+def all_files():
+    """(owner, GraphDB) for every technician's file on disk, for a backup."""
+    if not ROOT or not Path(ROOT).exists():
+        return []
+    return [(p.stem, _db(p.stem)) for p in sorted(Path(ROOT).glob("*.rl"))]
+
+
 def close_all():
     with _lock:
         for g in _open.values():

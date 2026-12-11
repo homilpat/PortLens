@@ -65,3 +65,64 @@ def test_every_line_of_the_call_log_names_its_turn(clients, monkeypatch, tmp_pat
     events = [r.get("event") for r in rows]
     assert events[0] == "turn start" and "turn result" in events and events[-1] == "turn end"
     assert len({r["turn"] for r in rows}) == 1 and rows[0]["turn"]
+
+
+def test_production_mode_refuses_plain_http_and_an_off_site_model(monkeypatch):
+    from core import deploy
+    monkeypatch.setenv("PORTLENS_PRODUCTION", "1")
+    monkeypatch.delenv("PORTLENS_HTTPS", raising=False)
+    monkeypatch.setenv("PORTLENS_VLM_URL", "http://8.8.8.8:8000")
+    said = " ".join(deploy.problems())
+    assert "https" in said and "PORTLENS_VLM_URL points outside the site network" in said
+    monkeypatch.setenv("PORTLENS_HTTPS", "1")
+    monkeypatch.setenv("PORTLENS_VLM_URL", "http://127.0.0.1:8000")
+    assert deploy.problems() == []
+    monkeypatch.setenv("PORTLENS_PRODUCTION", "0")
+    monkeypatch.setenv("PORTLENS_VLM_URL", "http://8.8.8.8:8000")
+    assert deploy.problems() == []                                   # the demo may use a hosted model
+
+
+def test_a_turned_off_account_cannot_sign_in(db):
+    import pytest
+    from core import auth
+    from core.common import DomainError
+    auth.create_user(db, "gone", "longpassword", "technician")
+    auth.Sessions().login(db, "gone", "longpassword")
+    auth.disable_user(db, "gone")
+    with pytest.raises(DomainError):
+        auth.Sessions().login(db, "gone", "longpassword")
+
+
+def test_a_full_backup_is_versioned_restores_and_keeps_photos_once(db, tmp_path):
+    from core.graph import repository as repo
+    from core.storage import store as storage
+    photo = tmp_path / "evidence" / "ab" / "abc.jpg"
+    photo.parent.mkdir(parents=True)
+    photo.write_bytes(b"jpeg")
+    first = storage.backup_bundle(db, tmp_path, keep=1)
+    nodes, rels, manifest = storage.read_jsonl(first / "site")
+    restored = repo.GraphDB(tmp_path / "restored.rl")
+    try:
+        storage.load(restored, nodes, rels)
+        assert repo.counts(restored) == repo.counts(db) and manifest["nodes"] == len(nodes)
+    finally:
+        restored.close()
+    assert (tmp_path / "backup" / "evidence" / "ab" / "abc.jpg").read_bytes() == b"jpeg"
+    import time
+    time.sleep(1.1)   # backup folders are named by the second
+    second = storage.backup_bundle(db, tmp_path, keep=1)
+    assert second.exists() and not first.exists()                    # only the newest `keep` versions stay
+
+
+def test_production_never_merges_the_synthetic_manuals(tmp_path, monkeypatch):
+    import app.main as main
+    from core.graph import repository as repo
+    monkeypatch.setenv("PORTLENS_PRODUCTION", "1")
+    monkeypatch.setenv("PORTLENS_HTTPS", "1")
+    monkeypatch.delenv("PORTLENS_VLM_URL", raising=False)
+    monkeypatch.delenv("PORTLENS_SEED", raising=False)
+    monkeypatch.setenv("PORTLENS_BACKUP_HOURS", "0")
+    app = main.create_app(tmp_path / "site.rl")
+    db = app.state.db
+    assert not db.query("MATCH (e:Equipment) RETURN e.id AS id")
+    db.close()

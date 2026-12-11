@@ -25,6 +25,14 @@ def create_user(db, username, password, role):
                                    password_hash=_hash(password, salt)))
 
 
+def disable_user(db, username):
+    """Turn an account off: it can no longer sign in. Accounts are changed with the server stopped, and sessions live
+    in the server's memory, so the restart also ends every session the account had."""
+    if not db.query("MATCH (u:User {username: $u}) RETURN u.id AS id", {"u": username}):
+        raise DomainError("not_found", "There is no such account.")
+    db.write(lambda c: c.execute("MATCH (u:User {username: $u}) SET u.disabled = true", {"u": username}))
+
+
 class Sessions:
     def __init__(self):
         self._s = {}
@@ -35,7 +43,7 @@ class Sessions:
         # compare against a dummy hash when the user is unknown so timing does not reveal valid names
         expected = u["password_hash"] if u else _hash("x", b"0" * 16)
         got = _hash(password, bytes.fromhex(u["salt"]) if u else b"0" * 16)
-        if not u or not hmac.compare_digest(expected, got):
+        if not u or not hmac.compare_digest(expected, got) or u.get("disabled"):
             raise DomainError("forbidden", "The username or password is not correct.")
         token = secrets.token_urlsafe(32)
         self._s[token] = ({"username": u["username"], "role": u["role"]}, time.time() + SESSION_SECONDS)

@@ -18,7 +18,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from core import auth, conversation, layer, presenter, sync, wording
+from core import auth, conversation, deploy, layer, presenter, sync, wording
 from core.audit import chain
 from core.common import DomainError, new_id, require_role
 from core.agent import triage_agent
@@ -216,6 +216,8 @@ async def read_photo(file):
 
 
 def create_app(store_path=None, seed_path=None):
+    if deploy.problems():   # production mode refuses to start until the site settings are right
+        raise RuntimeError("PortLens will not start in production mode: " + " ".join(deploy.problems()))
     store = Path(store_path or os.environ.get("PORTLENS_STORE", "storage/portlens.rl"))
     store.parent.mkdir(parents=True, exist_ok=True)
     if storage.needs_compaction(store):  # spec §13.3: rebuild before opening when the file has bloated
@@ -223,16 +225,34 @@ def create_app(store_path=None, seed_path=None):
     db = repo.GraphDB(store)
     layer.ROOT = store.parent / "layers"  # each technician's own Relate file, next to the site's
     repo.ensure_schema(db)
-    repo.load_seed(db, json.loads(Path(seed_path or ROOT / "data/synthetic/seed.json").read_text(encoding="utf-8")))
+    # the demo merges the synthetic manuals on every start; a production site imports its own (PORTLENS_SEED) and
+    # never gets the synthetic data mixed in
+    seed = seed_path or os.environ.get("PORTLENS_SEED") or (None if deploy.production() else ROOT / "data/synthetic/seed.json")
+    if seed:
+        repo.load_seed(db, json.loads(Path(seed).read_text(encoding="utf-8")))
     sessions = auth.Sessions()
+    every = float(os.environ.get("PORTLENS_BACKUP_HOURS", "6")) * 3600   # 0: only on shutdown
+    keep = int(os.environ.get("PORTLENS_BACKUP_KEEP", "14"))
+
+    def back_up():
+        try:
+            log.info("backup written: %s", storage.backup_bundle(db, store.parent, layer.all_files(), keep))
+        except Exception:
+            log.exception("backup failed")
+
+    stop_backups = threading.Event()
+
+    def backups():   # a power cut loses at most `every` of work, not everything since the last clean shutdown
+        while not stop_backups.wait(every):
+            back_up()
 
     @asynccontextmanager
     async def lifespan(_):
+        if every > 0:
+            threading.Thread(target=backups, name="backups", daemon=True).start()
         yield
-        try:  # spec §13.5: JSONL backup on every clean shutdown
-            storage.backup(db, store.parent / "backup" / "latest")
-        except Exception:
-            log.exception("backup on shutdown failed")
+        stop_backups.set()
+        back_up()   # spec §13.5: and on every clean shutdown
         layer.close_all()
         db.close()
 
