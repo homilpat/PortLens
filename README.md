@@ -27,11 +27,22 @@ Port and industrial equipment makers have to support field maintenance remotely,
 PortLens runs entirely inside the site network on a local server (with an open-weights OpenAI-compatible model hosted on-site, so nothing leaves the site). PortLens was built and tested against self-hosted **Qwen3-VL 8B** on vLLM; for reproducibility, the demo runs on the hosted **Meta Model API** through the same OpenAI-compatible interface, standing in for the on-site model:
 
 - **Technicians** describe faults in plain, informal words (or upload a photo of a drive fault screen, with a vision-capable model) in a clean role-specific chat UI.
-- **The model decides** what to look up, ask, record, and propose through four tools (`look_up`, `ask`, `record`, `conclude`), while **the Relate knowledge graph deterministically verifies every step** (fail-closed): manual causes only, confirmed readings rule out causes, checkable readings cannot be bypassed, live-equipment/bypass instructions are refused, and approved manual repair procedures are shown **word for word** (never rewritten by an LLM). Code checks facts only; the order of steps is the model's. When the technician's words do not point clearly to one part, the graph tells the model which parts they could mean, and the model decides whether to ask.
-- **A value heard in the technician's words never rules a cause out on its own:** it sets causes aside until they tap **I measured this**. A repair that did not fix the fault sets its cause aside instead of ruling it out. Accepting the cause is a server record (who, which turn, which repair version, which readings) in the audit chain, and the repair steps come with it.
-- **Technicians see each step in plain words while a turn runs** ("Looked at the causes for: elevator…"), streamed live over SSE, never internal codes.
-- **Records managers** watch live conversations, pause the assistant mid-turn, link site slang to real equipment parts or manual signs in real time, and let the turn re-run on the updated graph.
-- **Verified repairs become reusable knowledge** only after before/after readings are recorded and a records manager *who did not perform the repair* approves promotion (two-person rule). Past experience is reused only when equipment model and conditions match, with bounded influence, automatic recurrence decay/quarantine, revocation, and a tamper-evident SHA-256 audit chain.
+- **The model decides, the graph verifies (fail-closed).** The model chooses what to look up, ask, record, and propose through four tools (`look_up`, `ask`, `record`, `conclude`); the Relate knowledge graph deterministically checks every call:
+  - only causes from the manual can be proposed;
+  - confirmed readings rule causes out, and checkable readings cannot be skipped;
+  - live-equipment and bypass instructions are refused;
+  - approved manual repair steps are shown **word for word**, never rewritten by an LLM.
+
+  Code checks facts only; the order of steps is the model's. When the technician's words do not point clearly to one part, the graph tells the model which parts they could mean, and the model decides whether to ask.
+- **Heard is not measured.**
+  - A value heard in the technician's words never rules a cause out on its own: it sets causes aside until they tap **I measured this**.
+  - A repair that did not fix the fault sets its cause aside instead of ruling it out.
+  - Accepting the cause is a server record in the audit chain (who, which turn, which repair version, which readings), and the repair steps come with it.
+- **Live step narration.** Technicians see each step in plain words while a turn runs ("Looked at the causes for: elevator…"), streamed over SSE, never internal codes.
+- **Live manager intervention.** Records managers watch live conversations, pause the assistant mid-turn, link site slang to real equipment parts or manual signs, and let the turn re-run on the updated graph.
+- **Two-person verified reuse.**
+  - A repair becomes reusable knowledge only after before/after readings are recorded and a records manager *who did not perform the repair* approves it.
+  - Past experience is reused only when equipment model and conditions match, with bounded influence, automatic recurrence decay/quarantine, revocation, and a tamper-evident SHA-256 audit chain.
 
 ---
 
@@ -56,6 +67,18 @@ Drawn from `data/synthetic/portlens.rl` with plain Cypher (`python scripts/draw_
 ---
 
 ## Setup and Run
+
+### Quickest: Docker
+
+```bash
+cp .env.example .env    # optional: add a model key; without one PortLens runs on the knowledge graph alone
+docker compose build
+docker compose run --rm portlens python scripts/create_user.py tech1 technician   # asks for a password
+docker compose run --rm portlens python scripts/create_user.py mgr1 manager
+docker compose up
+```
+
+Open `http://127.0.0.1:8000`. Docker passes the settings in `.env` to the server; accounts and records stay in the `portlens-data` volume. The scripts below run inside the container too, e.g. `docker compose run --rm portlens python scripts/judge_demo.py`.
 
 ### Requirements
 - Python `>= 3.11` (`relate-db==1.5.0`, `fastapi`, `uvicorn`, `langgraph`, `langchain-openai`, `fastembed`)
@@ -107,24 +130,42 @@ Open `http://127.0.0.1:8000` in two browser windows (normal + incognito):
 
 ### Option 2: Run With Any OpenAI-Compatible Model Server
 
-Point PortLens at any OpenAI-compatible `/v1` endpoint (PortLens was built against self-hosted **Qwen3-VL 8B** on vLLM; for reproducibility the demo uses the **Meta Model API**; any other OpenAI-compatible API works via the same env vars):
+Point PortLens at any OpenAI-compatible `/v1` endpoint (PortLens was built against self-hosted **Qwen3-VL 8B** on vLLM; for reproducibility the demo uses the **Meta Model API** (`https://api.meta.ai`, model `muse-spark-1.3`, as in `.env.example`); any other OpenAI-compatible API works via the same env vars):
+
+PortLens reads these settings from the shell environment only; it does not load a `.env` file. Set them in the same shell before starting `uvicorn` (never commit real keys).
+
+`PORTLENS_VLM_URL` is the **base URL without `/v1`**: PortLens appends `/v1` itself (e.g. `https://api.meta.ai`, as in `.env.example`). A URL ending in `/v1` becomes `/v1/v1` and the model calls fail with 404.
 
 ```bash
-# Create .env (never commit real keys) or export in your shell:
-PORTLENS_VLM_URL=https://your-openai-compatible-host
-PORTLENS_VLM_KEY=your-api-key
-PORTLENS_VLM_MODEL=your-model-name
+# Linux / macOS:
+export PORTLENS_VLM_URL=https://your-openai-compatible-host
+export PORTLENS_VLM_KEY=your-api-key
+export PORTLENS_VLM_MODEL=your-model-name
 # A hosted API is slower than a local server: turns took 28-44 s on the Meta Model API
-# (one 5-turn run, 2026-12-11; each call to a reasoning model thinks for several seconds).
+# (one 5-turn run, 2026-12-11) and 22-83 s (the same conversation, 2026-12-12); a reasoning model thinks for seconds per call.
 # The default limit is 45 s per turn; past it the technician gets the graph's next question without the model.
-PORTLENS_AGENT_DEADLINE_SECONDS=240
-PORTLENS_VLM_TIMEOUT=30   # one model call; a stalled call is cut and sent again instead of waiting
-PORTLENS_TRACE_FILE=calls.jsonl   # optional: one line per model call (seconds, tokens, tool chosen), kept on this machine
+export PORTLENS_AGENT_DEADLINE_SECONDS=240
+export PORTLENS_VLM_TIMEOUT=30   # one model call; a stalled call is cut and sent again instead of waiting
+export PORTLENS_TRACE_FILE=calls.jsonl   # optional: one line per model call (seconds, tokens, tool chosen), kept on this machine
+
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Then start the server with the same `uvicorn` command above.
+```powershell
+# Windows PowerShell (same settings and comments as above):
+$env:PORTLENS_VLM_URL = "https://your-openai-compatible-host"
+$env:PORTLENS_VLM_KEY = "your-api-key"
+$env:PORTLENS_VLM_MODEL = "your-model-name"
+$env:PORTLENS_AGENT_DEADLINE_SECONDS = "240"
+$env:PORTLENS_VLM_TIMEOUT = "30"
+$env:PORTLENS_TRACE_FILE = "calls.jsonl"
+
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
 
 ### Running at a site (production mode)
+
+These are environment variables: export them in the shell, or put them in `.env` when running via Docker.
 
 ```bash
 PORTLENS_PRODUCTION=1        # refuses to start over plain http, with a model or Langfuse host off the site network,
@@ -136,7 +177,14 @@ PORTLENS_BACKUP_HOURS=6      # versioned backups of the graph, every technician'
 PORTLENS_BACKUP_KEEP=14
 ```
 
-`/api/alive` answers without touching the store or the model; `/api/health` is ready only when the records are intact, storage is not full and the model server answers. Turn an account off with `python scripts/create_user.py <name> disable` (server stopped; the restart ends its sessions). Measure a model before it goes live with `python scripts/eval_agent.py --model PL-STS40 --script data/synthetic/eval/technician-PL-STS40.json --min-accuracy 0.9 --max-wrong-confident 0.01 --max-p95-turn-seconds 30 --json results.json`, which exits non-zero when a threshold is missed.
+- **Liveness and readiness:** `/api/alive` answers without touching the store or the model; `/api/health` is ready only when the records are intact, storage is not full and the model server answers.
+- **Turn an account off:** `python scripts/create_user.py <name> disable` (with the server stopped; the restart ends its sessions).
+- **Launch gate:** measure a model before it goes live; the command exits non-zero when a threshold is missed:
+
+  ```bash
+  python scripts/eval_agent.py --model PL-STS40 --script data/synthetic/eval/technician-PL-STS40.json \
+    --min-accuracy 0.9 --max-wrong-confident 0.01 --max-p95-turn-seconds 30 --json results.json
+  ```
 
 ---
 
@@ -221,4 +269,4 @@ See [benchmarks/results.md](benchmarks/results.md) for the per-scenario breakdow
 - **Relate capabilities used:** Embedded single-file persistence, Cypher pattern traversal, uniqueness constraints, in-database vector indexes (`db.index.vector.queryNodes`), atomic multi-statement transactions, and JSONL snapshot/compaction.
 - **Third-party libraries & datasets:** See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - **Prior work:** None. The project was started during the Contest Period; open-source libraries are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- **AI-assisted development:** Parts of the codebase, synthetic manuals, and tests were developed with AI coding assistants (Claude Code, Codex, and Antigravity).
+- **AI-assisted development & media:** Parts of the codebase, synthetic manuals, and tests were developed with AI coding assistants (Claude Code, Codex, and Antigravity); the demo video combines lossless captures of the running app with AI-generated B-roll, music, and narration (Flova).
