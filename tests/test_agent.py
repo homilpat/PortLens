@@ -905,6 +905,26 @@ def test_the_part_the_technician_chose_limits_the_causes_until_they_name_another
     assert t["question"]["text"] == "Which side?"
 
 
+def test_a_question_about_what_they_meant_does_not_use_up_a_question_up_to_a_limit(db):
+    """Which part they mean is not a question about the fault: the model marks it, and a few such questions are free."""
+    def asks(about):
+        return Scripted(policy=lambda m: [("ask", {"question": "Which part?", "about_their_words": about})])
+    t = agent.run(db, "PL-CR01", {}, "lift won't leave the bottom", llm=asks(True))
+    assert t["question"]["text"] == "Which part?" and t["memory"]["turns"] == 0
+    assert agent.run(db, "PL-CR01", {}, "lift won't leave the bottom", llm=asks(False))["memory"]["turns"] == 1
+    capped = agent.run(db, "PL-CR01", {}, "lift won't leave the bottom", llm=asks(True),
+                       memory={"state": {"clarified": agent.MAX_CLARIFY}, "turns": 0})
+    assert capped["memory"]["turns"] == 1
+
+
+def test_meanings_left_by_an_earlier_version_no_longer_refuse_a_plan(db):
+    probe = agent.Session(db, "PL-CR01", {}, "x", [], None)
+    parts = sorted({m["component"] for m in probe.matrix.values() if m["component"]})
+    s = agent.Session(db, "PL-CR01", {}, "x", [], None, state={"meanings": [[parts[0]], [parts[1]]]})
+    one = next(i for i, c in enumerate(s.order, 1) if s.matrix[c]["component"] == parts[0])
+    assert "meanings" not in s.state and agent._validate_plan(s, [one], [], "fits")[0] is None
+
+
 def test_the_model_reads_which_part_they_name_in_their_own_words(db):
     said = []
 

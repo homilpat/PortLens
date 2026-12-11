@@ -244,6 +244,14 @@ def create_app(store_path=None, seed_path=None):
     def actor(request: Request):
         return sessions.actor(request.cookies.get(COOKIE))
 
+    async def still_open(request: Request):
+        """A stream goes on only while the screen is open and its sign-in is still valid (not signed out or expired)."""
+        try:
+            sessions.actor(request.cookies.get(COOKIE))
+        except DomainError:
+            return False
+        return not await request.is_disconnected()
+
     def _check_incident_access(inc, a):
         if a["role"] != "manager" and inc.get("opened_by") != a["username"]:
             raise DomainError("forbidden", "You can only access your own incidents.")
@@ -518,7 +526,7 @@ def create_app(store_path=None, seed_path=None):
         The wait runs in a thread only while it waits; the stream ends when the screen closes."""
         async def events():  # managers hear of new words, technicians of a manager's answer
             seen = -1
-            while not await request.is_disconnected():
+            while await still_open(request):
                 now = await asyncio.to_thread(wording.wait, seen)
                 yield "data: changed\n\n" if now != seen else ": still here\n\n"   # a comment line keeps the link open
                 seen = now
@@ -557,7 +565,7 @@ def create_app(store_path=None, seed_path=None):
         """While their turn runs, each step the assistant takes, in plain words, as server-sent events."""
         async def events():
             seen = len(working.get(a["username"], []))
-            while not await request.is_disconnected():
+            while await still_open(request):
                 now = await asyncio.to_thread(steps_since, a["username"], seen)
                 if len(now) < seen:   # a new turn started
                     seen = 0

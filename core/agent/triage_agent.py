@@ -187,12 +187,13 @@ class Session:
         # offered = shown as "one of these"; started = the one they began with; shown = steps already given;
         # recheck = asked to read the code again and not answered yet; code = the code they read then
         self.state = {"offered": [], "started": [], "shown": [], "recheck": False, "rechecked": False, "code": None,
-                      "plan": None, "meanings": None, "clarified": 0, "owed": None, "looked_up": {}, "agree": [0, 0], "g3": 0, "site_words": {},
+                      "plan": None, "clarified": 0, "owed": None, "looked_up": {}, "agree": [0, 0], "g3": 0, "site_words": {},
                       "asked_reading": None, "in_words": {},
                       **copy.deepcopy(state or {})}  # never changes the caller's memory
+        for gone in ("meanings", "parts_offered", "gate_rounds"):   # left by removed checks in earlier conversations
+            self.state.pop(gone, None)
         # owed = the reading the gate asked for before a proposed cause can be accepted
-        # meanings = the different things on the equipment the technician's words could be about (part names per
-        # thing), from a separate read; clarified = questions about what they meant, not counted as questions
+        # clarified = questions about what they meant, not counted as questions
         self.clarify = False  # this turn found something unclear in what they meant: a question now is about that
         self.clarifying = False  # this turn ended with such a question
         self.judge, self.rewrites = judge, {}  # a separate model read that checks the agent (G1, G6); None: no check
@@ -391,7 +392,7 @@ class Session:
             return "Refused: that is not a part of this equipment. look_up(\"parts\") lists them."
         if self.state.get("part_picked") == name:
             return f"Already so: they are talking about the {name.lower()}."
-        self.state["part_picked"], self.state["meanings"] = name, [[name]]
+        self.state["part_picked"] = name
         self.state["looked_up"].clear()   # the causes and readings are numbered again: earlier look-ups no longer hold
         keep = {k: v for k, v in vars(self).items() if k not in self.DERIVED}
         self.__init__(self.db, self.model_id, self.observations, self.text, self.history, self.guide_ask,
@@ -777,8 +778,6 @@ def build_tools(s):
         found = [c for c in s.order if (s.matrix[c]["component"] == x["means"] if x["kind"] == "part"
                                         else c in s.signs.get(x["means"], []))]
         s.seen[:0] = [c for c in found if c not in s.seen]
-        if x["kind"] == "part":
-            s.state["meanings"] = [[x["means"]]]
         s.trace.append(f"They confirmed '{x['word']}' means {x['means'].lower()}; started there.")
         # drawn as its own step: the word, the link a person made in the graph, then what it leads to
         meant = ("symptom", f"'{x['word']}' means {x['means']}")
@@ -1080,15 +1079,11 @@ def build_tools(s):
             return f"Refused: a checked reading supports {backed[0]}. Look at it before giving up."
         if not s.looked:  # "nothing fits" is a claim about the manual; it needs a look at its causes first
             return "Refused: you have not looked at any cause yet. Look at the causes that could fit the description first."
-        # "not among the ones I looked at" is not "not in the manual": every cause in the plan, every cause closest in
-        # meaning to their words, and something on each thing their words could be about must be ruled out first
-        # where a reading can do it
+        # "not among the ones I looked at" is not "not in the manual": every cause in the plan and every cause closest
+        # in meaning to their words must be ruled out first where a reading can do it
         near = (s.search(s.text + " " + s.answers()) or {}).get("causes", [])[:NEAR]
         plan = (s.state.get("plan") or {}).get("causes", [])
-        each = [next((c for c in s.order if s.matrix[c]["component"] in g and not s.refuted(c) and s.splitter([c])),
-                     None) for g in (s.state["meanings"] or [])  # a thing none of whose causes was ruled out yet
-                if not any(s.refuted(c) for c in s.order if s.matrix[c]["component"] in g)]
-        todo = [(c, s.splitter([c])) for c in dict.fromkeys(plan + near + [c for c in each if c])
+        todo = [(c, s.splitter([c])) for c in dict.fromkeys(plan + near)
                 if c in s.matrix and not s.refuted(c)]
         todo = [(c, n) for c, n in todo if n]
         if todo:   # fail-closed: a reading the technician has not taken or said they cannot take still decides
@@ -1156,13 +1151,15 @@ def build_tools(s):
 
     @tool
     def ask(question: str, choices: list[str] | None = None, reading_number: int = 0, word: str = "",
-            fault_code_again: bool = False, answer: str = "") -> str:
+            fault_code_again: bool = False, answer: str = "", about_their_words: bool = False) -> str:
         """Ask the technician one short question, in your own words. Ends the turn (unless only answer is given).
         choices: the short answers they can tap, for an either-or question (leave out for yes/no).
         reading_number: when you ask for a reading from look_up("readings"); its values become the choices.
         word: when you ask what a word of theirs means (a site wording listed above, or a word you do not know).
         fault_code_again: when what they describe does not fit the fault code; say why in the question.
         answer: when they asked you something: your answer first, in up to three sentences from what you looked up.
+        about_their_words: true when the question is only about what they meant (which part, what a word means),
+        not about the fault; a few such questions do not use up their questions.
         Never ask them to open or touch live equipment."""
         # every way of asking: a reading, a word, the code again, a plain question
         said_out = " ".join([str(question), *map(str, choices or [])]).strip()
@@ -1171,6 +1168,8 @@ def build_tools(s):
         refusal = unsafe(said_out) if reading_number else _check_safe(s, said_out)
         if refusal:
             return refusal
+        if about_their_words:
+            s.clarify = True
         if answer:
             said = use("answer_technician", answer=answer)
             if said.startswith("Refused") or not question:
@@ -1280,10 +1279,6 @@ def _conversation(s):
         ("started", "The technician started with"), ("shown", "Repair steps already shown for")) if names[k]]
     if s.state["recheck"]:
         lines.append("The technician was asked to read the fault code again and has not answered yet.")
-    if len(s.state["meanings"] or []) > 1:
-        lines.append("Their words could be about different things on the crane, and do not say which yet: " +
-                     "; or ".join(", ".join(g) for g in s.state["meanings"]) + ". Do not settle on one: keep each "
-                     "in your plan, or ask them something they can see or hear that tells these apart.")
     plan = s.state.get("plan")
     if plan:
         left = [s.registry[k]["label"] for k in plan["readings"] if not s.checked(k)]
@@ -1547,9 +1542,7 @@ def _start_parts(s, db, model_id, query):
 
 
 def _validate_plan(s, causes, readings, why):
-    """make_plan's checks (G2, with G1 on what their words are about), against the graph and without a model.
-    -> (refusal or None, cause ids, reading keys)"""
-    meanings = s.state["meanings"]
+    """make_plan's checks (G2), against the graph and without a model. -> (refusal or None, cause ids, reading keys)"""
     picked = [s.cause(n) for n in causes] if isinstance(causes, list) else [None]
     if None in picked or not picked:
         return "Refused: give the numbers of causes from the lists you were shown.", [], []
@@ -1557,12 +1550,6 @@ def _validate_plan(s, causes, readings, why):
     gone = [s.matrix[c]["title"] for c in picked if s.refuted(c)]
     if gone:
         return "Refused: a checked reading already rules out " + ", ".join(gone) + ". Plan without it.", [], []
-    # G1 on the first understanding: while their words could mean different things, none is left out of the plan
-    left = [g for g in meanings or [] if not any(s.matrix[c]["component"] in g for c in picked)]
-    if len(meanings or []) > 1 and left:
-        return ("Refused: the technician's words could also be about " + "; or ".join(", ".join(g) for g in left)
-                + ", and they do not say which yet. Include a cause there too, or ask them something they can "
-                "see or hear that tells these apart.", [], [])
     keys = []
     for n in readings if isinstance(readings, list) else [None]:
         if not isinstance(n, int) or not 1 <= n <= len(s.open_readings):
@@ -1652,7 +1639,7 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
     if picked and s.matrix and {m["component"] for m in s.matrix.values()} == {picked} and \
             all(s.refuted(c) for c in s.matrix):
         # what was measured stays; only the part frame is lifted, so the other parts start with fewer causes
-        s.state.update(part_picked=None, meanings=None, widened=picked)
+        s.state.update(part_picked=None, widened=picked)
         s.trace.append(f"Every cause on the {picked.lower()} was ruled out by a reading; all parts are open again.")
         was = s
         s = Session(db, model_id, observations, text, list(history), guide_ask, fault_code, s.state, judge or None)
@@ -1693,14 +1680,6 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
     if llm is None:
         return _graph_step(s, tools, memory, asked, "The assistant is not available right now; the next step was "
                                                     "taken from the manual's links alone.")
-    was = s.state["meanings"]
-    # a reading a person took that backs a cause on one of the things settles what they are talking about
-    shown_by = [g for g in was or [] if any(s.matrix[c]["component"] in g and not s.refuted(c) and
-                                            any(s.by_hand(x["key"]) for x in s.backing(c)) for c in s.order)]
-    by_reading = bool(was and len(was) > 1 and len(shown_by) == 1)
-    if by_reading:
-        s.state["meanings"] = shown_by
-        s.trace.append("A reading showed what they are talking about.")
     bound = llm.bind_tools([t for t in tools if t.name in FOUR], parallel_tool_calls=False)
     deadline = time.monotonic() + DEADLINE
 
