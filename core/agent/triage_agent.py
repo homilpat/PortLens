@@ -47,9 +47,6 @@ MIN, PARTS = 0.79, 8
 # owner's choice 2026-12-10 over the cross-validated 0 (which treats a wrong start and one more tap as equal): asks
 # about 91% of nicknames that would start on the wrong part, and one extra pick on 58% of clear reports
 SPREAD = 0.02
-GATE_ROUNDS = 2   # the part list is offered at most twice; then the model goes on from what is known
-PICK = "I am not sure which part of the crane this is about. Which one is it? If it is none of these, say it in your own words."
-NONE_OF_THESE = "None of these"
 # model turns running at once across all conversations, and seconds one turn may take before the graph takes over;
 # site settings (fix brief 2026-12-10: 4 and 45, not measured on the site's model server)
 SLOTS = threading.BoundedSemaphore(int(os.environ.get("PORTLENS_AI_CONCURRENCY", "4")))
@@ -1119,28 +1116,19 @@ def build_tools(s):
 
     # The model sees only these four. It decides what to look up, what to ask, what the technician's words mean and
     # when to conclude; each call is checked against the graph by the inner steps above (2026-12-10, owner).
-    def start_gate(words):
-        """The model searches with its own reading of their words; when the closest causes are not close enough, or
-        close ones lie on different parts, the technician is asked which part instead (the harness does not guess)."""
-        if done() or s.state.get("part_picked") or s.fault_code or s.observations or s.site_words or \
-                s.state.get("gate_rounds", 0) >= GATE_ROUNDS:
-            return None
-        own = " ".join((s.text + " " + s.answers()).split())
-        query = " ".join(str(words).split()) or own
-        parts = _start_parts(s, s.db, s.model_id, query)
-        # the model's reading only silences the question when a separate read confirms it says what they said;
-        # otherwise their own words must point clearly to one part too (a wrong guess must not hide the doubt)
-        if not parts and query != own and own and not (s.judge and _reads_as(s, query) is None):
-            parts = _start_parts(s, s.db, s.model_id, own)
-        s.state["gate_rounds"] = s.state.get("gate_rounds", 0) + 1
+    def part_note():
+        """Information, not a verdict: when the causes closest in meaning to the technician's own words do not lie
+        clearly on one part (thresholds calibrated 2026-12-10, see MIN/SPREAD), the model is told which parts they
+        lie on; whether to ask, and how, is its decision. Only before a fault code, a reading or a part frames it."""
+        if s.state.get("part_picked") or s.fault_code or s.observations or s.site_words:
+            return ""
+        parts = _start_parts(s, s.db, s.model_id, " ".join((s.text + " " + s.answers()).split()))
         if not parts:
-            return None
-        s.state["parts_offered"], s.state["part_picked"] = parts, None
-        s.state["clarified"] += 1
-        s.clarifying = True   # about what they meant: not a diagnosis question
-        s.trace.append("Their words did not point clearly to one part of the crane; they were asked to choose.")
-        s.finish("narrowing", question={"model": True, "text": PICK, "choices": parts + [NONE_OF_THESE]})
-        return "The search did not point clearly to one part; the technician is asked to choose the part. Turn ended."
+            return ""
+        s.trace.append("Their words do not point clearly to one part of the crane.")
+        return ("\nTheir words do not point clearly to one part: the closest causes lie on " + ", ".join(parts) +
+                ". If you cannot tell which they mean, you can ask them which part (these can be the choices), or "
+                "go on if their words make it clear to you.")
 
     @tool
     def look_up(what: str, number: int = 0, words: str = "") -> str:
@@ -1155,7 +1143,7 @@ def build_tools(s):
           "linked" (number) - faults that can lead to it or follow from it / "same part" (number)
           "readings" - what each reading would mean for the causes still possible"""
         key = " ".join(str(what).lower().split())
-        table = {"causes for their words": lambda: start_gate(words) or use("related_causes", in_other_words=words),
+        table = {"causes for their words": lambda: use("related_causes", in_other_words=words) + part_note(),
                  "parts": lambda: use("list_parts"), "causes of part": lambda: use("causes_for_part", part_number=number),
                  "all causes": lambda: use("list_manual_causes"), "cause": lambda: use("cause_details", cause_number=number),
                  "past repairs": lambda: use("past_verified_repairs", cause_number=number),
@@ -1660,21 +1648,11 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
                 judge or None)
     if box.get("progress"):
         s.trace = _Told(box["progress"])
-    # their first words point clearly to no part of the crane (the closest causes are all about as close): they
-    # choose the part from a list, or say it in their own words, before the model reads anything into them
-    offered = s.state.get("parts_offered")
-    if offered and s.history and s.state.get("part_picked") is None:
-        said = " ".join(s.history[-1]["a"].split())
-        pick = next((p for p in offered if p.lower() == said.lower()), None)   # a choice they tapped: their decision
-        s.state["part_picked"] = pick or ""     # anything typed ("none of these" included): the model reads it
-        if pick:
-            s.state["meanings"] = [[pick]]
-            s.trace.append(f"They said it is about: {pick.lower()}.")
     picked = s.state.get("part_picked")
     if picked and s.matrix and {m["component"] for m in s.matrix.values()} == {picked} and \
             all(s.refuted(c) for c in s.matrix):
         # what was measured stays; only the part frame is lifted, so the other parts start with fewer causes
-        s.state.update(part_picked=None, parts_offered=None, meanings=None, widened=picked)
+        s.state.update(part_picked=None, meanings=None, widened=picked)
         s.trace.append(f"Every cause on the {picked.lower()} was ruled out by a reading; all parts are open again.")
         was = s
         s = Session(db, model_id, observations, text, list(history), guide_ask, fault_code, s.state, judge or None)

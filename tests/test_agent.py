@@ -756,60 +756,34 @@ def searching(words="", log=None):
     return Scripted(policy=policy)
 
 
-def test_words_that_point_to_no_part_clearly_are_answered_by_choosing_the_part(db, monkeypatch):
-    """The model searches with its own reading; when the closest causes are all about as close, the technician
-    chooses the part from a list instead (the harness does not guess). A tapped choice is taken; typed words are
-    read by the model, which may search again (the list is offered at most twice)."""
+def test_words_that_point_to_no_part_clearly_are_told_to_the_model_which_decides_what_to_ask(db, monkeypatch):
+    """Information, not a verdict: when the closest causes are all about as close (or none is close), the look-up
+    says which parts they lie on; the model decides whether to ask. A clear search says nothing of it."""
     words = "lift won't leave the bottom"
     probe = agent.Session(db, "PL-CR01", {}, words, [], None)
+
+    def scores(sc):
+        monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: {
+            "causes": [], "signs": {}, "symptoms": [], "nearest_signs": [], "scores": sc})
+
+    def told(sc):
+        scores(sc)
+        seen = []
+        t = agent.run(db, "PL-CR01", {}, words, llm=searching("the elevator does not go up", log=seen))
+        assert t["question"]["text"] == "Hum?"                       # the model asks its own question
+        return "do not point clearly to one part" in seen[-1]
     flat = {c: 0.70 + i * 0.001 for i, c in enumerate(reversed(probe.order))}       # all within 0.10
-    monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: {
-        "causes": [], "signs": {}, "symptoms": [], "nearest_signs": [], "scores": flat})
-    t = agent.run(db, "PL-CR01", {}, words, llm=searching("the elevator does not go up"))
-    q = t["question"]
-    assert q["text"] == agent.PICK and q["choices"][-1] == agent.NONE_OF_THESE and len(q["choices"]) <= agent.PARTS + 1
-    assert t["memory"]["turns"] == 0              # which part they mean is not a question about the fault
-    part = q["choices"][0]
-    typed = [{"q": q["text"], "a": f"the {part.lower()}, yes"}]
-    again = agent.run(db, "PL-CR01", {}, words, typed, llm=searching(f"{part}, not moving"), memory=t["memory"])
-    assert again["question"]["text"] == agent.PICK and again["memory"]["state"]["part_picked"] is None
-    third = agent.run(db, "PL-CR01", {}, words, typed + [{"q": agent.PICK, "a": "dunno"}], llm=searching("x"),
-                      memory=again["memory"])
-    assert third["question"]["text"] == "Hum?"                     # offered twice: the model goes on
-    seen = []
-    t = agent.run(db, "PL-CR01", {}, words, [{"q": q["text"], "a": part}], llm=searching(log=seen), memory=t["memory"])
-    assert t["memory"]["state"]["part_picked"] == part and f"chose the part: {part}" in seen[0]
-    assert t["question"]["text"] == "Hum?"
-    # a clear search goes straight on
-    clear = dict(flat, **{probe.order[0]: 0.95})
-    monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: {
-        "causes": [], "signs": {}, "symptoms": [], "nearest_signs": [], "scores": clear})
-    assert agent.run(db, "PL-CR01", {}, words, llm=searching())["question"]["text"] == "Hum?"
-    # nothing close at all: the same list, not an end
-    far = {c: 0.30 + i * 0.05 for i, c in enumerate(probe.order)}                   # spread out, but all low
-    monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: {
-        "causes": [], "signs": {}, "symptoms": [], "nearest_signs": [], "scores": {c: min(v, 0.49) for c, v in far.items()}})
-    assert agent.run(db, "PL-CR01", {}, words, llm=searching())["question"]["text"] == agent.PICK
-
-
-def test_close_causes_on_different_parts_are_asked_about_even_above_the_minimum(db, monkeypatch):
-    """'lift' on a quay crane: the closest causes are on the load path, the boom and the elevator, all about as close
-    and above the minimum -> the technician chooses the part. Two close causes on the same part go straight on."""
-    probe = agent.Session(db, "PL-CR01", {}, "x", [], None)
+    assert told(flat)
+    assert not told(dict(flat, **{probe.order[0]: 0.95}))                          # clear: nothing said
+    assert told({c: min(0.30 + i * 0.05, 0.49) for i, c in enumerate(probe.order)})  # nothing close at all
+    # close causes on different parts above the minimum: told; two close causes on one part: not
     by_part = {}
     for c in probe.order:
         by_part.setdefault(probe.matrix[c]["component"], []).append(c)
-    ca, same = next(cs for cs in by_part.values() if len(cs) > 1)[:2]          # two causes on one part
+    ca, same = next(cs for cs in by_part.values() if len(cs) > 1)[:2]
     cb = next(cs[0] for p, cs in by_part.items() if p != probe.matrix[ca]["component"])
-
-    def scores(top, second):
-        monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: {
-            "causes": [], "signs": {}, "symptoms": [], "nearest_signs": [],
-            "scores": {**{c: 0.50 for c in probe.order}, top: 0.85, second: 0.85 - agent.SPREAD / 2}})
-    scores(ca, cb)
-    assert agent.run(db, "PL-CR01", {}, "the lift won't leave the bottom", llm=searching())["question"]["text"] == agent.PICK
-    scores(ca, same)
-    assert agent.run(db, "PL-CR01", {}, "the lift won't leave the bottom", llm=searching())["question"]["text"] == "Hum?"
+    top = lambda a, b: {**{c: 0.50 for c in probe.order}, a: 0.85, b: 0.85 - agent.SPREAD / 2}   # noqa: E731
+    assert told(top(ca, cb)) and not told(top(ca, same))
 
 
 def test_a_reading_answered_in_words_is_not_asked_for_again(db):
@@ -910,12 +884,12 @@ def test_the_part_the_technician_chose_limits_the_causes_until_they_name_another
         seen.extend(results(m)[-1:])
         return [("propose_cause", {"cause_number": 99, "reason": "dragging"})] if not seen else [
             ("ask_technician", {"question": "Is it the left one?"})]
-    t = agent.run(db, "PL-STS40", {}, "the disc is dragging", [{"q": agent.PICK, "a": part}], llm=Scripted(policy=policy),
-                  memory={"state": {"parts_offered": [part, other]}})
+    t = agent.run(db, "PL-STS40", {}, "the disc is dragging", [{"q": "Which part?", "a": part}], llm=Scripted(policy=policy),
+                  memory={"state": {"part_picked": part}})
     assert t["memory"]["state"]["part_picked"] == part and seen[0].startswith("Refused: only causes from the manual")
     assert all(s.matrix[c]["component"] == part for c in s.order) and foreign not in s.matrix
     t = agent.run(db, "PL-STS40", {}, "the disc is dragging",
-                  [{"q": agent.PICK, "a": part}, {"q": "Is it the left one?", "a": f"no, it's the {other.lower()}"}],
+                  [{"q": "Which part?", "a": part}, {"q": "Is it the left one?", "a": f"no, it's the {other.lower()}"}],
                   llm=Scripted(policy=lambda m: [("ask_technician", {"question": "Which side?"})]),
                   memory={"state": t["memory"]["state"]})
     assert t["memory"]["state"]["part_picked"] == part           # the harness reads nothing into their words
@@ -925,28 +899,21 @@ def test_the_part_the_technician_chose_limits_the_causes_until_they_name_another
         said.extend(results(m)[-1:])
         return [("record", {"their_words": f"it's the {other.lower()}", "about": "part", "value": other})]             if not said else [("ask", {"question": "Which side?"})]
     t = agent.run(db, "PL-STS40", {}, "the disc is dragging",
-                  [{"q": agent.PICK, "a": part}, {"q": "Is it the left one?", "a": f"no, it's the {other.lower()}"}],
+                  [{"q": "Which part?", "a": part}, {"q": "Is it the left one?", "a": f"no, it's the {other.lower()}"}],
                   llm=Scripted(policy=moves), memory={"state": t["memory"]["state"]})
     assert t["memory"]["state"]["part_picked"] == other and said[0].startswith("Recorded")
     assert t["question"]["text"] == "Which side?"
 
 
-def test_after_none_of_these_the_model_reads_what_they_type(db, monkeypatch):
-    words = "the thing is dragging"
-    monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: None)   # nothing to search with
-    t = agent.run(db, "PL-STS40", {}, words, [{"q": agent.PICK, "a": agent.NONE_OF_THESE}],
-                  llm=Scripted(policy=lambda m: [("ask", {"question": "Which part is dragging?"})]),
-                  memory={"state": {"parts_offered": ["Hoist motor", "Gantry brake"]}})
-    assert t["question"]["text"] == "Which part is dragging?" and t["memory"]["state"]["part_picked"] == ""
+def test_the_model_reads_which_part_they_name_in_their_own_words(db):
     said = []
 
     def policy(m):
         said.extend(results(m)[-1:])
         return [("record", {"their_words": "not the gantry one, the hoist brake", "about": "part",
                             "value": "Hoist brake"})] if not said else [("ask", {"question": "Is the disc hot?"})]
-    t = agent.run(db, "PL-STS40", {}, words, [{"q": agent.PICK, "a": agent.NONE_OF_THESE},
-                                              {"q": "Which part is dragging?", "a": "not the gantry one, the hoist brake"}],
-                  llm=Scripted(policy=policy), memory={"state": t["memory"]["state"]})
+    t = agent.run(db, "PL-STS40", {}, "the thing is dragging",
+                  [{"q": "Which part is dragging?", "a": "not the gantry one, the hoist brake"}], llm=Scripted(policy=policy))
     assert t["memory"]["state"]["part_picked"] == "Hoist brake" and t["question"]["text"] == "Is the disc hot?"
 
 

@@ -71,23 +71,24 @@ def test_a_second_identical_conclusion_does_not_get_past_a_reading_that_can_stil
     assert s.outcome["stage"] == "likely"
 
 
-def test_an_unverified_paraphrase_does_not_hide_that_their_own_words_are_unclear(db, monkeypatch):
+def test_the_part_note_reads_their_own_words_not_the_models_paraphrase(db, monkeypatch):
+    """A paraphrase that sounds clear does not hide that their own words are unclear: the note is worked out from
+    their words alone, so a wrong guess by the model cannot silence it."""
     probe, _ = session(db, "x")
     flat = {c: 0.70 for c in probe.order}
     clear = {**flat, probe.order[0]: 0.95}
     monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: {
         "causes": [], "signs": {}, "symptoms": [], "nearest_signs": [],
         "scores": clear if text == "hoist brake drags" else flat})
+    seen = []
 
-    def model():
-        return Scripted(policy=lambda m: [("look_up", {"what": "causes for their words", "words": "hoist brake drags"})]
-                        if not results(m) else [("ask", {"question": "Hum?"})])
-    t = agent.run(db, "PL-CR01", {}, "lift won't leave the bottom", llm=model())
-    assert t["question"]["text"] == agent.PICK and t["memory"]["turns"] == 0
-    agrees = lambda prompt, name, desc, fields: {"follows": True, "other": ""} if name == "reading" else None  # noqa: E731
-    t = agent.run(db, "PL-CR01", {}, "lift won't leave the bottom", llm=model(), judge=agrees)
-    assert t["question"]["text"] == "Hum?"                     # a separate read confirmed the model's reading
-
+    def policy(m):
+        seen.append(" ".join(str(x.content) for x in m))
+        if not results(m):
+            return [("look_up", {"what": "causes for their words", "words": "hoist brake drags"})]
+        return [("ask", {"question": "Hum?"})]
+    t = agent.run(db, "PL-CR01", {}, "lift won't leave the bottom", llm=Scripted(policy=policy))
+    assert t["question"]["text"] == "Hum?" and "do not point clearly to one part" in seen[-1]
 
 def test_a_cause_whose_repair_failed_is_ruled_out_in_the_new_conversation(db):
     probe, _ = session(db)
