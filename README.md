@@ -115,7 +115,7 @@ PORTLENS_VLM_MODEL=your-model-name
 # A hosted API is slower than a local server: one turn took 70-130 s on the Meta Model API.
 # The default limit is 45 s per turn; past it the technician gets the graph's next question without the model.
 PORTLENS_AGENT_DEADLINE_SECONDS=240
-PORTLENS_VLM_TIMEOUT=120
+PORTLENS_VLM_TIMEOUT=30   # one model call; a stalled call is cut and sent again instead of waiting
 ```
 
 Then start the server with the same `uvicorn` command above.
