@@ -183,9 +183,11 @@ def expand_seed(seed):
                     rel("Sign", gid, "ON_KEY", "ObservationKey", f"key:{cond['key']}")
                 rel("Cause", cid, "SHOWS", "Sign", gid, **how)
             p = c["procedure"]
-            pid = node("Procedure", f"proc:{model}:{c['name']}@v1", lineage_id=f"proc:{model}:{c['name']}",
+            # one node per manual version; approved_at (the version's effective date) decides which is current
+            pid = node("Procedure", f"proc:{model}:{c['name']}@v{man['version']}", lineage_id=f"proc:{model}:{c['name']}",
                        title=p["title"], steps=p["steps"], preconditions=p["preconditions"],
-                       approval_status="approved", origin="manual", minutes=c.get("minutes"),
+                       approval_status="approved", origin="manual", approved_at=man["effective_date"],
+                       minutes=c.get("minutes"),
                        verify=c.get("verify") or [])
             rel("Cause", cid, "HAS_PROCEDURE", "Procedure", pid)
             rel("Procedure", pid, "SUPPORTED_BY", "SourceSection", sid)
@@ -349,10 +351,13 @@ def discriminating_pairs(db, candidates, acquired):
 
 
 def current_procedure(db, cause_id):
-    """The one approved, still valid repair for a cause (the latest version); every screen uses this same one, so the
-    spoken guidance, the steps and the cited manual page cannot come from different versions. None: no such repair."""
+    """The one approved, still valid repair for a cause: the most recently approved (a manual version by its effective
+    date, a repair added from the site by when a manager approved it). Every screen uses this same one, so the spoken
+    guidance, the steps and the cited manual page cannot come from different versions. None: no such repair.
+    A repair with no approval date (stored before dates were kept) comes last; the id only breaks exact ties."""
     rows = db.query("MATCH (:Cause {id: $c})-[:HAS_PROCEDURE]->(p:Procedure) WHERE p.approval_status = 'approved' "
                     "AND p.valid_to IS NULL RETURN p.id AS id, p.title AS title, p.steps AS steps, "
-                    "p.preconditions AS safety_checks ORDER BY id DESC LIMIT 1",
+                    "p.preconditions AS safety_checks, coalesce(p.approved_at, '') AS at "
+                    "ORDER BY at DESC, id DESC LIMIT 1",
                     {"c": cause_id})
-    return rows[0] if rows else None
+    return {k: v for k, v in rows[0].items() if k != "at"} if rows else None

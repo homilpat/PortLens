@@ -162,3 +162,20 @@ def test_accepting_the_cause_is_recorded_on_the_server_for_that_turn_only_and_th
     code, _ = call(tech, "POST", "/api/triage/accept", json={"conversation_id": refs["conversation_id"],
                                                               "seq": refs["seq"] - 1, "cause_id": cid_cause})
     assert code == 409                                                # an older turn cannot be accepted
+
+
+def test_the_repair_shown_is_the_most_recently_approved_not_the_last_by_id(db):
+    from core.graph import repository as repo
+    cause = db.query("MATCH (c:Cause {title: 'Cooling fan failure'}) RETURN c.id AS id")[0]["id"]
+    manual = repo.current_procedure(db, cause)
+    assert manual and manual["id"].endswith("@v1")
+
+    def add(pid, at, title):
+        db.write(lambda c: (repo.create(c, "Procedure", pid, title=title, steps=["x"], preconditions=[],
+                                        approval_status="approved", origin="manual", approved_at=at),
+                            repo.link(c, "Cause", cause, "HAS_PROCEDURE", "Procedure", pid)))
+    add("proc:test:fan@v10", "2027-03-01", "tenth edition")     # sorts before "@v2" as text, but is newer
+    add("proc:test:fan@v2", "2027-01-01", "second edition")
+    assert repo.current_procedure(db, cause)["title"] == "tenth edition"
+    add("proc:zz:old", "2026-01-01", "an old site repair")      # last by id, but approved earliest: not chosen
+    assert repo.current_procedure(db, cause)["title"] == "tenth edition"

@@ -399,7 +399,8 @@ def decide_manual(db, actor, cause_id, decision, part="", signs="", steps=(), pr
             repo.link(conn, "Cause", cause_id, "AFFECTS", "Component", comp)
             if steps:
                 pid = repo.create(conn, "Procedure", f"proc:field:{new_id()}", title=c["title"], steps=steps,
-                                  preconditions=preconditions, approval_status="approved", origin="field")
+                                  preconditions=preconditions, approval_status="approved", origin="field",
+                                  approved_at=ts)
                 repo.link(conn, "Cause", cause_id, "HAS_PROCEDURE", "Procedure", pid)
         chain.append(conn, "manual_decision", actor["username"], ts,
                      {"decision": decision, "part": part, "same_as": same_as if decision == "same" else None},
