@@ -90,7 +90,7 @@ def test_the_part_note_reads_their_own_words_not_the_models_paraphrase(db, monke
     t = agent.run(db, "PL-CR01", {}, "lift won't leave the bottom", llm=Scripted(policy=policy))
     assert t["question"]["text"] == "Hum?" and "do not point clearly to one part" in seen[-1]
 
-def test_a_cause_whose_repair_failed_is_ruled_out_in_the_new_conversation(db):
+def test_a_cause_whose_repair_failed_is_set_aside_not_ruled_out_and_comes_back_with_a_reading(db):
     probe, _ = session(db)
     cid = next(c for c in probe.order if probe.matrix[c]["title"] == "Brake not releasing")
     got = []
@@ -100,7 +100,14 @@ def test_a_cause_whose_repair_failed_is_ruled_out_in_the_new_conversation(db):
     t = agent.run(db, "PL-CR01", {}, WORDS, llm=llm, excluded=[cid])
     assert got[0].startswith("Refused: the repair for Brake not releasing was already done")
     assert t["memory"]["state"]["tried"] == [cid] and "Brake not releasing" in t["ruled_out"]
-    assert agent.Session(db, "PL-CR01", {}, WORDS, [], None, state=t["memory"]["state"]).refuted(cid)
+    again = agent.Session(db, "PL-CR01", {}, WORDS, [], None, state=t["memory"]["state"])
+    assert not again.refuted(cid) and again.set_aside(cid)              # a failed repair is not proof against it
+    # a reading a person took that confirms it brings it back, and it can be proposed again
+    llm = Scripted(policy=lambda m: [("look_up", {"what": "all causes"})] if not results(m) else
+                   [("conclude", {"cause_number": probe.order.index(cid) + 1, "reason": "the signal mismatches"})])
+    t = agent.run(db, "PL-CR01", {"brake_status": {"value": "mismatch", "status": "CONFIRMED"}}, WORDS, llm=llm,
+                  memory=t["memory"])
+    assert t["stage"] == "ready" and t["cause"]["title"] == "Brake not releasing"
 
 
 def test_live_equipment_bypasses_and_own_repair_steps_are_refused(db):

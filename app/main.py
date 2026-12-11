@@ -10,7 +10,7 @@ import os
 import threading
 import time
 import urllib.request
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Request, Response, UploadFile
@@ -33,7 +33,12 @@ from core.storage import store as storage
 ROOT = Path(__file__).resolve().parents[1]
 log = logging.getLogger("portlens")
 COOKIE = "portlens_session"
-STATUS = {"not_found": 404, "forbidden": 403, "conflict": 409, "invalid": 422, "too_many": 429}
+STATUS = {"not_found": 404, "forbidden": 403, "conflict": 409, "invalid": 422, "too_many": 429, "busy": 503}
+# turns (text or photo) running at once on this server, and how long a new one may wait for a free slot before the
+# technician is told it is busy: every model call of a turn (reading the description, the agent, its checks, a photo)
+# happens inside one slot, so model traffic stays bounded however many technicians write at once
+TURNS_AT_ONCE = int(os.environ.get("PORTLENS_TURNS_AT_ONCE", "4"))
+QUEUE_SECONDS = float(os.environ.get("PORTLENS_QUEUE_SECONDS", "20"))
 PHOTO_LIMIT = 10 * 1024 * 1024
 STAGE = {
     "OPEN": "New — add readings, then run the diagnosis.",
@@ -84,7 +89,8 @@ class TriageIn(BaseModel):
     fault_code: str | None = None  # a starting point for the assistant, never proof
     keep: bool = False  # save this as the technician's conversation, so it can be put on hold and resumed
     conversation_id: str | None = None
-    excluded_causes: list[str] = []  # causes whose repair already failed: ruled out in this conversation
+    excluded_causes: list[str] = []  # causes whose repair already failed: set aside (not ruled out) in this conversation
+    seq: int | None = None  # the conversation's turn count this screen last saw: a stale window cannot overwrite it
 
 
 class OwnWordIn(BaseModel):  # a word in a technician's own list
@@ -244,6 +250,27 @@ def create_app(store_path=None, seed_path=None):
     def actor(request: Request):
         return sessions.actor(request.cookies.get(COOKIE))
 
+    slots, running, running_lock = threading.BoundedSemaphore(TURNS_AT_ONCE), set(), threading.Lock()
+
+    @contextmanager
+    def turn_slot(user):
+        """One turn at a time per technician (a second window waits its turn instead of mixing in), and at most
+        TURNS_AT_ONCE on the server; past QUEUE_SECONDS of waiting the technician is told it is busy."""
+        with running_lock:
+            if user in running:
+                raise DomainError("conflict", "Your last message is still being answered. Please wait for it.")
+            running.add(user)
+        try:
+            if not slots.acquire(timeout=QUEUE_SECONDS):
+                raise DomainError("busy", "Many people are using the assistant right now. Please try again in a minute.")
+            try:
+                yield
+            finally:
+                slots.release()
+        finally:
+            with running_lock:
+                running.discard(user)
+
     async def still_open(request: Request):
         """A stream goes on only while the screen is open and its sign-in is still valid (not signed out or expired)."""
         try:
@@ -397,11 +424,18 @@ def create_app(store_path=None, seed_path=None):
     @app.post("/api/incidents/{iid}/photo")
     async def photo(iid: str, file: UploadFile = File(...), a=Depends(owner_or_manager)):
         data = await read_photo(file)
-        eid = svc.add_evidence(db, a, iid, data, file.content_type, store.parent)
+        return await asyncio.to_thread(photo_read, iid, data, file.content_type, a)
+
+    def photo_read(iid, data, content_type, a):
+        with turn_slot(a["username"]):
+            return photo_saved(iid, data, content_type, a)
+
+    def photo_saved(iid, data, content_type, a):
+        eid = svc.add_evidence(db, a, iid, data, content_type, store.parent)
         notes = ["Photo saved."]
         if vlm.enabled():
             codes = [r["c"] for r in db.query("MATCH (f:FaultCode) RETURN f.code AS c")]
-            read = vlm.normalize(vlm.extract(data, file.content_type), obsmod.key_registry(db), codes)
+            read = vlm.normalize(vlm.extract(data, content_type), obsmod.key_registry(db), codes)
             for o in read["observations"]:
                 svc.add_observation(db, a, iid, o["key"], o["value"], status="EXTRACTED", source="vlm", evidence_id=eid)
             notes.append(f"{len(read['observations'])} reading(s) found. Please check them before they are used to "
@@ -411,7 +445,7 @@ def create_app(store_path=None, seed_path=None):
         return {**incident_view(iid), "notes": notes}
 
     def triage_view(asset_id, typed, read, note=None, text="", answers=(), fault_code=None, memory=None, owner=None,
-                    stopped=None, excluded=(), progress=None):
+                    stopped=None, excluded=(), progress=None, started=None):
         model = db.query("MATCH (e:Equipment {asset_id: $a}) RETURN e.model_id AS m", {"a": asset_id})
         if not model:
             raise DomainError("not_found", "This equipment is not registered.")
@@ -430,7 +464,7 @@ def create_app(store_path=None, seed_path=None):
         # the agent chooses its own steps; without a model the fixed steps answer
         t = triage_agent.run(db, model[0]["m"], obs, text, history, callbacks=vlm.tracing(), fault_code=fault_code,
                              memory=memory, owner=owner, stopped=stopped,
-                             excluded=list(excluded), progress=progress)
+                             excluded=list(excluded), progress=progress, started=started)
         view = presenter.triage(t, obs, presenter.labels(db), note)
         # what was taken from the technician's own words this turn, so they can say at once that it is wrong
         view["understood"] = presenter.understood(t, presenter.labels(db))
@@ -576,12 +610,17 @@ def create_app(store_path=None, seed_path=None):
 
     @app.post("/api/triage")
     def triage(body: TriageIn, tasks: BackgroundTasks, a=Depends(actor)):
+        with turn_slot(a["username"]):
+            return triage_turn(body, tasks, a, time.monotonic())
+
+    def triage_turn(body, tasks, a, started):
         # the description is read for readings on the first turn only; later turns carry them in body.readings
         read = symptoms.extract(body.text, obsmod.key_registry(db)) if body.text.strip() and not body.answers \
             else {"observations": []}
         if not body.keep:
             out = triage_view(body.asset_id, body.readings, read["observations"], text=body.text, answers=body.answers,
-                              fault_code=body.fault_code, owner=a["username"], excluded=body.excluded_causes)
+                              fault_code=body.fault_code, owner=a["username"], excluded=body.excluded_causes,
+                              started=started)
             map_wordings(out, body, a, tasks)
             return {"view": out["view"], "refs": out["refs"]}
         cid = body.conversation_id
@@ -589,7 +628,10 @@ def create_app(store_path=None, seed_path=None):
             raise DomainError("conflict", "You already have a conversation in progress. Continue it, or put it on "
                                           "hold before you start another.")
         before = next((c for c in conversation.mine(db, a["username"], "active") if c["id"] == cid), None) if cid else None
-        request = body.model_dump(exclude={"keep", "conversation_id"})
+        if before and before["asset_id"] != body.asset_id:   # the conversation's equipment is the server's record
+            raise DomainError("invalid", "This conversation is about other equipment. Start a new one for this one.")
+        conversation.check_seq(before, body.seq)   # a window showing an older turn cannot overwrite a newer one
+        request = body.model_dump(exclude={"keep", "conversation_id", "seq"})
         # what this turn answers is kept first: a turn a manager stops is made again from it when they are done
         stopped = conversation.start_turn(db, a["username"], cid, request, before["memory"]) if before else None
         if before and before.get("paused_by"):  # stopped by a manager: nothing is asked of the model meanwhile
@@ -599,13 +641,14 @@ def create_app(store_path=None, seed_path=None):
             out = triage_view(body.asset_id, body.readings, read["observations"], text=body.text, answers=body.answers,
                               fault_code=body.fault_code, memory=before and before["memory"], owner=a["username"],
                               stopped=stopped, excluded=body.excluded_causes,
-                              progress=lambda line: told(a["username"], line))
+                              progress=lambda line: told(a["username"], line), started=started)
         except triage_agent.Stopped:   # a manager stepped in while it was running
             raise DomainError("conflict", conversation.PAUSED)
         map_wordings(out, body, a, tasks)
         cid = conversation.keep(db, a["username"], cid, request, {"view": out["view"], "refs": out["refs"]}, out["memory"],
-                                before=before and before["memory"])
-        return {"view": out["view"], "refs": {**out["refs"], "conversation_id": cid}}
+                                before=before and before["memory"], seq=body.seq)
+        return {"view": out["view"], "refs": {**out["refs"], "conversation_id": cid,
+                                              "seq": conversation.get(db, cid).get("seq") or 0}}
 
     # a manager watching: every conversation in progress, where its diagnosis stands, and two ways to step in
     def rerun(cid):
@@ -770,7 +813,7 @@ def create_app(store_path=None, seed_path=None):
         label = lambda c: f"{c['asset_id']}: {c['text'] or 'no description'}"  # noqa: E731
         return {"view": {"active": label(now[0]) if now else None, "on_hold": [label(c) for c in held]},
                 "refs": {"active": now[0] and {"id": now[0]["id"], "request": now[0]["request"], "last": now[0]["last"],
-                                              "revised": now[0].get("revised") or 0,
+                                              "revised": now[0].get("revised") or 0, "seq": now[0].get("seq") or 0,
                                               "paused": bool(now[0].get("paused_by"))}
                          if now else None, "on_hold": [c["id"] for c in held]}}
 
@@ -791,16 +834,25 @@ def create_app(store_path=None, seed_path=None):
         if file.content_type not in ("image/jpeg", "image/png"):
             raise DomainError("invalid", "Please use a JPEG or PNG photo under 10 MB.")
         data = await read_photo(file)
+        return await asyncio.to_thread(triage_photo_turn, asset_id, data, file.content_type, conversation_id, keep, a)
+
+    def triage_photo_turn(asset_id, data, content_type, conversation_id, keep, a):
+        with turn_slot(a["username"]):
+            return triage_photo_read(asset_id, data, content_type, conversation_id, keep, a, time.monotonic())
+
+    def triage_photo_read(asset_id, data, content_type, conversation_id, keep, a, started):
         codes = [r["c"] for r in db.query("MATCH (f:FaultCode) RETURN f.code AS c")]
-        read = vlm.normalize(vlm.extract(data, file.content_type), obsmod.key_registry(db), codes)
+        read = vlm.normalize(vlm.extract(data, content_type), obsmod.key_registry(db), codes)
         note = f"Fault code on the screen: {read['fault_code_candidates'][0]}." if read["fault_code_candidates"] else None
         # one clear code on the screen becomes the assistant's starting point; an ambiguous read does not
         code = read["fault_code_candidates"][0] if len(read["fault_code_candidates"]) == 1 else None
         before = next((c for c in conversation.mine(db, a["username"], "active") if c["id"] == conversation_id),
                       None) if conversation_id else None
         if not before:
-            out = triage_view(asset_id, [], read["observations"], note, fault_code=code)
+            out = triage_view(asset_id, [], read["observations"], note, fault_code=code, started=started)
             return {"view": out["view"], "refs": out["refs"]}
+        if before.get("paused_by"):   # stopped by a manager: a photo waits like a message does
+            raise DomainError("conflict", conversation.PAUSED)
         # the live conversation goes on with the photo's readings added to what it already had
         req = dict(before["request"])
         # the photo's readings stay in the conversation for the next turns, unchecked until a person confirms them;
@@ -812,14 +864,19 @@ def create_app(store_path=None, seed_path=None):
         if code and not req.get("fault_code"):
             req["fault_code"] = code
         typed = [Reading(**r) for r in req.get("readings", [])]
-        out = triage_view(asset_id, typed, read["observations"], note, text=req.get("text", ""),
-                          answers=[Answer(**x) for x in req.get("answers", [])],
-                          fault_code=code or req.get("fault_code"), memory=before["memory"], owner=a["username"],
-                          excluded=req.get("excluded_causes") or ())
+        stopped = conversation.start_turn(db, a["username"], conversation_id, req, before["memory"])
+        try:
+            out = triage_view(asset_id, typed, read["observations"], note, text=req.get("text", ""),
+                              answers=[Answer(**x) for x in req.get("answers", [])],
+                              fault_code=code or req.get("fault_code"), memory=before["memory"], owner=a["username"],
+                              excluded=req.get("excluded_causes") or (), stopped=stopped, started=started)
+        except triage_agent.Stopped:   # a manager stepped in while it was running
+            raise DomainError("conflict", conversation.PAUSED)
         if keep:
             conversation.keep(db, a["username"], conversation_id, req, {"view": out["view"], "refs": out["refs"]},
                               out["memory"], before=before["memory"])
-        return {"view": out["view"], "refs": {**out["refs"], "conversation_id": conversation_id}}
+        return {"view": out["view"], "refs": {**out["refs"], "conversation_id": conversation_id,
+                                              "seq": conversation.get(db, conversation_id).get("seq") or 0}}
 
     @app.post("/api/incidents/{iid}/notes")
     def note(iid: str, body: NoteIn, a=Depends(owner_or_manager)):

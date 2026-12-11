@@ -779,15 +779,15 @@ async function runTriage() {
   if (steps) steps.onmessage = e => { $("chatWait").textContent = JSON.parse(e.data).step; };
   let r;
   try {
-    r = await api("POST", "/api/triage", { asset_id: $("asset").value, text: $("symText").value, readings: S.triAnswers, answers: S.triHistory, keep: true, conversation_id: S.conv, fault_code: S.faultCode || null, excluded_causes: S.excludedCauses || [] });
+    r = await api("POST", "/api/triage", { asset_id: $("asset").value, text: $("symText").value, readings: S.triAnswers, answers: S.triHistory, keep: true, conversation_id: S.conv, fault_code: S.faultCode || null, excluded_causes: S.excludedCauses || [], seq: S.conv ? S.seq : null });
   } finally { if (steps) steps.close(); $("chatWait").textContent = "The assistant is working on it…"; }
   S.triAnswers = S.triAnswers.filter(x => !(r.refs.unheard || []).includes(x.key));  // taken back: they said it is not what they meant
   for (const h of r.refs.heard || []) S.triAnswers = S.triAnswers.filter(x => x.key !== h.key).concat([h]);  // understood from their words: kept like a typed reading
   for (const n of r.refs.noted || []) S.triHistory.push(n);  // a sign understood from their words stays in the conversation
-  S.conv = r.refs.conversation_id; showTriage(r); show("triHold");
+  S.conv = r.refs.conversation_id; S.seq = r.refs.seq; showTriage(r); show("triHold");
 }
 // one conversation is active; the others wait on hold and come back as they were
-async function leaveConv(to) { if (S.conv) await api("POST", `/api/conversations/${S.conv}/${to}`); S.conv = null; S.revised = 0; S.triAnswers = []; S.triHistory = []; S.triText = null; show("triOut", false); }
+async function leaveConv(to) { if (S.conv) await api("POST", `/api/conversations/${S.conv}/${to}`); S.conv = null; S.revised = 0; S.seq = null; S.triAnswers = []; S.triHistory = []; S.triText = null; show("triOut", false); }
 function goTab(name) {
   document.querySelectorAll("[data-tab]").forEach(d => d.hidden = d.dataset.tab !== name);
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.go === name));
@@ -796,7 +796,7 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => goTab(b
 async function loadConvs() {
   const c = await api("GET", "/api/conversations"), now = c.refs.active;
   if (now) {
-    S.conv = now.id; S.revised = now.revised || 0; $("asset").value = now.request.asset_id; $("symText").value = S.triText = now.request.text;
+    S.conv = now.id; S.revised = now.revised || 0; S.seq = now.seq; $("asset").value = now.request.asset_id; $("symText").value = S.triText = now.request.text;
     S.triAnswers = now.request.readings; S.triHistory = now.request.answers;
     replayChat(); showTriage(now.last); show("triHold");
   }
@@ -861,7 +861,7 @@ function listenWords() {
       if (S.paused) show("chatWait", false);
       refreshMyWords();
       if (now && now.id === S.conv && now.revised > S.revised) {
-        S.revised = now.revised; $("triNumVal").value = "";   // words typed for the old question are not sent for the new one
+        S.revised = now.revised; S.seq = now.seq; $("triNumVal").value = "";   // words typed for the old question are not sent for the new one
         showTriage(now.last); say("A manager added information, so the question changed. Please read it again.");
       }
     }
@@ -1053,7 +1053,7 @@ $("triPhoto").onchange = async () => {
   for (const o of (r.refs.readings || []).filter(o => o.status === "EXTRACTED"))
     if (!S.triAnswers.some(x => x.key === o.key && !x.needs_check))
       S.triAnswers = S.triAnswers.filter(x => x.key !== o.key).concat([{ key: o.key, value: o.value, needs_check: true }]);
-  if (r.refs.conversation_id) S.conv = r.refs.conversation_id;
+  if (r.refs.conversation_id) { S.conv = r.refs.conversation_id; S.seq = r.refs.seq; }
   showTriage(r);
   $("triPhoto").value = "";
 };

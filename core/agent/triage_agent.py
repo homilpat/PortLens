@@ -285,6 +285,8 @@ class Session:
     def set_aside(self, cid):
         """Their words speak against it (not a reading a person took): left out of what is still possible while
         others are, never ruled out; it comes back when a reading backs it or nothing else is left."""
+        if cid in self.state.get("tried", ()) and not self.supported(cid):   # its repair was done and did not help
+            return not self.refuted(cid)
         return not self.refuted(cid) and not self.supported(cid) and any(
             c["cond"] in self.scored[cid]["contradict"] and self.checked(c["key"]) and not self.by_hand(c["key"])
             and (c["cell"] == "ABNORMAL" or c.get("exclusive")) for c in self.matrix[cid]["conditions"])
@@ -294,8 +296,8 @@ class Session:
         return self.checked(key) and not self.observations[key].get("heard")
 
     def refuted(self, cid):
-        if cid in self.state.get("tried", ()):   # its repair was done and did not fix the fault
-            return True
+        # a repair that did not fix the fault is not proof against its cause (a faulty new part, an incomplete job,
+        # a second fault): it is set aside instead (see set_aside), and proposing it again needs a reading
         # a symptom the manual says this cause shows, and a reading a person took says is not there; what was
         # understood from their words never rules a cause out (a misread word would remove the right answer)
         # (an exclusive condition contradicted is what the engine calls eliminated: the same, by a person's reading)
@@ -966,9 +968,11 @@ def build_tools(s):
             return "Refused: only causes from the manual can be proposed. Use list_manual_causes."
         title = s.matrix[cid]["title"]
         why = " ".join(str(reason).split())
-        if cid in s.state.get("tried", ()):
+        if cid in s.state.get("tried", ()) and not s.confirmed(cid, hand=True):
             s.refused.append(title)
-            return f"Refused: the repair for {title} was already done and did not fix the fault. Choose another step."
+            return (f"Refused: the repair for {title} was already done and did not fix the fault. That does not rule it "
+                    "out (the new part or the job may be at fault), but propose it again only once a reading a person "
+                    "took confirms it; otherwise look at another cause.")
         if s.refuted(cid):
             s.refused.append(title)
             s.trace.append(f"Proposed {title.lower()}; not accepted because a checked reading rules it out.")
@@ -1230,7 +1234,7 @@ def _standing(s):
     shared = [c for c in s.order if s.supported(c) and not s.refuted(c) and c not in settled]
     part = s.state.get("part_picked")
     widened = getattr(s, "widened", None)   # said once, the turn it happens
-    opened = [f"Every cause on the {widened} was ruled out by a reading, so all parts are open again; what was "
+    opened = [f"Every cause on the {widened} was ruled out by a reading or its repair did not help, so all parts are open again; what was "
               "measured still counts. Tell the technician in one short sentence and go on."] if widened else []
     # the part they chose is the frame for everything they say after it: kept last so it is not lost under long lists
     # a manager linked their word to this part while watching: settled, so asking which part again only repeats it
@@ -1549,11 +1553,13 @@ class _Told(list):
 
 
 def run(db, model_id, observations, text="", history=(), llm=None, guide_ask=None, callbacks=None, fault_code=None,
-        memory=None, judge=None, owner=None, stopped=None, excluded=None, progress=None):
+        memory=None, judge=None, owner=None, stopped=None, excluded=None, progress=None, started=None):
     """One turn (see _run). owner: the technician, whose own layer of wordings is used. excluded: cause ids whose
-    repair was already tried and did not fix the fault, ruled out from the start. Where the conversation stands
+    repair was already tried and did not fix the fault: set aside, not ruled out (see Session.set_aside). Where the conversation stands
     afterwards is kept with its memory, for a manager watching."""
-    box = {"progress": progress}   # progress: called with each step in plain words while the turn runs
+    # progress: called with each step in plain words while the turn runs; started: when the request came in (its
+    # deadline counts from there, so reading the description and waiting for a slot are inside it)
+    box = {"progress": progress, "started": started}
     if excluded:
         state = (memory or {}).get("state") or {}
         memory = {**(memory or {}), "state": {**state, "tried": sorted({*state.get("tried", ()), *map(str, excluded)})}}
@@ -1583,10 +1589,11 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
         s.trace = _Told(box["progress"])
     picked = s.state.get("part_picked")
     if picked and s.matrix and {m["component"] for m in s.matrix.values()} == {picked} and \
-            all(s.refuted(c) for c in s.matrix):
+            all(s.refuted(c) or c in s.state.get("tried", ()) for c in s.matrix):   # nothing left to try there
         # what was measured stays; only the part frame is lifted, so the other parts start with fewer causes
         s.state.update(part_picked=None, widened=picked)
-        s.trace.append(f"Every cause on the {picked.lower()} was ruled out by a reading; all parts are open again.")
+        s.trace.append(f"Every cause on the {picked.lower()} was ruled out by a reading or its repair did not help; "
+                       "all parts are open again.")
         was = s
         s = Session(db, model_id, observations, text, list(history), guide_ask, fault_code, s.state, judge or None)
         s.trace, s.widened = was.trace, picked
@@ -1627,7 +1634,7 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
         return _graph_step(s, tools, memory, asked, "The assistant is not available right now; the next step was "
                                                     "taken from the manual's links alone.")
     bound = llm.bind_tools([t for t in tools if t.name in FOUR], parallel_tool_calls=False)
-    deadline = time.monotonic() + DEADLINE
+    deadline = (box.get("started") or time.monotonic()) + DEADLINE
 
     def agent(state):
         if stopped and stopped():  # a manager stepped in: stop here; the turn is made again when they are done

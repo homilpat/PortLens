@@ -47,12 +47,21 @@ def _own(db, owner, cid, status):
     return c
 
 
-def keep(db, owner, cid, request, last, memory, before=None, revised=False, now=None):
+def check_seq(c, seq):
+    """A window that last saw an older turn of this conversation (another tab, or a manager ran it again) is told so
+    instead of overwriting it. seq None: a caller that does not track turns (an older screen)."""
+    if c and seq is not None and (c.get("seq") or 0) != seq:
+        raise DomainError("conflict", "This conversation changed in another window. Open it again to see where it stands.")
+
+
+def keep(db, owner, cid, request, last, memory, before=None, revised=False, now=None, seq=None):
     """Save one turn. Without an id a new conversation starts, which needs the technician to have none active.
-    before: the memory this turn started from; revised: the turn was run again after a manager changed something."""
+    before: the memory this turn started from; revised: the turn was run again after a manager changed something;
+    seq: the turn count the technician's window last saw (checked again here, right before the write)."""
     ts = now_iso(now)
     if cid:
         c = _own(db, owner, cid, "active")
+        check_seq(c, seq)
         if c.get("paused_by") and not revised:  # a manager stopped it to change the graph; their run comes first
             raise DomainError("conflict", PAUSED)
     elif mine(db, owner, "active"):
@@ -60,7 +69,8 @@ def keep(db, owner, cid, request, last, memory, before=None, revised=False, now=
                                       "before you start another.")
     props = {"request": json.dumps(request), "last": json.dumps(last), "memory": json.dumps(memory),
              "before": json.dumps(before), "asset_id": request["asset_id"], "text": request.get("text") or "",
-             "updated_at": ts, "paused_by": "", "revised": (c.get("revised") or 0) + 1 if cid and revised else (c.get("revised") or 0) if cid else 0}
+             "updated_at": ts, "paused_by": "", "revised": (c.get("revised") or 0) + 1 if cid and revised else (c.get("revised") or 0) if cid else 0,
+             "seq": (c.get("seq") or 0) + 1 if cid else 1}
 
     def tx(conn):
         if cid:
