@@ -879,9 +879,10 @@ def test_a_number_reading_can_be_recorded_from_words_as_a_range_and_never_rules_
     assert ranges[-1] in s.value(key) and not any(s.refuted(c) for c in s.order)
 
 
-def test_a_value_given_in_words_to_its_own_reading_request_counts_as_measured(db):
-    """'reads above 5 mm' in answer to 'what is the lining thickness?' is the reading they took: it is recorded as
-    measured, can rule a cause out, and is not asked about again. The same words without that request stay heard."""
+def test_a_value_given_in_words_counts_as_measured_only_once_they_confirm_it(db):
+    """Words are never a measurement by themselves, even in answer to the reading's own request ("looks fine" or
+    "I can't get to it" are not readings): recorded as heard, it sets causes aside but rules none out. Their tap
+    on the screen sends it back as a reading they took (no heard mark), and only then is it by hand."""
     said = "it reads thick, well above the limit"
     key = "brake_lining_mm"
     s = agent.Session(db, "PL-STS40", {}, "the hoist brake drags", [{"q": "How thick is it?", "a": said}], None)
@@ -890,13 +891,11 @@ def test_a_value_given_in_words_to_its_own_reading_request_counts_as_measured(db
     ranges = [r for r, _ in s.leaves_results(key)]
     got = tools["heard_symptom"].invoke({"symptom": "Hoist brake lining thickness", "value": ranges[-1],
                                          "their_words": "it reads thick"})
-    assert got.startswith("Recorded from their words") and s.by_hand(key) and not s.said_instead(key)
-    assert s.heard == [{"key": key, "value": s.observations[key]["value"], "heard": False}]
-    plain_words = agent.Session(db, "PL-STS40", {}, "the hoist brake drags", [{"q": "Anything else?", "a": said}], None)
-    tools = {t.name: t for t in agent.build_tools(plain_words)}
-    tools["heard_symptom"].invoke({"symptom": "Hoist brake lining thickness", "value": ranges[-1],
-                                   "their_words": "it reads thick"})
-    assert plain_words.observations[key]["heard"] and not plain_words.by_hand(key)
+    assert got.startswith("Recorded from their words") and not s.by_hand(key) and s.observations[key]["heard"]
+    assert s.heard == [{"key": key, "value": s.observations[key]["value"], "heard": True}]
+    tapped = agent.Session(db, "PL-STS40", {key: {"value": s.observations[key]["value"], "status": "CONFIRMED"}},
+                           "the hoist brake drags", [{"q": "How thick is it?", "a": said}], None)
+    assert tapped.by_hand(key)
 
 
 def test_the_model_gives_its_own_answer_choices_for_an_either_or_question(db):

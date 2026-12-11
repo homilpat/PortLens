@@ -719,7 +719,14 @@ function showTriage(r) {
         : [fix(u.n.a === "seen" ? "not seen" : "seen", () => { const a = u.n.a === "seen" ? "not seen" : "seen"; drop(); S.triHistory.push({ q: u.n.q, a }); })];
       li.replaceChildren(name + ": ", ...others, fix("none of these", drop));
     };
-    li.append(b); return li;
+    li.append(b);
+    if (u.h) {   // only their tap makes a value from their words a reading they took; until then it rules nothing out
+      const m = document.createElement("button"); m.className = "secondary"; m.textContent = "I measured this";
+      m.onclick = () => { S.triAnswers = S.triAnswers.filter(x => x.key !== u.h.key).concat([{ key: u.h.key, value: u.h.value }]);
+        S.triHistory.push({ q: opts.own_question, a: `I measured it: ${v.understood[i]}.` }); runTriage(); };
+      li.append(" ", m);
+    }
+    return li;
   }));
   show("triPossibleHead", v.possible.length > 0);
   fill("triList", v.possible.map(x => `${x.component}: ${x.cause}` + (x.reason ? ` (${x.reason})` : "")));

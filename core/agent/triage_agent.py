@@ -895,7 +895,8 @@ def build_tools(s):
         For example "the fan runs but pushes no air" for a blower reading that can be "weak airflow". It is
         recorded like a reading you requested, they are shown what you understood, and you go on. For a reading
         that is a number, the value is the range their words describe, as check_readings lists it (for example
-        "pads look thick, changed last month" -> "above 5 mm"); it never rules a cause out, unless it is their answer to this reading's own request."""
+        "pads look thick, changed last month" -> "above 5 mm"). What you record from words never rules a cause out:
+        they see it on their screen and tap that they measured it, and only then is it a reading they took."""
         if done():
             return done()
         name = " ".join(str(symptom).lower().split()).strip(' "[]')
@@ -914,9 +915,8 @@ def build_tools(s):
             if want and v is None:
                 return ("Refused: this reading can only be: " + ", ".join(shown(x) for x in values) + "."
                         if values else "Refused: this reading is a number; request it instead.")
-            # they answered this very reading's request in words: that is the reading they took (the conversation
-            # says so, not the wording); they see what was recorded and can correct it
-            measured = bool(want and s.said_instead(key))
+            # never a measurement by itself (even right after its own request: "I can't get to it" or "looks fine"
+            # are words, not a reading); the technician confirms it on their screen with one tap
             had = s.observations.get(key)
             if (not want and not had) or (want and had and had["value"] == v):
                 return "Refused: nothing changes. Use check_readings to see where things stand."
@@ -925,7 +925,7 @@ def build_tools(s):
                         "think the reading is wrong, tell them: they can take it again and correct it on their screen.")
             aside = {c for c in s.order if s.set_aside(c)}
             if want:
-                s.observations[key] = {"value": v, "status": "CONFIRMED", **({} if measured else {"heard": True}),
+                s.observations[key] = {"value": v, "status": "CONFIRMED", "heard": True,
                                        **({"said": want} if ranges else {})}
             else:
                 del s.observations[key]
@@ -933,12 +933,11 @@ def build_tools(s):
             gone = [s.matrix[c]["title"].lower() for c in s.order if s.set_aside(c) and c not in aside]
             if gone:
                 s.trace.append("Set aside from their words, not ruled out: " + "; ".join(gone) + ".")
-            s.heard = [h for h in s.heard if h["key"] != key] + ([{"key": key, "value": v, "heard": not measured}]
+            s.heard = [h for h in s.heard if h["key"] != key] + ([{"key": key, "value": v, "heard": True}]
                                                                 if want else [])
             if not want:
                 s.unheard.append(key)
             s.trace.append((f"Corrected from the technician's words: {label.lower()}" if had else
-                            f"Their answer gave the reading they took: {label.lower()}" if measured else
                             f"Understood from the technician's words: {label.lower()}")
                            + (f": {(want if ranges else shown(v))}." if want else " (removed)."))
             return (f"Recorded from their words: {label}: {(want if ranges else shown(v))}." if want else "Removed.") + \
