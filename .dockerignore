@@ -1,0 +1,17 @@
+# keys, private runtime data and local notes never go into the image
+.env
+.venv/
+.git/
+storage/
+**/__pycache__/
+*.rl
+!data/synthetic/portlens.rl
+VIDEO/
+SUBMISSION/
+ip/
+docs/development/
+state.md
+GEMINISTATE.MD
+AI_Agent_Harness_Reference_Architecture.md
+.serena/
+.claude/

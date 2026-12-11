@@ -1,0 +1,12 @@
+services:
+  portlens:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - portlens-data:/data          # accounts, conversations and records survive a restart
+    env_file:
+      - path: .env                   # optional: a model key; without it PortLens runs on the graph alone
+        required: false
+volumes:
+  portlens-data:
