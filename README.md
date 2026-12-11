@@ -27,7 +27,8 @@ Port and industrial equipment makers have to support field maintenance remotely,
 PortLens runs entirely inside the site network on a local server (with an open-weights OpenAI-compatible model hosted on-site, so nothing leaves the site). PortLens was built and tested against self-hosted **Qwen3-VL 8B** on vLLM; for reproducibility, the demo runs on the hosted **Meta Model API** through the same OpenAI-compatible interface, standing in for the on-site model:
 
 - **Technicians** describe faults in plain, informal words (or upload a photo of a drive fault screen, with a vision-capable model) in a clean role-specific chat UI.
-- **The model decides** what to look up, ask, record, and propose through four tools (`look_up`, `ask`, `record`, `conclude`), while **the Relate knowledge graph deterministically verifies every step** (fail-closed): manual causes only, confirmed readings rule out causes, checkable readings cannot be bypassed, live-equipment/bypass instructions are refused, and approved manual repair procedures are shown **word for word** (never rewritten by an LLM).
+- **The model decides** what to look up, ask, record, and propose through four tools (`look_up`, `ask`, `record`, `conclude`), while **the Relate knowledge graph deterministically verifies every step** (fail-closed): manual causes only, confirmed readings rule out causes, checkable readings cannot be bypassed, live-equipment/bypass instructions are refused, and approved manual repair procedures are shown **word for word** (never rewritten by an LLM). Code checks facts only; the order of steps is the model's. When the technician's words do not point clearly to one part, the graph tells the model which parts they could mean, and the model decides whether to ask.
+- **Technicians see each step in plain words while a turn runs** ("Looked at the causes for: elevator…"), streamed live over SSE, never internal codes.
 - **Records managers** watch live conversations, pause the assistant mid-turn, link site slang to real equipment parts or manual signs in real time, and let the turn re-run on the updated graph.
 - **Verified repairs become reusable knowledge** only after before/after readings are recorded and a records manager *who did not perform the repair* approves promotion (two-person rule). Past experience is reused only when equipment model and conditions match, with bounded influence, automatic recurrence decay/quarantine, revocation, and a tamper-evident SHA-256 audit chain.
 
@@ -95,7 +96,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 Open `http://127.0.0.1:8000` in two browser windows (normal + incognito):
 
 - **Scenario A — Real-Time Relate Graph Mapping (Live Manager Intervention):**
-  1. Sign in as `tech1` -> pick `QC-01` -> send `"lift won't leave the bottom"` -> the graph initially asks a hoist question.
+  1. Sign in as `tech1` -> pick `QC-01` -> send `"lift won't leave the bottom"` -> "lift" could be the hoist, the boom or the elevator; the assistant asks which one, or starts on the part it reads as most likely.
   2. Sign in as `mgr1` -> open the **Live** tab -> see `tech1`'s active conversation & graph path -> click **Stop the assistant to step in**.
   3. Enter word `"lift"`, choose `Parts -> Elevator`, select **For everyone** (site Relate graph) or **For tech1 only** (`tech1.rl`), click **Save what the word means**, then **Let it go on with my changes**.
   4. Watch `tech1`'s open screen update automatically via SSE to an **Elevator** question, with `'lift' means Elevator` highlighted in **Where the diagnosis stands -> The path it followed in the knowledge graph**.
@@ -112,10 +113,12 @@ Point PortLens at any OpenAI-compatible `/v1` endpoint (PortLens was built again
 PORTLENS_VLM_URL=https://your-openai-compatible-host
 PORTLENS_VLM_KEY=your-api-key
 PORTLENS_VLM_MODEL=your-model-name
-# A hosted API is slower than a local server: one turn took 70-130 s on the Meta Model API.
+# A hosted API is slower than a local server: turns took 28-44 s on the Meta Model API
+# (one 5-turn run, 2026-12-11; each call to a reasoning model thinks for several seconds).
 # The default limit is 45 s per turn; past it the technician gets the graph's next question without the model.
 PORTLENS_AGENT_DEADLINE_SECONDS=240
 PORTLENS_VLM_TIMEOUT=30   # one model call; a stalled call is cut and sent again instead of waiting
+PORTLENS_TRACE_FILE=calls.jsonl   # optional: one line per model call (seconds, tokens, tool chosen), kept on this machine
 ```
 
 Then start the server with the same `uvicorn` command above.
@@ -166,6 +169,18 @@ flowchart LR
 | **PortLens** (verified + matching model/conditions + active) | **7** | **0** | **3** |
 
 See [benchmarks/results.md](benchmarks/results.md) for the per-scenario breakdown (cross-model traps, condition mismatches, unverified/failed records, recurring fixes, and withdrawn knowledge).
+
+### Live Run on the Meta Model API (one scripted conversation, not a benchmark)
+
+`QC-01`, no fault code, the technician says only `"lift won't leave the bottom"` (true cause: elevator safety gear tripped):
+
+| Turn | Seconds | What happened |
+|---:|---:|---|
+| 1 | 44 | The graph showed "lift" fits several parts; the model asked: hoist, elevator, boom or cabin lift? |
+| 2 | 44 | "Personnel elevator" -> the model recorded the part; only elevator causes stay open; asked for the landing doors |
+| 3 | 32 | Doors closed and locked -> asked for the trailing cable |
+| 4 | 28 | Cable free -> asked for the safety gear |
+| 5 | 28 | Safety gear tripped -> **Elevator safety gear tripped**, confirmed by a reading (correct) |
 
 ---
 
