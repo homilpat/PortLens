@@ -580,58 +580,6 @@ def test_harness_checks_the_plan_the_meaning_and_the_sentence_against_the_graph(
     assert readings["brake_status"]["value"] == "mismatch" and "meaning" not in asked
 
 
-def test_words_that_could_mean_two_things_keep_both_open_and_asking_about_them_is_not_counted(db, monkeypatch):
-    """G1 on the first understanding, without a model call: when the causes closest in meaning to their words lie on
-    two parts, both stay open; a plan leaving one out is refused, and a question about what they meant is free."""
-    words = "the lift will not go"
-    probe = agent.Session(db, "PL-CR01", {}, words, [], None)
-    parts = sorted({m["component"] for m in probe.matrix.values() if m["component"]})
-    on = {p: probe.order.index(next(c for c in probe.order if probe.matrix[c]["component"] == p)) + 1 for p in parts[:2]}
-    reads = []
-
-    def near(*on_parts):   # the meaning search: the closest causes lie on these parts
-        top = {c: 0.85 for c in probe.order if probe.matrix[c]["component"] in on_parts}
-        monkeypatch.setattr(agent.embed, "search", lambda db, text, model, k=6: {
-            "causes": list(top), "signs": {}, "symptoms": [], "nearest_signs": [],
-            "scores": {**{c: 0.5 for c in probe.order}, **top}})
-
-    def two(prompt, name, description, properties):  # a model is there; no separate read of the words is asked
-        reads.append(name)
-        return None
-    near(parts[0], parts[1])
-
-    def steps(*calls):
-        it = iter(calls)
-        return Scripted(policy=lambda m: [next(it)])
-
-    plan_one = ("make_plan", {"causes": [on[parts[0]]], "readings": [], "why": "it fits"})
-    t = agent.run(db, "PL-CR01", {}, words, judge=two, llm=steps(
-        ("list_manual_causes", {}), plan_one, ("ask_technician", {"question": "Is it the one people ride in?"})))
-    assert "meanings" not in reads and t["memory"]["turns"] == 0       # the question about their meaning is free
-    assert t["memory"]["state"]["clarified"] == 1 and not t["memory"]["state"]["plan"]
-    assert any("more than one thing" in step for step in t["trace"])
-
-    # an answer that does not tell them apart: both stay open, the plan is still refused
-    history = [{"q": t["question"]["text"], "a": "dunno"}]
-    llm = steps(plan_one, ("ask_technician", {"question": "Does it hum?"}))
-    t2 = agent.run(db, "PL-CR01", {}, words, history, judge=two, llm=llm, memory={"state": t["memory"]["state"], "turns": 0})
-    assert not t2["memory"]["state"]["plan"]
-
-    # their answer makes it clear: one thing, the plan goes through, and questions count again
-    near(parts[0])
-    t3 = agent.run(db, "PL-CR01", {}, words, history, judge=two, llm=steps(
-        plan_one, ("ask_technician", {"question": "Does it shudder?"})), memory={"state": t["memory"]["state"], "turns": 0})
-    assert t3["memory"]["state"]["plan"] and t3["memory"]["turns"] == 1
-    assert any("made clear" in step for step in t3["trace"])
-
-    # free questions about their meaning are capped; after that they count like any other
-    near(parts[0], parts[1])
-    capped = {**t["memory"]["state"], "clarified": agent.MAX_CLARIFY}
-    t4 = agent.run(db, "PL-CR01", {}, words, history, judge=two, llm=steps(
-        ("ask_technician", {"question": "Which one?"})), memory={"state": capped, "turns": 0})
-    assert t4["memory"]["turns"] == 1
-
-
 def test_giving_up_is_refused_while_a_reading_can_still_check_and_accepted_once_they_cannot_take_it(db):
     """Not among the causes looked at is not "not in the manual": while a reading could still check a cause that
     fits, giving up is refused however often it is declared (fail-closed); once the technician says they cannot take

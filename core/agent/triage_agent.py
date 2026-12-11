@@ -1558,30 +1558,6 @@ def _start_parts(s, db, model_id, query):
     return None
 
 
-def _meanings(s):
-    """G1 on the first understanding, without a model call: the causes closest in meaning to the technician's own
-    words (never the agent's) lie on different parts when those words could be about different things; one group
-    per part. Run every turn until one is left. The agent reads their words itself and decides what to ask.
-    -> [[part], ...] (one group when it is clear), or None when nothing is close enough to say."""
-    said = " ".join([s.text.strip()] + [h["a"] for h in s.history if not h["q"].startswith(NOTED) and h["q"] != ASKS])
-    ranked = sorted((s.search(said) or {}).get("scores", {}).items(), key=lambda x: -x[1])
-    if not ranked or ranked[0][1] < MIN:
-        return None
-    parts = dict.fromkeys(s.matrix[c]["component"] for c, v in ranked
-                          if c in s.matrix and s.matrix[c]["component"] and v >= ranked[0][1] - SPREAD)
-    return [[p] for p in parts] or None
-
-
-def _take_meanings(s, was, got):
-    """Keep what their words could be about (got: a separate read's groups, or None: unchanged), with the trace."""
-    s.state["meanings"] = got or was
-    if len(s.state["meanings"] or []) > 1:
-        s.clarify = True
-        s.trace.append("The technician's words could be about more than one thing on the crane; all are kept open.")
-    elif was and len(was) > 1 and s.state["meanings"]:
-        s.trace.append("Their answer made clear what they are talking about.")
-
-
 def _validate_plan(s, causes, readings, why):
     """make_plan's checks (G2, with G1 on what their words are about), against the graph and without a model.
     -> (refusal or None, cause ids, reading keys)"""
@@ -1747,8 +1723,6 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
     if by_reading:
         s.state["meanings"] = shown_by
         s.trace.append("A reading showed what they are talking about.")
-    elif s.judge and s.text.strip() and (was is None or len(was) > 1):
-        _take_meanings(s, was, _meanings(s))
     bound = llm.bind_tools([t for t in tools if t.name in FOUR], parallel_tool_calls=False)
     deadline = time.monotonic() + DEADLINE
 
