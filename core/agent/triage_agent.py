@@ -1319,7 +1319,8 @@ LOOKUPS = {"look_up", "related_causes", "list_parts", "causes_for_part", "list_m
 
 def _known(s):
     """What a look-up's answer depends on in this conversation: readings, signs from their words, answers."""
-    return json.dumps([sorted((k, str(o.get("value")), bool(o.get("heard"))) for k, o in s.observations.items()),
+    return json.dumps([sorted((k, str(o.get("value")), bool(o.get("heard")), o.get("status"))
+                              for k, o in s.observations.items()),
                        sorted(s.noted.items()), len(s.history),
                        s.state.get("part_picked")])
 
@@ -1645,6 +1646,10 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
         try:
             # each call gets only the time left in the turn (the client's own timeout otherwise), so it cannot overrun
             left = deadline - time.monotonic()
+            # the whole request (system, conversation, every look-up so far) must fit the model's input; past it the
+            # graph takes the next step instead of sending a request the model would cut or refuse
+            if sum(len(str(m.content)) for m in state["messages"]) > vlm.input_budget():
+                raise RuntimeError("the turn's prompt grew past the model's input budget")
             target = bound.bind(timeout=_call_timeout(left)) if hasattr(bound, "bind") else bound
             return {"messages": [target.invoke(state["messages"])]}
         finally:
@@ -1668,7 +1673,14 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
             out = by_name[instead["name"]].invoke(instead["args"])
             return {"messages": [ToolMessage(f"Not proposed again; instead: {out}", tool_call_id=calls[0]["id"],
                                              name=calls[0]["name"])]}
-        return run_tools.invoke(st)
+        out = run_tools.invoke(st)
+        # a look-up that would push the request past the model's input is not added: the model is told to look up
+        # something narrower, and the turn goes on (a whole manual listed twice does not end it)
+        if sum(len(str(m.content)) for m in st["messages"] + out["messages"]) > vlm.input_budget() and not s.outcome:
+            return {"messages": [ToolMessage("Refused: that answer is too long to add to this turn. Look up something "
+                                             "narrower (one part, one cause, the readings), or ask.",
+                                             tool_call_id=calls[0]["id"], name=calls[0]["name"])]}
+        return out
     g.add_node("tools", checked_tools)
     g.add_edge(START, "agent")
     g.add_conditional_edges("agent", lambda st: "tools" if getattr(st["messages"][-1], "tool_calls", None) else END)

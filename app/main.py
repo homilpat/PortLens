@@ -14,8 +14,9 @@ from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Request, Response, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from core import auth, conversation, layer, presenter, sync, wording
 from core.audit import chain
@@ -77,19 +78,19 @@ class Reading(BaseModel):
 
 
 class Answer(BaseModel):
-    q: str
-    a: str
+    q: str = Field(max_length=2000)
+    a: str = Field(max_length=2000)
 
 
-class TriageIn(BaseModel):
+class TriageIn(BaseModel):   # bounded: what a browser sends cannot grow a prompt without limit
     asset_id: str
-    text: str = ""
-    readings: list[Reading] = []
-    answers: list[Answer] = []  # follow-up questions the model asked and what the technician said
+    text: str = Field("", max_length=4000)
+    readings: list[Reading] = Field([], max_length=200)
+    answers: list[Answer] = Field([], max_length=100)  # follow-up questions the model asked and what the technician said
     fault_code: str | None = None  # a starting point for the assistant, never proof
     keep: bool = False  # save this as the technician's conversation, so it can be put on hold and resumed
     conversation_id: str | None = None
-    excluded_causes: list[str] = []  # causes whose repair already failed: set aside (not ruled out) in this conversation
+    excluded_causes: list[str] = Field([], max_length=200)  # causes whose repair already failed: set aside (not ruled out) in this conversation
     seq: int | None = None  # the conversation's turn count this screen last saw: a stale window cannot overwrite it
 
 
@@ -241,6 +242,11 @@ def create_app(store_path=None, seed_path=None):
     @app.exception_handler(DomainError)
     async def domain_error(_, e: DomainError):
         return JSONResponse({"message": e.message}, status_code=STATUS[e.kind])
+
+    @app.exception_handler(RequestValidationError)
+    async def bad_request(_, e: RequestValidationError):   # never the field names and rules: one plain sentence
+        return JSONResponse({"message": "Some of what was sent could not be used (too long, or missing). Please shorten "
+                                        "it or start the conversation again."}, status_code=422)
 
     @app.exception_handler(Exception)
     async def unexpected(request: Request, e: Exception):

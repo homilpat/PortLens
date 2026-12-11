@@ -43,13 +43,15 @@ def chat_model():
     if not enabled():
         return None
     key = (os.environ["PORTLENS_VLM_URL"].rstrip("/") + "/v1", os.environ.get("PORTLENS_VLM_KEY") or "not-needed",
-           os.environ.get("PORTLENS_VLM_MODEL", "local"), _timeout())
+           os.environ.get("PORTLENS_VLM_MODEL", "local"), _timeout(),
+           # an answer (with a reasoning model's thinking) is capped, so one call cannot run on and on
+           int(os.environ.get("PORTLENS_VLM_MAX_TOKENS", "8192")))
     if key not in _CLIENTS:
         from langchain_openai import ChatOpenAI
         _CLIENTS.clear()   # a changed setting replaces the old client
         # one retry: a stalled call is cut at the timeout and sent once more, not waited out three times
         _CLIENTS[key] = ChatOpenAI(base_url=key[0], api_key=key[1], model=key[2], temperature=0, timeout=key[3],
-                                   max_retries=1, callbacks=_call_log())
+                                   max_tokens=key[4], max_retries=1, callbacks=_call_log())
     return _CLIENTS[key]
 
 

@@ -144,8 +144,9 @@ def test_parts_tools_consequences_and_inspections_from_the_manual_are_in_the_gra
     db.close()
 
 
-def test_shared_evidence_does_not_settle_a_cause_until_its_rivals_are_ruled_out_and_readings_show_how_they_split(tmp_path):
+def test_shared_evidence_does_not_settle_a_cause_until_its_rivals_are_ruled_out_and_readings_show_how_they_split(tmp_path, monkeypatch):
     """Two causes share a weak reading; one has a tell-tale of its own. The shared one alone confirms neither."""
+    monkeypatch.setenv("PORTLENS_MODEL_INPUT_CHARS", "200000")   # checks the content of whole-manual lists
     import copy
     import json
     from pathlib import Path
@@ -188,8 +189,9 @@ def test_shared_evidence_does_not_settle_a_cause_until_its_rivals_are_ruled_out_
     db.close()
 
 
-def test_signs_only_some_remaining_causes_show_are_listed_as_things_to_ask(db):
+def test_signs_only_some_remaining_causes_show_are_listed_as_things_to_ask(db, monkeypatch):
     """The graph's sign links split the causes looked at: the agent sees which sign belongs to which of them."""
+    monkeypatch.setenv("PORTLENS_MODEL_INPUT_CHARS", "200000")   # checks the content of whole-manual lists
     seen = []
 
     def policy(messages):
