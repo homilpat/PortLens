@@ -10,6 +10,7 @@ from core.diagnosis import engine
 from core.experience import novelty
 from core.graph import repository as repo
 from core.incident import observations as obsmod
+from core.perception import embed
 
 ACTIVE = "VERIFIED_ACTIVE"
 SHOWN_STATUSES = [ACTIVE, "QUARANTINED", "REVOKED", "PENDING_REVIEW"]
@@ -273,7 +274,9 @@ def promote(db, actor, incident_id, *, same_as_cause=None, same_as_procedure=Non
                      [("incident", incident_id), ("experience", xid)])
         return {"experience_id": xid, "created": True, "status": status, "flags": flags}
 
-    return db.write(tx)
+    out = db.write(tx)
+    embed.invalidate(db)   # a field cause may have been added
+    return out
 
 
 def review(db, actor, experience_id, decision, now=None):
@@ -402,4 +405,5 @@ def decide_manual(db, actor, cause_id, decision, part="", signs="", steps=(), pr
                      {"decision": decision, "part": part, "same_as": same_as if decision == "same" else None},
                      [("cause", cause_id)])
     db.write(tx)
+    embed.invalidate(db)   # its signs, part and status changed
     return decision

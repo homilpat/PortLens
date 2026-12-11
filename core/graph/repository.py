@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import relate
 from core.diagnosis import engine
+from core.perception import embed
 
 LABELS = ["EquipmentModel", "Equipment", "FaultCode", "Cause", "ObservationKey",
           "EvidenceType", "ManualVersion", "SourceSection", "Procedure", "Component", "Part", "Tool", "Inspection", "Sign"]
@@ -202,6 +203,7 @@ def load_seed(db, seed):
     """Idempotent: reloading the same seed leaves node and relationship counts unchanged."""
     nodes, rels = expand_seed(seed)
     db.write(_write_rows, nodes, rels)
+    embed.invalidate(db)
 
 
 def create(conn, label, id_, **props):

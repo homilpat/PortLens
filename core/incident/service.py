@@ -393,7 +393,7 @@ def record_symptoms(db, incident_id, ask=None, now=None):
     """Once per incident, when the result is recorded: everything the technician said becomes symptom nodes
     linked to the incident (spec §17.7). A symptom already seen on this equipment model is reused, so incidents
     connect. What was noticed after the repair is refined separately and linked as such."""
-    from core.perception import refine
+    from core.perception import embed, refine
     inc = repo.get(db, "Incident", incident_id)
     if db.query("MATCH (:Incident {id: $i})-[:SHOWED]->(s:Symptom) RETURN s.id AS id LIMIT 1", {"i": incident_id}):
         return
@@ -417,3 +417,4 @@ def record_symptoms(db, incident_id, ask=None, now=None):
                 repo.link(conn, "Incident", incident_id, "SHOWED", "Symptom", sid, phase=phase)
         if out["same"] or out["new"]:
             db.write(tx)
+            embed.invalidate(db)

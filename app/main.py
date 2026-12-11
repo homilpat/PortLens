@@ -13,7 +13,7 @@ import urllib.request
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, Request, Response, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
@@ -472,16 +472,25 @@ def create_app(store_path=None, seed_path=None):
             raise DomainError("not_found", "That page is not in the manual.")
         return {"view": {"title": f"Manual page {page}", "text": body}}
 
-    def map_wordings(out, body, a):
+    def map_wordings(out, body, a, tasks):
         """Real-time graph mapping: words the assistant was not sure about go to the managers at once, with the
         technician's own explanation when they give one. Nothing is linked until a manager approves."""
         last = body.answers[-1] if body.answers else None
         for w in out["unsure"]:
             wording.note(db, out["model"], w, last.a if last else body.text, a["username"])
-        if last:  # the model refines their explanation into a part or sign; the manager confirms or changes it
-            near = (embed.search(db, last.a, out["model"]) or {}).get("nearest_signs", [])
-            wording.explained(db, out["model"], last.q, last.a, nearest=near,
-                              ask=(lambda p: vlm.ask_text(p, max_tokens=6)) if vlm.chat_model() else None)
+        if last:  # their explanation is kept at once; the model's proposal of a part or sign follows after the reply
+            wording.explained(db, out["model"], last.q, last.a)
+            if vlm.chat_model():
+                tasks.add_task(guess_wording, out["model"], last.q, last.a)
+
+    def guess_wording(model, question, answer):
+        """The model refines their explanation into a part or sign; the manager confirms or changes it."""
+        try:
+            near = (embed.search(db, answer, model) or {}).get("nearest_signs", [])
+            wording.explained(db, model, question, answer, nearest=near, guess_only=True,
+                              ask=lambda p: vlm.ask_text(p, max_tokens=6))
+        except Exception:  # a help for the manager only: never an error after the technician has their answer
+            log.warning("wording proposal failed", exc_info=log.isEnabledFor(logging.DEBUG))
 
     @app.get("/api/wordings")
     def wordings(asset_id: str | None = None, a=Depends(actor)):
@@ -531,14 +540,14 @@ def create_app(store_path=None, seed_path=None):
         return {"view": {"message": f"Saved. From now on the assistant knows what \"{' '.join(body.word.split())}\" means."}}
 
     @app.post("/api/triage")
-    def triage(body: TriageIn, a=Depends(actor)):
+    def triage(body: TriageIn, tasks: BackgroundTasks, a=Depends(actor)):
         # the description is read for readings on the first turn only; later turns carry them in body.readings
         read = symptoms.extract(body.text, obsmod.key_registry(db)) if body.text.strip() and not body.answers \
             else {"observations": []}
         if not body.keep:
             out = triage_view(body.asset_id, body.readings, read["observations"], text=body.text, answers=body.answers,
                               fault_code=body.fault_code, owner=a["username"], excluded=body.excluded_causes)
-            map_wordings(out, body, a)
+            map_wordings(out, body, a, tasks)
             return {"view": out["view"], "refs": out["refs"]}
         cid = body.conversation_id
         if not cid and conversation.mine(db, a["username"], "active"):  # refuse before the model is asked anything
@@ -556,7 +565,7 @@ def create_app(store_path=None, seed_path=None):
                               stopped=stopped, excluded=body.excluded_causes)
         except triage_agent.Stopped:   # a manager stepped in while it was running
             raise DomainError("conflict", conversation.PAUSED)
-        map_wordings(out, body, a)
+        map_wordings(out, body, a, tasks)
         cid = conversation.keep(db, a["username"], cid, request, {"view": out["view"], "refs": out["refs"]}, out["memory"],
                                 before=before and before["memory"])
         return {"view": out["view"], "refs": {**out["refs"], "conversation_id": cid}}

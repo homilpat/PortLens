@@ -60,10 +60,11 @@ REFINE = ("On a {eq}, a technician used the wording '{word}' and explained it li
           "Answer with the number only, or 0 if none of them is what the technician means.")
 
 
-def explained(db, model, question, answer, ask=None, nearest=()):
+def explained(db, model, question, answer, ask=None, nearest=(), guess_only=False):
     """The technician answered a question that named a waiting wording: keep their words for the manager, and let
     the model say which part or sign the wording stands for (`ask`: prompt -> reply; `nearest`: the manual signs
-    closest in meaning to the explanation). That is a proposal: nothing is linked until a manager approves."""
+    closest in meaning to the explanation). That is a proposal: nothing is linked until a manager approves.
+    guess_only: their words were already kept; only the model's proposal is written (run after the reply)."""
     for r in db.query("MATCH (w:Wording {model_scope: $m, status: 'pending'}) RETURN w.id AS id, w.text AS t", {"m": model}):
         if r["t"].lower() not in question.lower():
             continue
@@ -79,7 +80,10 @@ def explained(db, model, question, answer, ask=None, nearest=()):
                     guess = dict(zip(("guess_kind", "guess"), rows[int(n.group()) - 1]))
             except Exception:  # the proposal is a help for the manager, never a reason to fail the turn
                 pass
-        db.write(lambda conn, i=r["id"]: repo.update(conn, "Wording", i, explained=answer, **guess))
+        if guess_only and not guess:
+            continue
+        db.write(lambda conn, i=r["id"]: repo.update(conn, "Wording", i, **guess) if guess_only else
+                 repo.update(conn, "Wording", i, explained=answer, **guess))
         tell()
 
 

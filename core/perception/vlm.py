@@ -34,14 +34,21 @@ def _timeout():
     return int(os.environ.get("PORTLENS_VLM_TIMEOUT", "30"))
 
 
+_CLIENTS = {}   # (url, key, model, timeout) -> ChatOpenAI: one client and connection pool per setting
+_AUTO_TOOL_CHOICE = set()   # (server, model) that accept only tool_choice "auto": not asked the forced way again
+
+
 def chat_model():
     """Tool-calling chat client for the agent (any OpenAI-compatible server, e.g. vLLM). None when not configured."""
     if not enabled():
         return None
-    from langchain_openai import ChatOpenAI
-    return ChatOpenAI(base_url=os.environ["PORTLENS_VLM_URL"].rstrip("/") + "/v1",
-                      api_key=os.environ.get("PORTLENS_VLM_KEY") or "not-needed",
-                      model=os.environ.get("PORTLENS_VLM_MODEL", "local"), temperature=0, timeout=_timeout())
+    key = (os.environ["PORTLENS_VLM_URL"].rstrip("/") + "/v1", os.environ.get("PORTLENS_VLM_KEY") or "not-needed",
+           os.environ.get("PORTLENS_VLM_MODEL", "local"), _timeout())
+    if key not in _CLIENTS:
+        from langchain_openai import ChatOpenAI
+        _CLIENTS.clear()   # a changed setting replaces the old client
+        _CLIENTS[key] = ChatOpenAI(base_url=key[0], api_key=key[1], model=key[2], temperature=0, timeout=key[3])
+    return _CLIENTS[key]
 
 
 def judge(prompt, name, description, properties):
@@ -52,11 +59,19 @@ def judge(prompt, name, description, properties):
         return None
     tool = {"type": "function", "function": {"name": name, "description": description, "parameters": {
         "type": "object", "properties": properties, "required": list(properties)}}}
-    try:
-        msg = llm.bind_tools([tool], tool_choice={"type": "function", "function": {"name": name}}).invoke(prompt)
-    except Exception as e:  # some servers (the Meta Model API) accept only "auto": the prompt asks for the tool instead
-        if "tool_choice" not in str(e):
-            raise
+    base = getattr(llm, "openai_api_base", None)
+    server = (base, getattr(llm, "model_name", None)) if isinstance(base, str) and base else None  # real clients only
+    auto = server in _AUTO_TOOL_CHOICE
+    if not auto:
+        try:
+            msg = llm.bind_tools([tool], tool_choice={"type": "function", "function": {"name": name}}).invoke(prompt)
+        except Exception as e:  # some servers (the Meta Model API) accept only "auto": the prompt asks for the tool
+            if "tool_choice" not in str(e):
+                raise
+            auto = True
+            if server:
+                _AUTO_TOOL_CHOICE.add(server)
+    if auto:
         msg = llm.bind_tools([tool]).invoke(f"{prompt}\nAnswer only by calling the tool {name}.")
     calls = [c for c in (getattr(msg, "tool_calls", None) or []) if c.get("name") == name]
     return calls[0]["args"] if calls else None

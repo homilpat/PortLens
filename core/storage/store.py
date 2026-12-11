@@ -14,6 +14,7 @@ from pathlib import Path
 from core.audit import chain
 from core.common import now_iso, parse_iso
 from core.graph import repository as repo
+from core.perception import embed
 
 BUDGET_BYTES = 2 * 1024 ** 3
 WARN_AT, PROPOSE_AT = 0.70, 0.80
@@ -89,6 +90,7 @@ def load(db, nodes, rels):
             db.write(lambda c, ch=chunk, a=al, ty=t, b=bl: c.execute(
                 f"UNWIND $rows AS row MATCH (x:{a} {{id: row.a}}), (y:{b} {{id: row.b}}) "
                 f"CREATE (x)-[r:{ty}]->(y) SET r = row.p", {"rows": ch}))
+    embed.invalidate(db)
 
 
 def backup(db, out_dir):

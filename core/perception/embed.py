@@ -8,6 +8,7 @@ import logging
 import math
 import os
 import re
+import weakref
 from collections import Counter
 
 log = logging.getLogger("portlens")
@@ -32,12 +33,45 @@ def vectors(texts):
     return [[float(x) for x in v] for v in _model.embed(list(texts))]
 
 
-def ensure(db):
+_ensured = weakref.WeakKeyDictionary()   # db -> MODEL once every node had its vector (until invalidate)
+_indexed = weakref.WeakKeyDictionary()   # db -> True once its vector indexes were created in this process
+_bm25 = weakref.WeakKeyDictionary()      # db -> {model id: (docs, avg, df)} (until invalidate)
+
+
+def _cached(cache, db):
+    try:
+        return cache.get(db)
+    except TypeError:   # a db that cannot be weakly referenced is simply not cached
+        return None
+
+
+def _remember(cache, db, value):
+    try:
+        cache[db] = value
+    except TypeError:
+        pass
+
+
+def invalidate(db):
+    """A Cause, Sign or Symptom was added or changed: the next search embeds new nodes and reads causes again."""
+    for cache in (_ensured, _bm25):
+        try:
+            cache.pop(db, None)
+        except TypeError:
+            pass
+
+
+def ensure(db, force=False):
     """Create the indexes and embed every node that has no vector yet (or one from another model)."""
+    if not force and _cached(_ensured, db) == MODEL:
+        return
+    indexed = _cached(_indexed, db)
     for label, (index, text) in INDEXED.items():
         rows = db.query(f"MATCH (n:{label}) WHERE n.embedding IS NULL OR n.embedding_model <> $m "
                         f"RETURN n.id AS id, {text} AS text", {"m": MODEL})
         rows = [r for r in rows if r["text"]]
+        if not rows and indexed:
+            continue   # nothing to embed and the index exists: no write transaction
         vecs = vectors(r["text"] for r in rows) if rows else []
 
         def tx(conn, index=index, label=label, rows=rows, vecs=vecs):
@@ -47,6 +81,8 @@ def ensure(db):
                 conn.execute(f"MATCH (n:{label} {{id: $id}}) SET n.embedding = $v, n.embedding_model = $m",
                              {"id": r["id"], "v": v, "m": MODEL})
         db.write(tx)
+    _remember(_indexed, db, True)
+    _remember(_ensured, db, MODEL)
 
 
 RRF = 60  # the usual constant for mixing two rankings by rank (reciprocal rank fusion); not tuned here
@@ -54,14 +90,21 @@ RRF = 60  # the usual constant for mixing two rankings by rank (reciprocal rank 
 
 def keyword(db, text, model_id, k1=1.5, b=0.75):
     """BM25 of the words against each cause's title, part and signs -> {cause id: score} (usual k1, b; not tuned)."""
-    rows = db.query("MATCH (c:Cause {model_scope: $m}) OPTIONAL MATCH (c)-[:AFFECTS]->(x:Component) "
-                    "RETURN c.id AS id, coalesce(c.title, '') + ' ' + coalesce(x.name, '') + ' ' + coalesce(c.signs, '') AS t",
-                    {"m": model_id})
     words = lambda t: re.findall(r"\w+", t.lower())                                   # noqa: E731
-    docs = {r["id"]: words(r["t"]) for r in rows}
+    per_db = _cached(_bm25, db)
+    if per_db is None:
+        per_db = {}
+        _remember(_bm25, db, per_db)
+    if model_id not in per_db:
+        rows = db.query("MATCH (c:Cause {model_scope: $m}) OPTIONAL MATCH (c)-[:AFFECTS]->(x:Component) "
+                        "RETURN c.id AS id, coalesce(c.title, '') + ' ' + coalesce(x.name, '') + ' ' + coalesce(c.signs, '') AS t",
+                        {"m": model_id})
+        docs = {r["id"]: words(r["t"]) for r in rows}
+        per_db[model_id] = (docs, sum(map(len, docs.values())) / len(docs) if docs else 0,
+                            Counter(w for d in docs.values() for w in set(d)))
+    docs, avg, df = per_db[model_id]
     if not docs:
         return {}
-    avg, df = sum(map(len, docs.values())) / len(docs), Counter(w for d in docs.values() for w in set(d))
     asked = set(words(text))
     out = {}
     for cid, d in docs.items():
