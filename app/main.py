@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 
 from core import auth, conversation, layer, presenter, sync, wording
 from core.audit import chain
-from core.common import DomainError, require_role
+from core.common import DomainError, new_id, require_role
 from core.agent import triage_agent
 from core.experience import novelty
 from core.experience import service as exp
@@ -266,14 +266,21 @@ def create_app(store_path=None, seed_path=None):
             if user in running:
                 raise DomainError("conflict", "Your last message is still being answered. Please wait for it.")
             running.add(user)
+        # every model call of this turn is logged under one id (PORTLENS_TRACE_FILE), with the wait for a slot
+        mark, t0 = vlm.TURN.set(new_id()), time.monotonic()
         try:
             if not slots.acquire(timeout=QUEUE_SECONDS):
+                vlm.trace({"event": "turn refused: busy", "waited": round(time.monotonic() - t0, 1)})
                 raise DomainError("busy", "Many people are using the assistant right now. Please try again in a minute.")
+            vlm.trace({"event": "turn start", "user": user, "waited": round(time.monotonic() - t0, 1),
+                       "turns_in_progress": len(running), "waiting_for_store": db.waiting()})
             try:
                 yield
             finally:
                 slots.release()
+                vlm.trace({"event": "turn end", "seconds": round(time.monotonic() - t0, 1)})
         finally:
+            vlm.TURN.reset(mark)
             with running_lock:
                 running.discard(user)
 
@@ -355,14 +362,32 @@ def create_app(store_path=None, seed_path=None):
                                    f"on {r['at'][:10]}" for r in rows]},
                 "refs": {"items": [r["id"] for r in rows]}}
 
+    @app.get("/api/alive")
+    def alive():
+        """Liveness: the process answers. Touches neither the store nor the model, so it is cheap to poll."""
+        return {"view": {"alive": True}}
+
+    checked = {}   # the full audit-chain check, remembered for a while: it reads every record
+
+    def chain_ok():
+        at, bad = checked.get("chain", (None, None))
+        if at is None or time.monotonic() - at > float(os.environ.get("PORTLENS_HEALTH_CACHE_SECONDS", "30")):
+            at, bad = time.monotonic(), chain.verify(db)
+            checked["chain"] = (at, bad)
+        return bad
+
     @app.get("/api/health")
     def health():
+        """Readiness: ready only when the records are intact, storage is not full, and a configured model server
+        answers (with none configured, the graph's own steps answer, which is ready)."""
         n, r = repo.counts(db)
+        bad, cap, answers = chain_ok(), storage.capacity(store), model_answers()
+        ready = bad is None and cap["level"] != "propose_archive" and (answers or not vlm.enabled())
         # vlm: a model server is set; model_answers: it answered just now; meaning_search: search by meaning is on
-        return {"view": {"ready": True, "knowledge_items": n, "links": r, "vlm": vlm.enabled(),
-                         "model_answers": model_answers(), "meaning_search": embed.enabled(),
-                         "records": presenter.chain_status(chain.verify(db)),
-                         "storage": presenter.storage_status(storage.capacity(store))}}
+        return {"view": {"ready": ready, "knowledge_items": n, "links": r, "vlm": vlm.enabled(),
+                         "model_answers": answers, "meaning_search": embed.enabled(),
+                         "records": presenter.chain_status(bad), "storage": presenter.storage_status(cap),
+                         "waiting_for_store": db.waiting()}}
 
     @app.get("/api/options")
     def options(a=Depends(actor)):
@@ -471,6 +496,8 @@ def create_app(store_path=None, seed_path=None):
         t = triage_agent.run(db, model[0]["m"], obs, text, history, callbacks=vlm.tracing(), fault_code=fault_code,
                              memory=memory, owner=owner, stopped=stopped,
                              excluded=list(excluded), progress=progress, started=started)
+        vlm.trace({"event": "turn result", "stage": t["stage"], "by_model": bool(t.get("agent")),
+                   "steps": len(t.get("trace") or []), "manual": model[0]["m"]})
         view = presenter.triage(t, obs, presenter.labels(db), note)
         # what was taken from the technician's own words this turn, so they can say at once that it is wrong
         view["understood"] = presenter.understood(t, presenter.labels(db))

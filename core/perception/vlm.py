@@ -3,9 +3,12 @@
 The model runs in a local llama.cpp server (OpenAI-compatible /v1/chat/completions). Set PORTLENS_VLM_URL to enable.
 """
 import base64
+import contextvars
 import itertools
 import json
 import os
+import threading
+import time
 import urllib.request
 
 from core.common import DomainError
@@ -81,6 +84,23 @@ def judge(prompt, name, description, properties):
     return calls[0]["args"] if calls else None
 
 
+# the turn a model call belongs to (set by the server per request), so every line of the call log can be grouped into
+# one diagnosis turn; None outside a turn
+TURN = contextvars.ContextVar("portlens_turn", default=None)
+_trace_lock = threading.Lock()
+
+
+def trace(row):
+    """One line in PORTLENS_TRACE_FILE (nothing when it is not set): the turn, the model, then the row."""
+    path = os.environ.get("PORTLENS_TRACE_FILE")
+    if not path:
+        return
+    row = {"at": time.strftime("%H:%M:%S"), "turn": TURN.get(), "model": os.environ.get("PORTLENS_VLM_MODEL", "local"),
+           **row}
+    with _trace_lock, open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(row, default=str) + "\n")
+
+
 def _call_log():
     """PORTLENS_TRACE_FILE: every model call (the agent's steps and every check) as one JSON line on this machine:
     when, how long, tokens, the tools offered and chosen, or the error; retries of the client are logged there too."""
@@ -88,8 +108,6 @@ def _call_log():
     if not path:
         return None
     import logging
-    import threading
-    import time
     from langchain_core.callbacks import BaseCallbackHandler
     log = logging.getLogger("openai._base_client")   # the client's own "Retrying request" lines
     if not any(getattr(h, "baseFilename", None) == os.path.abspath(path) for h in log.handlers):
@@ -97,11 +115,7 @@ def _call_log():
         h.setFormatter(logging.Formatter('{"at": "%(asctime)s", "client": "%(message)s"}'))
         log.addHandler(h)
         log.setLevel(logging.INFO)
-    lock, started = threading.Lock(), {}
-
-    def write(row):
-        with lock, open(path, "a", encoding="utf-8") as f:
-            f.write(json.dumps(row, default=str) + "\n")
+    started, write = {}, trace
 
     class CallLog(BaseCallbackHandler):
         def on_chat_model_start(self, serialized, messages, *, run_id, invocation_params=None, **kw):
@@ -111,14 +125,14 @@ def _call_log():
         def on_llm_end(self, response, *, run_id, **kw):
             t0, tools, chars = started.pop(run_id, (time.time(), [], 0))
             msg = getattr(response.generations[0][0], "message", None)
-            write({"at": time.strftime("%H:%M:%S"), "seconds": round(time.time() - t0, 1), "prompt_chars": chars,
+            write({"seconds": round(time.time() - t0, 1), "prompt_chars": chars,
                    "tools_offered": len(tools), "check": tools[0] if len(tools) == 1 else None,
                    "chose": [c["name"] for c in getattr(msg, "tool_calls", None) or []],
                    "tokens": (response.llm_output or {}).get("token_usage")})
 
         def on_llm_error(self, error, *, run_id, **kw):
             t0, tools, _ = started.pop(run_id, (time.time(), [], 0))
-            write({"at": time.strftime("%H:%M:%S"), "seconds": round(time.time() - t0, 1),
+            write({"seconds": round(time.time() - t0, 1),
                    "check": tools[0] if len(tools) == 1 else None, "error": type(error).__name__})
     return [CallLog()]
 
@@ -155,18 +169,28 @@ def _call(image_bytes, media_type):
         {"type": "text", "text": PROMPT},
         {"type": "image_url", "image_url": {"url": f"data:{media_type};base64,{base64.b64encode(image_bytes).decode()}"}},
     ]}]}
-    req = urllib.request.Request(url, json.dumps(body).encode(), _headers())
-    with urllib.request.urlopen(req, timeout=_timeout()) as resp:
-        return json.loads(resp.read())["choices"][0]["message"]["content"]
+    return _post(url, body, "photo")
+
+
+def _post(url, body, kind):
+    """One direct call to the model server (photos, short text questions), logged like the agent's calls. No retry
+    here: the callers already try once more (extract) or go on without the model."""
+    req, t0 = urllib.request.Request(url, json.dumps(body).encode(), _headers()), time.time()
+    try:
+        with urllib.request.urlopen(req, timeout=_timeout()) as resp:
+            out = json.loads(resp.read())
+        trace({"seconds": round(time.time() - t0, 1), "check": kind, "tokens": out.get("usage")})
+        return out["choices"][0]["message"]["content"]
+    except Exception as e:
+        trace({"seconds": round(time.time() - t0, 1), "check": kind, "error": type(e).__name__})
+        raise
 
 
 def ask_text(prompt, max_tokens=8):
     """Short text-only question to the same local model (used for closed-choice suggestions)."""
     url = os.environ["PORTLENS_VLM_URL"].rstrip("/") + "/v1/chat/completions"
     body = {"model": os.environ.get("PORTLENS_VLM_MODEL", "local"), "temperature": 0, "max_tokens": max_tokens, "messages": [{"role": "user", "content": prompt}]}
-    req = urllib.request.Request(url, json.dumps(body).encode(), _headers())
-    with urllib.request.urlopen(req, timeout=_timeout()) as resp:
-        return json.loads(resp.read())["choices"][0]["message"]["content"]
+    return _post(url, body, "text")
 
 
 def parse(text):

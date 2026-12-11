@@ -1709,7 +1709,8 @@ def _run(db, model_id, observations, text, history, llm, guide_ask, callbacks, f
     except Exception as e:  # model down, timeout, step limit: the technician still gets an answer
         if type(e).__name__ in ("DomainError", "Stopped"):
             raise
-        log.warning("agent turn failed: %s", type(e).__name__, exc_info=log.isEnabledFor(logging.DEBUG))
+        log.warning("agent turn %s failed: %s", vlm.TURN.get(), type(e).__name__, exc_info=log.isEnabledFor(logging.DEBUG))
+        vlm.trace({"event": "agent failed; the graph took the step", "error": type(e).__name__})
         s.outcome = None
         why = ("took too many steps" if type(e).__name__ == "GraphRecursionError" else
                "took too long" if isinstance(e, TimeoutError) else "could not finish")

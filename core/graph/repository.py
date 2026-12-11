@@ -2,9 +2,12 @@
 
 All queries are fixed and parameterized; labels and relationship types come from code, never from input.
 """
+import os
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import relate
+from core.common import DomainError
 from core.diagnosis import engine
 from core.perception import embed
 
@@ -16,13 +19,29 @@ FREQUENCY_BASE = {"common": 1.0, "occasional": 0.5, "rare": 0.0}
 
 
 class GraphDB:
+    # jobs waiting for the one store thread before a new one is turned away (a busy answer instead of a queue that
+    # grows without end); a deployment setting, to be set from a load test of the site's own server
+    MAX_WAITING = int(os.environ.get("PORTLENS_DB_QUEUE", "500"))
+
     def __init__(self, path):
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="relate-db")
         self._conn = self._pool.submit(relate.connect, str(path)).result()
+        self._waiting, self._count = 0, threading.Lock()
 
     def run(self, fn, *args):
-        """Run fn(conn, *args) on the DB thread."""
-        return self._pool.submit(fn, self._conn, *args).result()
+        """Run fn(conn, *args) on the DB thread; refused when too many are already waiting for it."""
+        with self._count:
+            if self._waiting >= self.MAX_WAITING:
+                raise DomainError("busy", "The system is very busy right now. Please try again in a minute.")
+            self._waiting += 1
+        try:
+            return self._pool.submit(fn, self._conn, *args).result()
+        finally:
+            with self._count:
+                self._waiting -= 1
+
+    def waiting(self):
+        return self._waiting
 
     def query(self, q, params=None):
         return self.run(lambda c: c.execute(q, params).fetchall())

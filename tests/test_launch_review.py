@@ -34,3 +34,34 @@ def test_a_look_up_that_would_overflow_the_models_input_is_refused_and_the_turn_
         return [("look_up", {"what": "all causes"})] if not seen else [("ask", {"question": "Which part is it?"})]
     t = agent.run(db, "PL-STS40", {}, "the hoist is not right", llm=Scripted(policy=policy))
     assert seen[0].startswith("Refused: that answer is too long") and t["question"]["text"] == "Which part is it?"
+
+
+def test_the_store_turns_work_away_once_too_many_jobs_wait_for_it(db, monkeypatch):
+    import pytest
+    from core.common import DomainError
+    monkeypatch.setattr(type(db), "MAX_WAITING", 0)
+    with pytest.raises(DomainError) as e:
+        db.query("RETURN 1 AS x")
+    assert e.value.kind == "busy" and db.waiting() == 0
+
+
+def test_liveness_is_cheap_and_readiness_is_false_when_a_set_model_server_does_not_answer(clients, monkeypatch):  # noqa: F811
+    import app.main as main
+    tech = clients["tech1"]
+    assert tech.get("/api/alive").json() == {"view": {"alive": True}}
+    main._model_seen.clear()
+    monkeypatch.setenv("PORTLENS_VLM_URL", "http://model.invalid")
+    monkeypatch.setattr(main.urllib.request, "urlopen", lambda req, timeout: (_ for _ in ()).throw(OSError("down")))
+    assert tech.get("/api/health").json()["view"]["ready"] is False
+
+
+def test_every_line_of_the_call_log_names_its_turn(clients, monkeypatch, tmp_path):  # noqa: F811
+    import json
+    log = tmp_path / "calls.jsonl"
+    monkeypatch.setenv("PORTLENS_TRACE_FILE", str(log))
+    monkeypatch.setattr(vlm, "chat_model", lambda: None)
+    call(clients["tech1"], "POST", "/api/triage", json={"asset_id": "CR-01", "text": "cabinet is hot"})
+    rows = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()]
+    events = [r.get("event") for r in rows]
+    assert events[0] == "turn start" and "turn result" in events and events[-1] == "turn end"
+    assert len({r["turn"] for r in rows}) == 1 and rows[0]["turn"]
