@@ -94,6 +94,12 @@ class TriageIn(BaseModel):   # bounded: what a browser sends cannot grow a promp
     seq: int | None = None  # the conversation's turn count this screen last saw: a stale window cannot overwrite it
 
 
+class AcceptIn(BaseModel):
+    conversation_id: str
+    seq: int
+    cause_id: str
+
+
 class OwnWordIn(BaseModel):  # a word in a technician's own list
     word: str
     model: str = ""      # for remove and promote: as the list gave it
@@ -534,7 +540,8 @@ def create_app(store_path=None, seed_path=None):
                 "refs": {"stage": t["stage"], "heard": t.get("heard") or [], "noted": t.get("noted") or [], "unheard": t.get("unheard") or [], "source": src and {"asset_id": asset_id, "page": src["page"]},
                          "fault_code": t["cause"]["fault_code"] if t["stage"] in ("ready", "likely") else None,
                          "cause_id": t["cause"]["cause_id"] if t["stage"] in ("ready", "likely") else None,
-                         "procedure": proc,
+                         # the repair's name only: its steps come after the technician accepts the cause
+                         "procedure": proc and {"id": proc["id"], "title": proc["title"]},
                          "question": None if not t.get("question") else
                          {"follow_up": t["question"]["text"]} if t["question"].get("model") else
                          {"key": t["question"]["key"], "values": t["question"]["values"]},
@@ -702,6 +709,15 @@ def create_app(store_path=None, seed_path=None):
                                 before=before and before["memory"], seq=body.seq)
         return {"view": out["view"], "refs": {**out["refs"], "conversation_id": cid,
                                               "seq": conversation.get(db, cid).get("seq") or 0}}
+
+    @app.post("/api/triage/accept")
+    def accept(body: AcceptIn, a=Depends(actor)):
+        """The technician accepts the cause found, recorded on the server with the repair version; then its steps."""
+        proc = repo.current_procedure(db, body.cause_id)
+        conversation.accept(db, a["username"], body.conversation_id, body.seq, body.cause_id, proc and proc["id"])
+        return {"view": {"message": "Recorded that you accept this cause. Follow your site's permit and isolation "
+                                    "rules before you start: accepting it does not authorise the work."},
+                "refs": {"procedure": proc}}
 
     # a manager watching: every conversation in progress, where its diagnosis stands, and two ways to step in
     def rerun(cid):

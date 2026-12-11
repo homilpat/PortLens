@@ -6,7 +6,7 @@ import uuid
 from core.graph import repository as repo
 
 GENESIS = "0" * 64
-SUBJECT_LABEL = {"incident": "Incident", "experience": "Experience", "cause": "Cause"}
+SUBJECT_LABEL = {"incident": "Incident", "experience": "Experience", "cause": "Cause", "conversation": "Conversation"}
 
 
 def canonical(obj):

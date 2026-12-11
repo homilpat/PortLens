@@ -588,8 +588,10 @@ async function startRepair() {
   show("chatWait");
   await openIncident(S.triage.fault_code); S.causeId = S.triage.cause_id;
   await api("POST", `/api/incidents/${S.incident}/diagnose`);   // recorded for the report; the steps follow the conversation
-  show("chatWait", false);
-  const proc = S.triage.procedure, pid = proc && proc.id;   // the approved repair for the cause the conversation found
+  // their yes is recorded on the server (cause, repair version, the readings it rests on); the steps come with it
+  const acc = await api("POST", "/api/triage/accept", { conversation_id: S.conv, seq: S.seq, cause_id: S.triage.cause_id });
+  show("chatWait", false); bubble("bot", acc.view.message);
+  const proc = acc.refs.procedure, pid = proc && proc.id;   // the approved repair for the cause the conversation found
   if (!proc) { bubble("bot", "The manual has no approved repair for this."); return askWhatDone(); }
   S.steps = [...proc.safety_checks.map(x => `Before you start: ${x}`), ...proc.steps]; S.step = 0;
   text("stepsTitle", proc.title); text("stepsNeeds", (S.triage_needs || []).join(" "));

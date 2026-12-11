@@ -126,3 +126,39 @@ def test_production_never_merges_the_synthetic_manuals(tmp_path, monkeypatch):
     db = app.state.db
     assert not db.query("MATCH (e:Equipment) RETURN e.id AS id")
     db.close()
+
+
+def test_accepting_the_cause_is_recorded_on_the_server_for_that_turn_only_and_then_gives_the_steps(clients, monkeypatch):  # noqa: F811
+    import json
+    from core import conversation
+    from test_agent import Scripted, results
+    tech = clients["tech1"]
+    db = tech.app.state.db
+    cid_cause = db.query("MATCH (c:Cause {title: 'Cooling fan failure'}) RETURN c.id AS id")[0]["id"]
+    n = {}
+
+    def policy(m):
+        if not results(m):
+            return [("look_up", {"what": "all causes"})]
+        listed = results(m)[0]
+        n["fan"] = next(int(line.split(".")[0]) for line in listed.splitlines() if "Cooling fan failure" in line)
+        return [("conclude", {"cause_number": n["fan"], "reason": "the fan is stopped"})]
+    monkeypatch.setattr(vlm, "chat_model", lambda: Scripted(policy=policy))
+    body = {"asset_id": "CR-01", "text": "cabinet is hot", "keep": True,
+            "readings": [{"key": "cooling_fan_status", "value": "stopped"}]}
+    _, b = call(tech, "POST", "/api/triage", json=body)
+    refs = b["refs"]
+    assert refs["stage"] == "ready" and refs["cause_id"] == cid_cause and "steps" not in refs["procedure"]
+    code, wrong = call(tech, "POST", "/api/triage/accept", json={"conversation_id": refs["conversation_id"],
+                                                                  "seq": refs["seq"], "cause_id": "cause:other"})
+    assert code == 409
+    code, ok = call(tech, "POST", "/api/triage/accept", json={"conversation_id": refs["conversation_id"],
+                                                               "seq": refs["seq"], "cause_id": cid_cause})
+    assert code == 200 and ok["refs"]["procedure"]["steps"] and "does not authorise" in ok["view"]["message"]
+    kept = conversation.get(db, refs["conversation_id"])
+    done = json.loads(kept["accepted"]) if isinstance(kept["accepted"], str) else kept["accepted"]
+    assert done["by"] == "tech1" and done["procedure_id"] == ok["refs"]["procedure"]["id"] and done["seq"] == refs["seq"]
+    assert db.query("MATCH (e:AuditEvent {event_type: 'diagnosis_accepted'}) RETURN count(e) AS n")[0]["n"] == 1
+    code, _ = call(tech, "POST", "/api/triage/accept", json={"conversation_id": refs["conversation_id"],
+                                                              "seq": refs["seq"] - 1, "cause_id": cid_cause})
+    assert code == 409                                                # an older turn cannot be accepted

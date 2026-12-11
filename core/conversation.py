@@ -70,7 +70,8 @@ def keep(db, owner, cid, request, last, memory, before=None, revised=False, now=
     props = {"request": json.dumps(request), "last": json.dumps(last), "memory": json.dumps(memory),
              "before": json.dumps(before), "asset_id": request["asset_id"], "text": request.get("text") or "",
              "updated_at": ts, "paused_by": "", "revised": (c.get("revised") or 0) + 1 if cid and revised else (c.get("revised") or 0) if cid else 0,
-             "seq": (c.get("seq") or 0) + 1 if cid else 1}
+             "seq": (c.get("seq") or 0) + 1 if cid else 1,
+             "accepted": ""}   # a new turn: an earlier acceptance no longer holds
 
     def tx(conn):
         if cid:
@@ -80,6 +81,28 @@ def keep(db, owner, cid, request, last, memory, before=None, revised=False, now=
     out = db.write(tx)
     wording.tell()  # managers watching see the new turn at once
     return out
+
+
+def accept(db, owner, cid, seq, cause_id, procedure_id, now=None):
+    """The technician accepts the cause this conversation's last turn found, with the repair version they will
+    follow, as a record on the server (who, when, which turn, cause, procedure version, the readings it rested on).
+    It holds for that turn only: the next turn clears it. -> the acceptance."""
+    from core.audit import chain
+    c = _read(_own(db, owner, cid, "active"))
+    check_seq(c, seq)
+    refs = (c.get("last") or {}).get("refs") or {}
+    if refs.get("stage") not in ("ready", "likely") or refs.get("cause_id") != cause_id:
+        raise DomainError("conflict", "This is not the cause the conversation found. Open it again to see where it stands.")
+    ts = now_iso(now)
+    done = {"by": owner, "at": ts, "seq": c.get("seq") or 0, "cause_id": cause_id, "procedure_id": procedure_id,
+            "stage": refs["stage"], "readings": [[r["key"], r.get("value"), r.get("status"), bool(r.get("heard"))]
+                                                 for r in refs.get("readings") or []]}
+
+    def tx(conn):
+        repo.update(conn, "Conversation", cid, accepted=json.dumps(done))
+        chain.append(conn, "diagnosis_accepted", owner, ts, done, [("conversation", cid), ("cause", cause_id)])
+    db.write(tx)
+    return done
 
 
 def start_turn(db, owner, cid, request, before):
